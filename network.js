@@ -1,3 +1,10 @@
+const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
+
+if (!firebase.apps.length) {
+  firebase.initializeApp({ databaseURL: DB_URL });
+}
+const rtdb = firebase.database();
+
 const net = {
   isHost: false,
   roomCode: '',
@@ -7,17 +14,12 @@ const net = {
   lastToastId: '',
   lastReactionId: '',
   lastGameId: '',
-  seq: 0,
-  lastSeq: 0,
+  lastUpdateTs: 0,
   lastWasMyTurn: false,
   hasVotedRematch: false,
-  restarting: false
+  restarting: false,
+  roomRef: null
 };
-
-const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
-let roomStream = null;
-let lastSyncHash = '';
-let broadcastTimer = null;
 
 function saveSessionReconnect() {
   try {
@@ -34,25 +36,17 @@ function saveSessionReconnect() {
   } catch (e) {}
 }
 
-async function dbRequest(path, method = 'GET', body = null) {
-  const opts = { method, headers: { 'Content-Type': 'application/json' } };
-  if (body !== null) opts.body = JSON.stringify(body);
-  const res = await fetch(DB_URL + '/rooms/' + path + '.json', opts);
-  if (!res.ok) throw new Error('DB error');
-  return res.json();
-}
-
 function stopSyncLoop() {
-  if (roomStream) {
-    roomStream.close();
-    roomStream = null;
+  if (net.roomRef) {
+    net.roomRef.off();
+    net.roomRef = null;
   }
 }
 
 function leaveOnlineRoom() {
   if (net.roomCode && net.myId) {
-    dbRequest(net.roomCode + '/members/' + net.myId, 'DELETE').catch(() => {});
-    dbRequest(net.roomCode + '/rematchVotes/' + net.myId, 'DELETE').catch(() => {});
+    rtdb.ref('rooms/' + net.roomCode + '/members/' + net.myId).remove().catch(() => {});
+    rtdb.ref('rooms/' + net.roomCode + '/rematchVotes/' + net.myId).remove().catch(() => {});
   }
   stopSyncLoop();
   net.roomCode = '';
@@ -85,16 +79,8 @@ function updateRematchUI(members, votesObj) {
     btn.disabled = false;
     btn.textContent = 'СЫГРАТЬ ЕЩЁ РАЗ (' + readyCount + '/' + total + ')';
   }
-
-  const hostMember = members[0];
-  if (hostMember && hostMember.peerId === net.myId) net.isHost = true;
-
-  if (net.isHost && total >= 2 && readyCount >= total && !net.restarting) {
-    net.restarting = true;
-    net.lobbyMembers = members;
-    startOnlineGame().finally(() => { net.restarting = false; });
-  }
 }
+
 function handleRoomSnapshot(room) {
   if (!room) {
     stopSyncLoop();
@@ -114,18 +100,21 @@ function handleRoomSnapshot(room) {
   members.sort((a, b) => a.joinedAt - b.joinedAt);
 
   if (members.length === 0) {
-    dbRequest(net.roomCode, 'DELETE').catch(() => {});
+    rtdb.ref('rooms/' + net.roomCode).remove().catch(() => {});
     return;
   }
 
+  if (members[0] && members[0].peerId === net.myId) {
+    net.isHost = true;
+  }
+
   if (room.status === 'lobby') {
-    const lobbyHash = JSON.stringify(members);
-    if (lobbyHash !== lastSyncHash) {
-      lastSyncHash = lobbyHash;
-      net.lobbyMembers = members;
-      renderLobby();
-    }
-  } else if (room.status === 'playing' && room.gameState) {
+    net.lobbyMembers = members;
+    renderLobby();
+    return;
+  }
+
+  if (room.status === 'playing' && room.gameState) {
     const isGameActive = document.getElementById('screen-game').classList.contains('active');
     const isModalSetupOpen = document.getElementById('modal-mode-setup').classList.contains('active');
     const isGameOverOpen = document.getElementById('modal-gameover').classList.contains('active');
@@ -143,22 +132,21 @@ function handleRoomSnapshot(room) {
     if (isNewGameStart) {
       net.lastGameId = currentGid;
       net.hasVotedRematch = false;
-      net.lastSeq = 0;
-      net.seq = 0;
+      net.lastUpdateTs = 0;
       net.lastWasMyTurn = false;
-      state.round = 1;
-      state.currentPlayerIndex = 0;
       state.lastScoredCell = '';
-      resetTurn();
       document.getElementById('modal-gameover').classList.remove('active');
     } else if (isGameOverOpen || (gs.round || 1) > 13) {
       updateRematchUI(members, room.rematchVotes);
     }
 
     const isFirstOpen = !isGameActive;
+    const msgTs = gs.updatedAt || 0;
+
+    // Не перезаписываем свой экран собственным эхом (кроме старта новой партии)
     if (!isFirstOpen && !isNewGameStart && gs.senderId === net.myId) return;
-    if (!isFirstOpen && !isNewGameStart && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
-    if (typeof gs.seq === 'number') net.lastSeq = gs.seq;
+    if (!isFirstOpen && !isNewGameStart && msgTs <= net.lastUpdateTs) return;
+    net.lastUpdateTs = msgTs;
 
     const safePlayers = (gs.players || []).map((p, i) => ({
       ...p,
@@ -183,57 +171,39 @@ function handleRoomSnapshot(room) {
       document.getElementById('screen-setup').classList.remove('active');
       document.getElementById('screen-game').classList.add('active');
     }
+
     if (gs.animate && !isMyTurn()) sound.roll();
     checkSpecialCombos();
     renderAll(Boolean(gs.animate && !isMyTurn()));
+
     if (gs.toastMsg && gs.toastId !== net.lastToastId) {
       net.lastToastId = gs.toastId;
       showToast(gs.toastMsg);
     }
+
     if (state.round > 13 && !isNewGameStart && !document.getElementById('modal-gameover').classList.contains('active')) {
       endGame();
       updateRematchUI(members, room.rematchVotes);
     }
   }
 }
+
 function startSyncLoop() {
   stopSyncLoop();
   if (!net.roomCode) return;
-
-  let currentRoom = null;
-  roomStream = new EventSource(DB_URL + '/rooms/' + net.roomCode + '.json');
-
-  const applyPatch = (raw) => {
-    try {
-      const msg = JSON.parse(raw);
-      if (!msg) return;
-      if (msg.path === '/') {
-        currentRoom = msg.data;
-      } else if (currentRoom && typeof msg.path === 'string') {
-        const parts = msg.path.split('/').filter(Boolean);
-        let target = currentRoom;
-        for (let i = 0; i < parts.length - 1; i++) {
-          if (!target[parts[i]]) target[parts[i]] = {};
-          target = target[parts[i]];
-        }
-        const lastKey = parts[parts.length - 1];
-        if (msg.data === null) delete target[lastKey];
-        else target[lastKey] = msg.data;
-      }
-      handleRoomSnapshot(currentRoom);
-    } catch (e) {}
-  };
-
-  roomStream.addEventListener('put', (e) => applyPatch(e.data));
-  roomStream.addEventListener('patch', (e) => applyPatch(e.data));
+  net.roomRef = rtdb.ref('rooms/' + net.roomCode);
+  net.roomRef.on('value', (snapshot) => {
+    handleRoomSnapshot(snapshot.val());
+  });
 }
+
+let broadcastTimer = null;
 
 function broadcastState(animate = false, toastMsg = '') {
   if (state.mode !== 'online' || !net.roomCode) return;
   const toastId = toastMsg ? (Date.now() + '-' + Math.random()) : (net.lastToastId || '');
   if (toastMsg) net.lastToastId = toastId;
 
-  net.seq = (net.seq || 0) + 1;
   const gameState = {
     gameId: net.lastGameId || '',
     players: state.players,
@@ -247,14 +217,13 @@ function broadcastState(animate = false, toastMsg = '') {
     toastMsg,
     toastId,
     senderId: net.myId,
-    seq: net.seq,
     updatedAt: Date.now()
   };
 
   clearTimeout(broadcastTimer);
-  const sendNow = () => dbRequest(net.roomCode + '/gameState', 'PUT', gameState).catch(() => {});
+  const sendNow = () => rtdb.ref('rooms/' + net.roomCode + '/gameState').set(gameState).catch(() => {});
   if (animate || toastMsg) sendNow();
-  else broadcastTimer = setTimeout(sendNow, 120);
+  else broadcastTimer = setTimeout(sendNow, 100);
 }
 
 function renderLobby() {
@@ -296,9 +265,7 @@ async function createOnlineRoom() {
   net.isHost = true;
   net.myId = 'u_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
   net.roomCode = String(Math.floor(1000 + Math.random() * 9000));
-  lastSyncHash = '';
-  net.seq = 0;
-  net.lastSeq = 0;
+  net.lastUpdateTs = 0;
   net.lastGameId = '';
 
   const btn = document.getElementById('btn-choose-create');
@@ -307,7 +274,7 @@ async function createOnlineRoom() {
 
   try {
     const hostMember = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
-    await dbRequest(net.roomCode, 'PUT', {
+    await rtdb.ref('rooms/' + net.roomCode).set({
       status: 'lobby',
       createdAt: Date.now(),
       members: { [net.myId]: hostMember }
@@ -331,16 +298,15 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
   const cleanName = nameInput || 'Гость';
   net.myName = cleanName;
   net.roomCode = code;
-  lastSyncHash = '';
-  net.seq = 0;
-  net.lastSeq = 0;
+  net.lastUpdateTs = 0;
   net.lastGameId = '';
 
   const btn = document.getElementById('btn-join-room');
   if (btn) { btn.disabled = true; btn.textContent = 'ПОДКЛЮЧЕНИЕ...'; }
 
   try {
-    const room = await dbRequest(code);
+    const snap = await rtdb.ref('rooms/' + code).get();
+    const room = snap.val();
     if (!room) { showToast('Комната с таким кодом не найдена'); return; }
 
     const existing = room.members ? Object.values(room.members) : new Array();
@@ -357,12 +323,6 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
       net.lobbyMembers = existing.sort((a, b) => a.joinedAt - b.joinedAt);
       saveSessionReconnect();
       showToast('С возвращением, ' + cleanName + '!');
-      if (room.status === 'playing' && room.gameState) {
-        net.lastSeq = (room.gameState.seq || 1) - 1;
-        handleRoomSnapshot(room);
-      } else {
-        renderLobby();
-      }
       startSyncLoop();
       return;
     }
@@ -372,7 +332,7 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
     net.isHost = false;
     net.myId = 'u_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
     const me = { peerId: net.myId, name: cleanName, joinedAt: Date.now() };
-    await dbRequest(code + '/members/' + net.myId, 'PUT', me);
+    await rtdb.ref('rooms/' + code + '/members/' + net.myId).set(me);
     net.lobbyMembers = [...existing, me].sort((a, b) => a.joinedAt - b.joinedAt);
     saveSessionReconnect();
     renderLobby();
@@ -385,7 +345,7 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
 }
 
 async function startOnlineGame() {
-  if (!net.isHost || net.lobbyMembers.length < 2) return;
+  if (net.lobbyMembers.length < 2) return;
   state.mode = 'online';
   const colors = assignRandomColors(net.lobbyMembers.length);
   state.players = net.lobbyMembers.map((m, i) => ({
@@ -398,8 +358,7 @@ async function startOnlineGame() {
   state.currentPlayerIndex = 0;
   state.round = 1;
   state.lastScoredCell = '';
-  net.seq = 0;
-  net.lastSeq = 0;
+  net.lastUpdateTs = 0;
   net.hasVotedRematch = false;
   net.lastWasMyTurn = false;
   net.lastGameId = 'g_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
@@ -412,9 +371,26 @@ async function startOnlineGame() {
   const firstMsg = 'Первым ходит ' + state.players.at(0).name + '!';
   renderAll();
   showToast(firstMsg);
-  await dbRequest(net.roomCode + '/rematchVotes', 'DELETE').catch(() => {});
-  await dbRequest(net.roomCode + '/status', 'PUT', 'playing');
-  await broadcastState(false, firstMsg);
+
+  await rtdb.ref('rooms/' + net.roomCode).update({
+    status: 'playing',
+    rematchVotes: null,
+    gameState: {
+      gameId: net.lastGameId,
+      players: state.players,
+      currentPlayerIndex: 0,
+      round: 1,
+      dice: state.dice,
+      held: state.held,
+      rollsLeft: 3,
+      hasRolledThisTurn: false,
+      animate: false,
+      toastMsg: firstMsg,
+      toastId: Date.now() + '-start',
+      senderId: net.myId,
+      updatedAt: Date.now()
+    }
+  });
 }
 
 async function voteForRematch() {
@@ -428,8 +404,9 @@ async function voteForRematch() {
   }
 
   try {
-    await dbRequest(net.roomCode + '/rematchVotes/' + net.myId, 'PUT', true);
-    const room = await dbRequest(net.roomCode);
+    await rtdb.ref('rooms/' + net.roomCode + '/rematchVotes/' + net.myId).set(true);
+    const snap = await rtdb.ref('rooms/' + net.roomCode).get();
+    const room = snap.val();
     if (!room || !room.members) return;
 
     const members = Object.values(room.members).sort((a, b) => a.joinedAt - b.joinedAt);
@@ -441,27 +418,11 @@ async function voteForRematch() {
 
     if (activeIds.length >= 2 && readyCount >= activeIds.length && !net.restarting) {
       net.restarting = true;
-      net.isHost = true;
       net.lobbyMembers = members;
       await startOnlineGame();
       net.restarting = false;
-    } else {
-      setTimeout(async () => {
-        if (document.getElementById('modal-gameover').classList.contains('active') && net.roomCode) {
-          const freshRoom = await dbRequest(net.roomCode).catch(() => null);
-          if (freshRoom) handleRoomSnapshot(freshRoom);
-        }
-      }, 1200);
     }
   } catch (e) {
     net.hasVotedRematch = false;
   }
 }
-
-document.addEventListener('visibilitychange', () => {
-  const isGameActive = document.getElementById('screen-game').classList.contains('active');
-  const isLobbyActive = document.getElementById('modal-mode-setup').classList.contains('active');
-  if (document.visibilityState === 'visible' && state.mode === 'online' && net.roomCode && (isGameActive || isLobbyActive)) {
-    startSyncLoop();
-  }
-});
