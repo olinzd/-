@@ -1,3 +1,16 @@
+:root {
+  --score-gold-1: #92400E;
+  --score-gold-2: #B45309;
+  --score-gold-3: #D97706;
+  --score-gold-4: #EA580C;
+}
+[data-theme="dark"] {
+  --score-gold-1: #FEF08A;
+  --score-gold-2: #FDE047;
+  --score-gold-3: #FACC15;
+  --score-gold-4: #F59E0B;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body, p, span, td, li, input, .hero-subtitle, .tile-desc, .dice-hint, .rules-list, .combo-card-text span {
@@ -23,7 +36,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
   display: flex; justify-content: space-between; align-items: center;
   padding-bottom: 16px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color);
 }
-.brand { display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
+.brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
 .brand-icon { font-size: 36px; line-height: 1; color: var(--accent-primary); }
 .brand-title { font-family: 'Days One', sans-serif; font-size: clamp(26px, 3.5vw, 38px); letter-spacing: 0.04em; line-height: 1; }
 .brand-logo { height: 1.4em; width: auto; font-size: clamp(26px, 3.5vw, 38px); display: block; object-fit: contain; flex-shrink: 0; }
@@ -224,31 +237,54 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .cell-cross-svg.animate-draw line.line-2 { stroke-dashoffset: 142; animation: drawCrossLine 0.24s ease-out 0.16s forwards; }
 @keyframes drawCrossLine { to { stroke-dashoffset: 0; } }
 
-/* Эпическая анимация накрутки счёта и огонь позади числа */
+/* 4-уровневая шкала тряски и золота при накрутке счёта + полупрозрачный огонь */
 .score-counter-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.score-counter-num { position: relative; z-index: 2; display: inline-block; font-family: inherit; font-weight: inherit; }
-.score-counter-num.ticking-normal { animation: scorePopSmall 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
-.score-counter-num.ticking-epic { color: #F59E0B; text-shadow: 0 0 14px rgba(245, 158, 11, 0.65); animation: scoreEpicShake 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
-.score-fire-bg { position: absolute; z-index: 1; font-size: 32px; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7)); animation: fireBehindNumber 0.95s ease-out forwards; }
+.score-counter-num { position: relative; z-index: 2; display: inline-block; font-family: 'Days One', sans-serif; font-weight: 400; color: var(--text-primary); }
+.score-counter-num.ticking-lvl-1 { animation: scoreShake1 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.score-counter-num.ticking-lvl-2 { animation: scoreShake2 0.64s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.score-counter-num.ticking-lvl-3 { animation: scoreShake3 0.80s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.score-counter-num.ticking-lvl-4 { text-shadow: 0 0 12px rgba(234, 179, 8, 0.32); animation: scoreShake4 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-@keyframes scorePopSmall {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.22); color: var(--accent-primary); }
-  100% { transform: scale(1); }
+.score-fire-bg {
+  position: absolute; z-index: 1; font-size: 32px; line-height: 1; pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(234, 179, 8, 0.35));
+  animation: fireBehindNumber 0.95s ease-out forwards;
 }
-@keyframes scoreEpicShake {
-  0% { transform: scale(1) rotate(0deg); }
-  15% { transform: scale(1.48) rotate(-7deg); }
-  30% { transform: scale(1.52) rotate(7deg); }
-  45% { transform: scale(1.46) rotate(-5deg); }
-  60% { transform: scale(1.38) rotate(5deg); }
-  75% { transform: scale(1.22) rotate(-2deg); }
-  100% { transform: scale(1) rotate(0deg); }
+
+@keyframes scoreShake1 {
+  0% { transform: scale(1); color: var(--text-primary); }
+  45% { transform: scale(1.16); color: var(--score-gold-1); }
+  100% { transform: scale(1); color: var(--text-primary); }
+}
+@keyframes scoreShake2 {
+  0% { transform: scale(1) rotate(0deg); color: var(--text-primary); }
+  25% { transform: scale(1.28) rotate(-4deg); color: var(--score-gold-2); }
+  55% { transform: scale(1.30) rotate(4deg); color: var(--score-gold-2); }
+  80% { transform: scale(1.15) rotate(-2deg); color: var(--score-gold-2); }
+  100% { transform: scale(1) rotate(0deg); color: var(--text-primary); }
+}
+@keyframes scoreShake3 {
+  0% { transform: scale(1) rotate(0deg); color: var(--text-primary); }
+  18% { transform: scale(1.42) rotate(-7deg); color: var(--score-gold-3); }
+  36% { transform: scale(1.45) rotate(7deg); color: var(--score-gold-3); }
+  55% { transform: scale(1.38) rotate(-5deg); color: var(--score-gold-3); }
+  75% { transform: scale(1.20) rotate(3deg); color: var(--score-gold-3); }
+  100% { transform: scale(1) rotate(0deg); color: var(--text-primary); }
+}
+@keyframes scoreShake4 {
+  0% { transform: scale(1) rotate(0deg); color: var(--text-primary); }
+  14% { transform: scale(1.56) rotate(-10deg); color: var(--score-gold-4); }
+  28% { transform: scale(1.60) rotate(10deg); color: var(--score-gold-4); }
+  42% { transform: scale(1.54) rotate(-8deg); color: var(--score-gold-4); }
+  56% { transform: scale(1.48) rotate(8deg); color: var(--score-gold-4); }
+  72% { transform: scale(1.32) rotate(-4deg); color: var(--score-gold-4); }
+  86% { transform: scale(1.14) rotate(2deg); color: var(--score-gold-4); }
+  100% { transform: scale(1) rotate(0deg); color: var(--text-primary); }
 }
 @keyframes fireBehindNumber {
   0% { opacity: 0; transform: scale(0.3) translateY(6px); }
-  25% { opacity: 0.95; transform: scale(1.25) translateY(-2px); }
-  70% { opacity: 0.85; transform: scale(1.15) translateY(-4px); }
+  25% { opacity: 0.34; transform: scale(1.22) translateY(-2px); }
+  70% { opacity: 0.26; transform: scale(1.12) translateY(-4px); }
   100% { opacity: 0; transform: scale(0.8) translateY(-8px); }
 }
 
@@ -355,7 +391,6 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
   .score-cell.available:hover, .score-cell.zero-option:hover, .die:hover, .mode-tile:hover, .btn:hover { transform: none !important; }
 }
 
-/* Мобильный адаптив: таблица без рамок и углов по бокам/снизу, плавное расширение активного игрока */
 @media (max-width: 960px) {
   .app-shell { padding: 10px 0 0; }
   .topbar { padding: 0 12px 10px; margin-bottom: 12px; }
