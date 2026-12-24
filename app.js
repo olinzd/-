@@ -8,6 +8,39 @@
 
 const THEMES = ['dark', 'light'];
 
+const PLAYER_COLORS = [
+  { hex: '#10B981', bg: 'rgba(16, 185, 129, 0.25)' },
+  { hex: '#F43F5E', bg: 'rgba(244, 63, 94, 0.25)' },
+  { hex: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.25)' },
+  { hex: '#F59E0B', bg: 'rgba(245, 158, 11, 0.25)' },
+  { hex: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.25)' },
+  { hex: '#EC4899', bg: 'rgba(236, 72, 153, 0.25)' },
+  { hex: '#84CC16', bg: 'rgba(132, 204, 22, 0.25)' },
+  { hex: '#6366F1', bg: 'rgba(99, 102, 241, 0.25)' }
+];
+
+const REACTIONS = [
+  { id: 'laugh', emoji: '😂', file: 'sounds/laugh.mp3' },
+  { id: 'angry', emoji: '😡', file: 'sounds/angry.mp3' },
+  { id: 'bruh', emoji: '😑', file: 'sounds/bruh.mp3' },
+  { id: 'mindblown', emoji: '🤯', file: 'sounds/mindblown.mp3' },
+  { id: 'cry', emoji: '😭', file: 'sounds/cry.mp3' },
+  { id: 'clown', emoji: '🤡', file: 'sounds/clown.mp3' },
+  { id: 'cool', emoji: '😎', file: 'sounds/cool.mp3' },
+  { id: 'pray', emoji: '🙏', file: 'sounds/pray.mp3' },
+  { id: 'wave', emoji: '👋', file: 'sounds/wave.mp3' },
+  { id: 'fire', emoji: '🔥', file: 'sounds/fire.mp3' }
+];
+
+const GAME_SOUND_FILES = {
+  roll: 'sounds/roll.mp3',
+  tick: 'sounds/tick.mp3',
+  hold: 'sounds/hold.mp3',
+  score: 'sounds/score.mp3',
+  combo: 'sounds/combo.mp3',
+  yahtzee: 'sounds/yahtzee.mp3',
+  win: 'sounds/win.mp3'
+};
 const CATEGORIES = [
   { id: 'ones', name: 'Единицы (1)', section: 'upper', desc: 'Сумма всех единиц', sample: '1,1,1,4,5', active: '0,1,2' },
   { id: 'twos', name: 'Двойки (2)', section: 'upper', desc: 'Сумма всех двоек', sample: '2,2,2,3,6', active: '0,1,2' },
@@ -34,32 +67,72 @@ const PIP_MAP = {
 };
 
 class SoundEngine {
-  constructor() { this.enabled = true; this.ctx = null; }
-  init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-  playTone(freq, type, duration, vol = 0.12) {
+  constructor() { this.enabled = true; this.ctx = null; this.missingFiles = new Set(); }
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  }
+  playTone(freq, type, duration, vol = 0.14) {
     if (!this.enabled) return;
-    this.init();
+    this.unlock();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
-    osc.start();
-    osc.stop(this.ctx.currentTime + duration);
+    osc.start(now);
+    osc.stop(now + duration);
   }
-  roll() { for (let i = 0; i < 4; i++) setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.1), i * 55); }
-  tick() { this.playTone(360, 'sine', 0.04, 0.06); }
-  hold() { this.playTone(520, 'sine', 0.08, 0.08); }
-  score() { this.playTone(440, 'sine', 0.1, 0.1); setTimeout(() => this.playTone(660, 'sine', 0.16, 0.1), 80); }
-  combo() { '523,659,784'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'sine', 0.18, 0.11), idx * 70)); }
-  yahtzee() { '523,659,784,1046,1318'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.3, 0.15), idx * 95)); }
-  win() { '523,659,784,1046'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.12), idx * 120)); }
+  playCue(key, filePath, fallbackFn) {
+    if (!this.enabled) return;
+    this.unlock();
+    if (!filePath || this.missingFiles.has(filePath)) { fallbackFn(); return; }
+    const audio = new Audio(filePath);
+    audio.volume = 0.85;
+    audio.play().catch(() => {
+      this.missingFiles.add(filePath);
+      fallbackFn();
+    });
+  }
+  roll() { this.playCue('roll', GAME_SOUND_FILES.roll, () => { for (let i = 0; i < 4; i++) setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.12), i * 55); }); }
+  tick() { this.playCue('tick', GAME_SOUND_FILES.tick, () => this.playTone(360, 'sine', 0.04, 0.08)); }
+  hold() { this.playCue('hold', GAME_SOUND_FILES.hold, () => this.playTone(520, 'sine', 0.08, 0.1)); }
+  score() { this.playCue('score', GAME_SOUND_FILES.score, () => { this.playTone(440, 'sine', 0.1, 0.12); setTimeout(() => this.playTone(660, 'sine', 0.16, 0.12), 80); }); }
+  combo() { this.playCue('combo', GAME_SOUND_FILES.combo, () => '523,659,784'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'sine', 0.18, 0.13), idx * 70))); }
+  yahtzee() { this.playCue('yahtzee', GAME_SOUND_FILES.yahtzee, () => '523,659,784,1046,1318'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.3, 0.16), idx * 95))); }
+  win() { this.playCue('win', GAME_SOUND_FILES.win, () => '523,659,784,1046'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.14), idx * 120))); }
 }
+SoundEngine.prototype.reaction = function(id) {
+  const item = REACTIONS.find(r => r.id === id);
+  if (!item) return;
+  this.playCue(`react_${id}`, item.file, () => {
+    switch (id) {
+      case 'laugh': '520,460,410,350'.split(',').map(Number).forEach((f, i) => setTimeout(() => this.playTone(f, 'sine', 0.09, 0.14), i * 85)); break;
+      case 'angry': this.playTone(150, 'sawtooth', 0.22, 0.14); setTimeout(() => this.playTone(95, 'sawtooth', 0.28, 0.14), 140); break;
+      case 'bruh': this.playTone(220, 'triangle', 0.16, 0.15); setTimeout(() => this.playTone(185, 'triangle', 0.32, 0.15), 170); break;
+      case 'mindblown': this.playTone(320, 'sine', 0.12, 0.13); setTimeout(() => this.playTone(880, 'sine', 0.14, 0.14), 90); setTimeout(() => this.playTone(75, 'sawtooth', 0.35, 0.18), 210); break;
+      case 'cry': '392,370,349,311'.split(',').map(Number).forEach((f, i) => setTimeout(() => this.playTone(f, 'sawtooth', i === 3 ? 0.42 : 0.16, 0.11), i * 180)); break;
+      case 'clown': this.playTone(680, 'square', 0.11, 0.1); setTimeout(() => this.playTone(860, 'square', 0.16, 0.1), 140); break;
+      case 'cool': '440,554,659,880'.split(',').map(Number).forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.16, 0.13), i * 65)); break;
+      case 'pray': '784,988,1175'.split(',').map(Number).forEach((f, i) => setTimeout(() => this.playTone(f, 'sine', 0.35, 0.12), i * 110)); break;
+      case 'wave': this.playTone(440, 'sine', 0.11, 0.13); setTimeout(() => this.playTone(587, 'sine', 0.18, 0.13), 110); break;
+      case 'fire': '330,494,659,988'.split(',').map(Number).forEach((f, i) => setTimeout(() => this.playTone(f, 'sawtooth', 0.15, 0.11), i * 60)); break;
+    }
+  });
+};
 
 const sound = new SoundEngine();
+['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+  window.addEventListener(evt, () => sound.unlock(), { once: true, passive: true });
+});
 
 const state = {
   themeIndex: 0,
@@ -73,7 +146,8 @@ const state = {
   rollsLeft: 3,
   hasRolledThisTurn: false,
   highlightedIndices: new Array(),
-  lastAnnouncedKey: ''
+  lastAnnouncedKey: '',
+  reactionCooldown: false
 };
 
 const net = {
@@ -82,9 +156,20 @@ const net = {
   myId: '',
   myName: '',
   lobbyMembers: new Array(),
-  lastToastId: ''
+  lastToastId: '',
+  lastReactionId: '',
+  seq: 0,
+  lastSeq: 0
 };
 
+function assignRandomColors(count) {
+  const pool = [...PLAYER_COLORS];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return Array.from({ length: count }, (_, idx) => pool[idx % pool.length]);
+}
 function isMyTurn() {
   if (state.mode !== 'online') return true;
   const active = state.players[state.currentPlayerIndex];
@@ -217,6 +302,73 @@ function launchConfetti() {
   }
 }
 
+function spawnReactionBubble(reactionId, authorName, colorObj) {
+  const item = REACTIONS.find(r => r.id === reactionId);
+  if (!item) return;
+  sound.reaction(reactionId);
+
+  const layer = document.getElementById('reactions-layer');
+  if (!layer) return;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'reaction-bubble';
+  const leftPos = 14 + Math.random() * 68;
+  bubble.style.left = `${leftPos}%`;
+
+  const palette = colorObj || PLAYER_COLORS[0];
+  bubble.style.setProperty('--bubble-color', palette.hex);
+  bubble.style.setProperty('--bubble-bg', palette.bg);
+
+  const circle = document.createElement('div');
+  circle.className = 'reaction-circle';
+  circle.textContent = item.emoji;
+
+  const badge = document.createElement('div');
+  badge.className = 'reaction-author';
+  const cleanName = (authorName || 'Игрок').trim();
+  badge.textContent = cleanName.length > 8 ? `${cleanName.slice(0, 8)}…` : cleanName;
+
+  bubble.append(circle, badge);
+  layer.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 2900);
+}
+
+function triggerReaction(reactionId) {
+  if (state.reactionCooldown) return;
+  state.reactionCooldown = true;
+
+  const triggerBtn = document.getElementById('btn-reactions-toggle');
+  const popover = document.getElementById('reactions-popover');
+  if (popover) popover.classList.add('hidden');
+  if (triggerBtn) triggerBtn.classList.add('cooldown');
+
+  setTimeout(() => {
+    state.reactionCooldown = false;
+    if (triggerBtn) triggerBtn.classList.remove('cooldown');
+  }, 1200);
+
+  let sender = state.players[state.currentPlayerIndex];
+  if (state.mode === 'online') {
+    const me = state.players.find(p => p.peerId === net.myId);
+    if (me) sender = me;
+  }
+  const authorName = sender ? sender.name : 'Игрок';
+  const colorObj = sender && sender.color ? sender.color : PLAYER_COLORS[0];
+
+  spawnReactionBubble(reactionId, authorName, colorObj);
+
+  if (state.mode === 'online' && net.roomCode) {
+    const rid = `${Date.now()}-${Math.random()}`;
+    net.lastReactionId = rid;
+    dbRequest(`${net.roomCode}/lastReaction`, 'PUT', {
+      id: rid,
+      reactionId,
+      authorName,
+      color: colorObj
+    }).catch(() => {});
+  }
+}
+
 function checkSpecialCombos() {
   if (!state.hasRolledThisTurn) return;
   const priority = [
@@ -252,6 +404,7 @@ function checkSpecialCombos() {
 const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
 let roomStream = null;
 let lastSyncHash = '';
+
 async function dbRequest(path, method = 'GET', body = null) {
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
   if (body !== null) opts.body = JSON.stringify(body);
@@ -259,6 +412,7 @@ async function dbRequest(path, method = 'GET', body = null) {
   if (!res.ok) throw new Error('DB error');
   return res.json();
 }
+
 function stopSyncLoop() {
   if (roomStream) {
     roomStream.close();
@@ -272,6 +426,11 @@ function handleRoomSnapshot(room) {
     showToast('Комната была закрыта');
     setTimeout(() => location.reload(), 1600);
     return;
+  }
+
+  if (room.lastReaction && room.lastReaction.id && room.lastReaction.id !== net.lastReactionId) {
+    net.lastReactionId = room.lastReaction.id;
+    spawnReactionBubble(room.lastReaction.reactionId, room.lastReaction.authorName, room.lastReaction.color);
   }
 
   const members = room.members ? Object.values(room.members) : new Array();
@@ -288,14 +447,13 @@ function handleRoomSnapshot(room) {
     const gs = room.gameState;
     const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
 
-    // Не перезаписываем свой экран собственным эхом от сервера
     if (!isFirstOpen && gs.senderId === net.myId) return;
-    // Отбрасываем устаревшие пакеты, если они пришли не по порядку
     if (!isFirstOpen && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
     if (typeof gs.seq === 'number') net.lastSeq = gs.seq;
 
-    const safePlayers = (gs.players || []).map(p => ({
+    const safePlayers = (gs.players || []).map((p, i) => ({
       ...p,
+      color: p.color || PLAYER_COLORS[i % PLAYER_COLORS.length],
       scores: p.scores || {},
       yahtzeeBonus: p.yahtzeeBonus || 0
     }));
@@ -434,6 +592,8 @@ async function createOnlineRoom() {
   net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   net.roomCode = String(Math.floor(1000 + Math.random() * 9000));
   lastSyncHash = '';
+  net.seq = 0;
+  net.lastSeq = 0;
 
   const btn = document.getElementById('btn-choose-create');
   btn.disabled = true;
@@ -467,6 +627,8 @@ async function joinOnlineRoom() {
   net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   net.roomCode = code;
   lastSyncHash = '';
+  net.seq = 0;
+  net.lastSeq = 0;
 
   const btn = document.getElementById('btn-join-room');
   btn.disabled = true;
@@ -474,15 +636,9 @@ async function joinOnlineRoom() {
 
   try {
     const room = await dbRequest(code);
-    if (!room) {
-      showToast('Комната с таким кодом не найдена');
-      return;
-    }
+    if (!room) { showToast('Комната с таким кодом не найдена'); return; }
     const existing = room.members ? Object.values(room.members) : new Array();
-    if (existing.length >= 8) {
-      showToast('Комната уже заполнена (максимум 8 игроков)');
-      return;
-    }
+    if (existing.length >= 8) { showToast('Комната уже заполнена (максимум 8 игроков)'); return; }
     const me = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
     await dbRequest(`${code}/members/${net.myId}`, 'PUT', me);
     net.lobbyMembers = [...existing, me].sort((a, b) => a.joinedAt - b.joinedAt);
@@ -499,9 +655,11 @@ async function joinOnlineRoom() {
 async function startOnlineGame() {
   if (!net.isHost || net.lobbyMembers.length < 2) return;
   state.mode = 'online';
-  state.players = net.lobbyMembers.map(m => ({
+  const colors = assignRandomColors(net.lobbyMembers.length);
+  state.players = net.lobbyMembers.map((m, i) => ({
     name: m.name,
     peerId: m.peerId,
+    color: colors[i],
     scores: {},
     yahtzeeBonus: 0
   }));
@@ -517,6 +675,20 @@ async function startOnlineGame() {
   showToast(firstMsg);
   await dbRequest(`${net.roomCode}/status`, 'PUT', 'playing');
   await broadcastState(false, firstMsg);
+}
+
+function renderReactionsGrid() {
+  const grid = document.getElementById('reactions-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  REACTIONS.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'react-item-btn';
+    btn.textContent = item.emoji;
+    btn.addEventListener('click', () => triggerReaction(item.id));
+    grid.appendChild(btn);
+  });
 }
 
 function renderVisualRules() {
@@ -591,8 +763,10 @@ function resetTurn() {
 }
 
 function startGame() {
+  const colors = assignRandomColors(state.playerNames.length);
   state.players = state.playerNames.map((name, i) => ({
     name: name.trim() || `Игрок ${i + 1}`,
+    color: colors[i],
     scores: {},
     yahtzeeBonus: 0
   }));
@@ -799,7 +973,15 @@ function createRow(cellsData, rowClass = '') {
   if (rowClass) tr.className = rowClass;
   cellsData.forEach(cell => {
     const el = document.createElement(cell.tag || 'td');
-    el.textContent = cell.text;
+    if (cell.colorHex) {
+      const dot = document.createElement('span');
+      dot.className = 'player-color-dot';
+      dot.style.backgroundColor = cell.colorHex;
+      el.appendChild(dot);
+      el.appendChild(document.createTextNode(cell.text));
+    } else {
+      el.textContent = cell.text;
+    }
     if (cell.className) el.className = cell.className;
     if (cell.colSpan) el.colSpan = cell.colSpan;
     if (cell.catId) {
@@ -827,7 +1009,8 @@ function renderScoreTable() {
   const headCells = [{ tag: 'th', text: 'Комбинация' }];
   state.players.forEach((p, idx) => {
     const isActive = idx === state.currentPlayerIndex && state.round <= 13;
-    headCells.push({ tag: 'th', text: p.name, className: isActive ? 'active-col' : '' });
+    const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
+    headCells.push({ tag: 'th', text: p.name, colorHex: cHex, className: isActive ? 'active-col' : '' });
   });
   thead.appendChild(createRow(headCells));
   table.appendChild(thead);
@@ -880,11 +1063,8 @@ function buildCategoryRow(cat) {
   return createRow(cells);
 }
 
-function renderAll(animate = false) {
-  renderDice(animate);
-  updateRollControls();
-  renderScoreTable();
-}
+function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
+
 function openModeSetup(mode) {
   state.mode = mode;
   const titles = { virtual: 'ВИРТУАЛЬНЫЕ КОСТИ', physical: 'ЖИВЫЕ КОСТИ', online: 'ОНЛАЙН КОМНАТА' };
@@ -936,6 +1116,21 @@ function bindEvents() {
   });
   document.getElementById('btn-start-game').addEventListener('click', startGame);
   document.getElementById('btn-roll').addEventListener('click', () => handleRollAction(true));
+
+  const reactToggle = document.getElementById('btn-reactions-toggle');
+  const reactPopover = document.getElementById('reactions-popover');
+  if (reactToggle && reactPopover) {
+    reactToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.reactionCooldown) return;
+      reactPopover.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!reactPopover.contains(e.target) && e.target !== reactToggle) {
+        reactPopover.classList.add('hidden');
+      }
+    });
+  }
 
   document.getElementById('btn-choose-create').addEventListener('click', createOnlineRoom);
   document.getElementById('btn-choose-join').addEventListener('click', () => {
@@ -994,17 +1189,17 @@ function bindEvents() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  applyTheme(0);
-  renderVisualRules();
-  bindEvents();
-  setMobileModeIndex(0);
-
-  const params = new URLSearchParams(location.search);
-  const autoRoom = params.get('room');
-  if (autoRoom && /^\d{4}$/.test(autoRoom)) {
-    openModeSetup('online');
-    document.getElementById('online-choice-step').classList.add('hidden');
-    document.getElementById('online-join-step').classList.remove('hidden');
-    document.getElementById('room-code-input').value = autoRoom;
-  }
+applyTheme(0);
+renderVisualRules();
+renderReactionsGrid();
+bindEvents();
+setMobileModeIndex(0);
+const params = new URLSearchParams(location.search);
+const autoRoom = params.get('room');
+if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+openModeSetup('online');
+document.getElementById('online-choice-step').classList.add('hidden');
+document.getElementById('online-join-step').classList.remove('hidden');
+document.getElementById('room-code-input').value = autoRoom;
+}
 });
