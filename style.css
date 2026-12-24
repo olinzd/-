@@ -223,3 +223,137 @@ body {
   .mode-tile.mob-active { display: flex; animation: tileFade 0.28s ease; }
   @keyframes tileFade { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
 }
+/* Реакции, кнопка справа от броска и взлетающие пузыри с воблом */
+.dice-arena { position: relative; }
+
+.arena-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.arena-top-row .roll-pill-btn { margin-bottom: 0; }
+
+.reaction-trigger-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 99px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-elevated);
+  font-size: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 var(--border-color);
+  transition: transform 0.14s ease, background 0.15s ease;
+  flex-shrink: 0;
+}
+.reaction-trigger-btn:hover { background: var(--bg-hover); transform: scale(1.06); }
+.reaction-trigger-btn:active { transform: scale(0.95); }
+.reaction-trigger-btn.cooldown { opacity: 0.45; cursor: not-allowed; }
+
+.reactions-popover {
+  position: absolute;
+  top: 66px;
+  right: 12px;
+  z-index: 40;
+  background: var(--bg-surface);
+  border: 3px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 12px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+  animation: fadeIn 0.16s ease;
+}
+
+.reactions-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  width: 232px;
+}
+
+.react-item-btn {
+  grid-column: span 2;
+  height: 46px;
+  border-radius: 12px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-elevated);
+  font-size: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.react-item-btn:nth-child(9) { grid-column: 3 / span 2; }
+.react-item-btn:nth-child(10) { grid-column: 5 / span 2; }
+.react-item-btn:hover { transform: scale(1.1); border-color: var(--accent-primary); }
+.react-item-btn:active { transform: scale(0.92); }
+
+.player-color-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.reactions-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 280;
+}
+
+.reaction-bubble {
+  position: absolute;
+  bottom: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bubbleFloatUp 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.reaction-circle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  backdrop-filter: blur(4px);
+  border: 3px solid var(--bubble-color, #5446F5);
+  background: var(--bubble-bg, rgba(84, 70, 245, 0.24));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  animation: bubbleWobble 0.75s ease-in-out infinite alternate;
+}
+
+.reaction-author {
+  margin-top: -8px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-family: 'Fira Sans Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: var(--bubble-color, #5446F5);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+
+@keyframes bubbleFloatUp {
+  0% { opacity: 0; transform: translateY(20px) scale(0.5); }
+  12% { opacity: 1; transform: translateY(-20px) scale(1.05); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-58vh) scale(0.95); }
+}
+
+@keyframes bubbleWobble {
+  0% { transform: translateX(-10px) rotate(-8deg); }
+  100% { transform: translateX(10px) rotate(8deg); }
+}
