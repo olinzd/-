@@ -772,8 +772,7 @@ function createRow(cellsData, rowClass = '') {
     if (cell.colSpan) el.colSpan = cell.colSpan;
     if (cell.catId) {
       el.addEventListener('click', () => selectCategory(cell.catId));
-      const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-      if (!isTouch) {
+      if (window.matchMedia('(hover: hover)').matches) {
         el.addEventListener('mouseenter', () => {
           state.highlightedIndices = getComboIndices(cell.catId, state.dice);
           renderDice(false);
@@ -784,7 +783,10 @@ function createRow(cellsData, rowClass = '') {
         });
       }
     }
-
+    tr.appendChild(el);
+  });
+  return tr;
+}
 
 function renderScoreTable() {
   const table = document.getElementById('score-table');
@@ -828,6 +830,7 @@ function renderScoreTable() {
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
   table.appendChild(tbody);
 }
+
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   state.players.forEach((p, idx) => {
