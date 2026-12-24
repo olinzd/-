@@ -4,35 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ЯХТА — Игра в кости</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="themes.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Верхняя панель -->
     <header class="topbar">
       <div class="brand" id="btn-home" title="В главное меню">
         <span class="brand-icon">⚄</span>
         <span class="brand-title">ЯХТА</span>
       </div>
-
       <div class="topbar-actions">
-        <button class="icon-btn" id="btn-sound" title="Вкл/Выкл звук" aria-label="Звук">
-          🔊
-        </button>
-        <button class="icon-btn" id="btn-theme" title="Сменить тему" aria-label="Сменить тему">
-          ☀️
-        </button>
-        <button class="btn btn-secondary btn-sm" id="btn-rules">
-          ? Правила
-        </button>
+        <button class="icon-btn" id="btn-sound" title="Звук">🔊</button>
+        <button class="icon-btn" id="btn-theme" title="Сменить тему">☀️</button>
+        <button class="btn btn-secondary btn-sm" id="btn-rules">? Правила</button>
       </div>
     </header>
 
-    <!-- ЭКРАН 1: Главное меню и настройка игроков -->
     <main id="screen-setup" class="screen active">
       <div class="setup-card">
         <div class="setup-header">
@@ -40,7 +28,6 @@
           <p class="subtitle">Классическая игра в кости на 13 раундов</p>
         </div>
 
-        <!-- Выбор режима игры -->
         <div class="mode-selector">
           <button class="mode-card active" data-mode="virtual">
             <span class="mode-emoji">🎲</span>
@@ -49,16 +36,14 @@
               <span>Виртуальные кости (2–8 игроков)</span>
             </div>
           </button>
-
-          <button class="mode-card disabled" data-mode="physical" title="Добавим на Шаге 2">
+          <button class="mode-card disabled" data-mode="physical">
             <span class="mode-emoji">📝</span>
             <div class="mode-info">
               <strong>Живые кости <span class="badge">Скоро</span></strong>
               <span>Умный блокнот для настольной игры</span>
             </div>
           </button>
-
-          <button class="mode-card disabled" data-mode="online" title="Добавим на Шаге 3">
+          <button class="mode-card disabled" data-mode="online">
             <span class="mode-emoji">🌐</span>
             <div class="mode-info">
               <strong>Онлайн-комната <span class="badge">Скоро</span></strong>
@@ -67,7 +52,6 @@
           </button>
         </div>
 
-        <!-- Список игроков -->
         <div class="players-section">
           <div class="section-label">
             <span>Игроки (<span id="player-count">2</span>/8)</span>
@@ -76,111 +60,86 @@
           <div id="players-list" class="players-list"></div>
         </div>
 
-        <button class="btn btn-primary btn-lg w-full" id="btn-start-game">
-          Начать игру
-        </button>
+        <button class="btn btn-primary btn-lg w-full" id="btn-start-game">Начать игру</button>
       </div>
     </main>
 
-    <!-- ЭКРАН 2: Игровой стол -->
     <main id="screen-game" class="screen">
       <div class="game-layout">
-        <!-- Левая колонка: Броски и управление -->
         <section class="dice-panel">
           <div class="turn-banner">
             <div class="turn-player">
               <span class="turn-label">Ходит:</span>
               <strong id="current-player-name">Игрок 1</strong>
             </div>
-            <div class="round-pill">
-              Раунд <span id="current-round">1</span> / 13
-            </div>
+            <div class="round-pill">Раунд <span id="current-round">1</span> / 13</div>
           </div>
-
           <div class="dice-arena">
-            <div id="dice-container" class="dice-container">
-              <!-- 5 кубиков рендерятся через JS -->
-            </div>
+            <div id="dice-container" class="dice-container"></div>
             <p class="dice-hint" id="dice-hint">Нажмите «Бросить кости», чтобы начать ход</p>
           </div>
-
-          <div class="roll-controls">
-            <button class="btn btn-primary btn-lg w-full" id="btn-roll">
-              Бросить кости (<span id="rolls-left">3</span>)
-            </button>
-          </div>
+          <button class="btn btn-primary btn-lg w-full" id="btn-roll">
+            Бросить кости (<span id="rolls-left">3</span>)
+          </button>
         </section>
 
-        <!-- Правая колонка: Таблица очков -->
         <section class="scorecard-panel">
           <div class="table-wrapper">
-            <table class="score-table" id="score-table">
-              <!-- Генерируется через JS -->
-            </table>
+            <table class="score-table" id="score-table"></table>
           </div>
         </section>
       </div>
     </main>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Правила -->
   <div class="modal-backdrop" id="modal-rules">
     <div class="modal-card">
       <div class="modal-header">
         <h2>Правила игры «Яхта»</h2>
         <button class="icon-btn" id="btn-close-rules">✕</button>
       </div>
-
       <div class="tabs">
         <button class="tab-btn active" data-tab="tab-basics">Суть за 30 сек</button>
         <button class="tab-btn" data-tab="tab-combos">Комбинации</button>
         <button class="tab-btn" data-tab="tab-bonuses">Бонусы и фишки</button>
       </div>
-
       <div class="modal-body">
         <div class="tab-content active" id="tab-basics">
           <ul class="rules-list">
             <li><strong>Цель игры:</strong> набрать больше всех очков за <strong>13 раундов</strong>.</li>
             <li><strong>Ваш ход:</strong> у вас есть до <strong>3 бросков</strong> 5 кубиков.</li>
             <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на нужные кубики, чтобы оставить их, а остальные перебросить.</li>
-            <li><strong>Запись очков:</strong> в конце хода нужно выбрать <strong>одну пустую строчку</strong> в таблице. Даже если подходящей комбинации нет, придется записать <strong>0</strong> в любую свободную клетку.</li>
+            <li><strong>Запись очков:</strong> в конце хода нужно выбрать <strong>одну пустую строчку</strong> в таблице. Даже если комбинации нет, придется записать <strong>0</strong> в любую свободную клетку.</li>
           </ul>
         </div>
-
         <div class="tab-content" id="tab-combos">
           <div class="combo-group">
             <h4>Верхняя секция (Школа)</h4>
-            <p class="rule-note">Считается сумма только выбранных кубиков.</p>
-            <ul class="rules-list compact">
-              <li><strong>Единицы — Шестёрки:</strong> например, выпало <code>4, 4, 4, 2, 1</code> → в «Четвёрки» пойдёт <strong>12 очков</strong>.</li>
-            </ul>
+            <p class="rule-note">Считается сумма только выбранных кубиков (например, три четвёрки = 12 очков).</p>
           </div>
-
           <div class="combo-group">
             <h4>Нижняя секция (Комбинации)</h4>
             <ul class="rules-list compact">
               <li><strong>Тройка:</strong> минимум 3 одинаковых кубика. Очки: <em>сумма всех 5 костей</em>.</li>
               <li><strong>Каре:</strong> минимум 4 одинаковых кубика. Очки: <em>сумма всех 5 костей</em>.</li>
-              <li><strong>Фулл-хаус:</strong> 3 одинаковых + 2 одинаковых (например, <code>3, 3, 3, 5, 5</code>). Всегда <strong>25 очков</strong>.</li>
-              <li><strong>Малый стрит:</strong> 4 числа подряд (<code>1-2-3-4</code>, <code>2-3-4-5</code> или <code>3-4-5-6</code>). Всегда <strong>30 очков</strong>.</li>
-              <li><strong>Большой стрит:</strong> 5 чисел подряд (<code>1-2-3-4-5</code> или <code>2-3-4-5-6</code>). Всегда <strong>40 очков</strong>.</li>
+              <li><strong>Фулл-хаус:</strong> 3 одинаковых + 2 одинаковых. Всегда <strong>25 очков</strong>.</li>
+              <li><strong>Малый стрит:</strong> 4 числа подряд (1-2-3-4, 2-3-4-5 или 3-4-5-6). Всегда <strong>30 очков</strong>.</li>
+              <li><strong>Большой стрит:</strong> 5 чисел подряд (1-2-3-4-5 или 2-3-4-5-6). Всегда <strong>40 очков</strong>.</li>
               <li><strong>Яхта (Яцзы):</strong> все 5 кубиков одинаковые! Всегда <strong>50 очков</strong>.</li>
-              <li><strong>Шанс:</strong> любая комбинация. Очки: <em>сумма всех 5 костей</em> (спасает, когда ничего не выпало).</li>
+              <li><strong>Шанс:</strong> любая комбинация. Очки: <em>сумма всех 5 костей</em>.</li>
             </ul>
           </div>
         </div>
-
         <div class="tab-content" id="tab-bonuses">
           <ul class="rules-list">
-            <li><strong>Бонус +35 очков:</strong> если в верхней секции (от Единиц до Шестёрок) вы наберёте <strong>63 очка или больше</strong> (это в среднем по 3 кубика каждого номинала), игра автоматически начислит вам <strong>+35 бонусных очков</strong>!</li>
-            <li><strong>Вторая и следующая «Яхта»:</strong> если вы уже записали 50 очков в графу «Яхта», и вам снова выпали 5 одинаковых кубиков — вы получаете <strong>бонус +100 очков</strong> и можете записать эту комбинацию в любую свободную клетку таблицы (как джокер)!</li>
+            <li><strong>Бонус +35 очков:</strong> если в верхней секции (Единицы–Шестёрки) вы наберёте <strong>63 очка или больше</strong>, игра автоматически начислит <strong>+35 бонусных очков</strong>!</li>
+            <li><strong>Вторая и следующая «Яхта»:</strong> если вы уже записали 50 очков в графу «Яхта» и снова выбросили 5 одинаковых кубиков — вы получите <strong>бонус +100 очков</strong> и сможете записать комбинацию в любую свободную клетку!</li>
           </ul>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Итоги игры -->
   <div class="modal-backdrop" id="modal-gameover">
     <div class="modal-card text-center">
       <h2>🏆 Партия завершена!</h2>
