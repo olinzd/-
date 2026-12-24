@@ -1,19 +1,19 @@
 const THEMES = ['dark', 'light'];
 
 const CATEGORIES = [
-  { id: 'ones', name: 'Единицы (1)', section: 'upper' },
-  { id: 'twos', name: 'Двойки (2)', section: 'upper' },
-  { id: 'threes', name: 'Тройки (3)', section: 'upper' },
-  { id: 'fours', name: 'Четвёрки (4)', section: 'upper' },
-  { id: 'fives', name: 'Пятёрки (5)', section: 'upper' },
-  { id: 'sixes', name: 'Шестёрки (6)', section: 'upper' },
-  { id: 'threeKind', name: 'Тройка', section: 'lower' },
-  { id: 'fourKind', name: 'Каре', section: 'lower' },
-  { id: 'fullHouse', name: 'Фулл-хаус', section: 'lower' },
-  { id: 'smallStraight', name: 'Малый стрит', section: 'lower' },
-  { id: 'largeStraight', name: 'Большой стрит', section: 'lower' },
-  { id: 'yahtzee', name: 'ЯХТА (5 одинаковых)', section: 'lower' },
-  { id: 'chance', name: 'Шанс', section: 'lower' }
+  { id: 'ones', name: 'Единицы (1)', section: 'upper', desc: 'Сумма всех единиц', sample: '1,1,1,4,5', active: '0,1,2' },
+  { id: 'twos', name: 'Двойки (2)', section: 'upper', desc: 'Сумма всех двоек', sample: '2,2,2,3,6', active: '0,1,2' },
+  { id: 'threes', name: 'Тройки (3)', section: 'upper', desc: 'Сумма всех троек', sample: '3,3,3,3,1', active: '0,1,2,3' },
+  { id: 'fours', name: 'Четвёрки (4)', section: 'upper', desc: 'Сумма всех четвёрок', sample: '4,4,4,2,5', active: '0,1,2' },
+  { id: 'fives', name: 'Пятёрки (5)', section: 'upper', desc: 'Сумма всех пятёрок', sample: '5,5,5,1,6', active: '0,1,2' },
+  { id: 'sixes', name: 'Шестёрки (6)', section: 'upper', desc: 'Сумма всех шестёрок', sample: '6,6,6,6,2', active: '0,1,2,3' },
+  { id: 'threeKind', name: 'Тройка', section: 'lower', desc: 'От 3 одинаковых (сумма всех 5 костей)', sample: '4,4,4,2,5', active: '0,1,2' },
+  { id: 'fourKind', name: 'Каре', section: 'lower', desc: 'От 4 одинаковых (сумма всех 5 костей)', sample: '3,3,3,3,6', active: '0,1,2,3' },
+  { id: 'fullHouse', name: 'Фулл-хаус', section: 'lower', desc: '3 одинаковых + 2 одинаковых (25 очк.)', sample: '5,5,5,2,2', active: '0,1,2,3,4' },
+  { id: 'smallStraight', name: 'Малый стрит', section: 'lower', desc: '4 числа подряд (30 очк.)', sample: '1,2,3,4,6', active: '0,1,2,3' },
+  { id: 'largeStraight', name: 'Большой стрит', section: 'lower', desc: '5 чисел подряд (40 очк.)', sample: '2,3,4,5,6', active: '0,1,2,3,4' },
+  { id: 'yahtzee', name: 'ЯХТА (5 одинаковых)', section: 'lower', desc: 'Все 5 кубиков одинаковые (50 очк.)', sample: '6,6,6,6,6', active: '0,1,2,3,4' },
+  { id: 'chance', name: 'Шанс', section: 'lower', desc: 'Любые кости (сумма всех 5 костей)', sample: '6,5,4,4,2', active: '0,1,2,3,4' }
 ];
 
 const PIP_MAP = {
@@ -42,27 +42,20 @@ class SoundEngine {
     osc.start();
     osc.stop(this.ctx.currentTime + duration);
   }
-  roll() {
-    for (let i = 0; i < 4; i++) {
-      setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.1), i * 55);
-    }
-  }
+  roll() { for (let i = 0; i < 4; i++) setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.1), i * 55); }
+  tick() { this.playTone(360, 'sine', 0.04, 0.06); }
   hold() { this.playTone(520, 'sine', 0.08, 0.08); }
-  score() {
-    this.playTone(440, 'sine', 0.1, 0.1);
-    setTimeout(() => this.playTone(660, 'sine', 0.16, 0.1), 80);
-  }
-  win() {
-    '523,659,784,1046'.split(',').map(Number).forEach((f, idx) => {
-      setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.12), idx * 120);
-    });
-  }
+  score() { this.playTone(440, 'sine', 0.1, 0.1); setTimeout(() => this.playTone(660, 'sine', 0.16, 0.1), 80); }
+  combo() { '523,659,784'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'sine', 0.18, 0.11), idx * 70)); }
+  yahtzee() { '523,659,784,1046,1318'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.3, 0.15), idx * 95)); }
+  win() { '523,659,784,1046'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.12), idx * 120)); }
 }
 
 const sound = new SoundEngine();
 
 const state = {
   themeIndex: 0,
+  mode: 'virtual',
   playerNames: ['Игрок 1', 'Игрок 2'],
   players: new Array(),
   currentPlayerIndex: 0,
@@ -70,8 +63,63 @@ const state = {
   dice: '1,2,3,4,5'.split(',').map(Number),
   held: [false, false, false, false, false],
   rollsLeft: 3,
-  hasRolledThisTurn: false
+  hasRolledThisTurn: false,
+  highlightedIndices: new Array(),
+  lastAnnouncedKey: ''
 };
+function getComboIndices(categoryId, dice) {
+  const counts = new Array(7).fill(0);
+  dice.forEach(d => counts[d]++);
+  const res = new Array();
+
+  const upperMap = { ones: 1, twos: 2, threes: 3, fours: 4, fives: 5, sixes: 6 };
+  if (upperMap[categoryId]) {
+    const target = upperMap[categoryId];
+    dice.forEach((d, i) => { if (d === target) res.push(i); });
+    return res;
+  }
+
+  if (categoryId === 'threeKind' || categoryId === 'fourKind') {
+    const need = categoryId === 'threeKind' ? 3 : 4;
+    let targetVal = 0;
+    for (let v = 1; v <= 6; v++) { if (counts[v] >= need) targetVal = v; }
+    if (!targetVal) return res;
+    dice.forEach((d, i) => { if (d === targetVal && res.length < need) res.push(i); });
+    return res;
+  }
+
+  if (categoryId === 'fullHouse') {
+    const maxC = Math.max(...counts);
+    if ((counts.includes(3) && counts.includes(2)) || maxC === 5) return '0,1,2,3,4'.split(',').map(Number);
+    return res;
+  }
+
+  if (categoryId === 'smallStraight') {
+    const seqs = ['1,2,3,4', '2,3,4,5', '3,4,5,6'];
+    for (const s of seqs) {
+      const nums = s.split(',').map(Number);
+      if (nums.every(n => dice.includes(n))) {
+        nums.forEach(n => res.push(dice.indexOf(n)));
+        return res;
+      }
+    }
+    return res;
+  }
+
+  if (categoryId === 'largeStraight') {
+    const unique = [...new Set(dice)].sort((a, b) => a - b).join('');
+    if (unique === '12345' || unique === '23456') return '0,1,2,3,4'.split(',').map(Number);
+    return res;
+  }
+
+  if (categoryId === 'yahtzee') {
+    if (Math.max(...counts) === 5) return '0,1,2,3,4'.split(',').map(Number);
+    return res;
+  }
+
+  if (categoryId === 'chance') return '0,1,2,3,4'.split(',').map(Number);
+  return res;
+}
 function calculateScore(categoryId, dice) {
   const counts = new Array(7).fill(0);
   let sum = 0;
@@ -88,11 +136,7 @@ function calculateScore(categoryId, dice) {
     case 'sixes': return counts.at(6) * 6;
     case 'threeKind': return maxCount >= 3 ? sum : 0;
     case 'fourKind': return maxCount >= 4 ? sum : 0;
-    case 'fullHouse': {
-      const hasThree = counts.includes(3);
-      const hasTwo = counts.includes(2);
-      return (hasThree && hasTwo) || maxCount === 5 ? 25 : 0;
-    }
+    case 'fullHouse': return (counts.includes(3) && counts.includes(2)) || maxCount === 5 ? 25 : 0;
     case 'smallStraight': {
       const str = uniqueSorted.join('');
       return str.includes('1234') || str.includes('2345') || str.includes('3456') ? 30 : 0;
@@ -110,34 +154,118 @@ function calculateScore(categoryId, dice) {
 function getPlayerTotals(player) {
   const upperIds = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
   const lowerIds = ['threeKind', 'fourKind', 'fullHouse', 'smallStraight', 'largeStraight', 'yahtzee', 'chance'];
-
   let upperSum = 0;
-  for (const id of upperIds) {
-    if (typeof player.scores[id] === 'number') upperSum += player.scores[id];
-  }
+  for (const id of upperIds) if (typeof player.scores[id] === 'number') upperSum += player.scores[id];
   const bonus = upperSum >= 63 ? 35 : 0;
-
   let lowerSum = 0;
-  for (const id of lowerIds) {
-    if (typeof player.scores[id] === 'number') lowerSum += player.scores[id];
-  }
-  const grandTotal = upperSum + bonus + lowerSum + player.yahtzeeBonus;
-  return { upperSum, bonus, lowerSum, yahtzeeBonus: player.yahtzeeBonus, grandTotal };
+  for (const id of lowerIds) if (typeof player.scores[id] === 'number') lowerSum += player.scores[id];
+  return { upperSum, bonus, lowerSum, yahtzeeBonus: player.yahtzeeBonus, grandTotal: upperSum + bonus + lowerSum + player.yahtzeeBonus };
 }
 
-const elSetupScreen = document.getElementById('screen-setup');
-const elGameScreen = document.getElementById('screen-game');
-const elPlayersList = document.getElementById('players-list');
-const elPlayerCount = document.getElementById('player-count');
+function showToast(text, type = 'normal', duration = 2600) {
+  const layer = document.getElementById('toast-layer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  if (type === 'combo') el.classList.add('combo-toast');
+  if (type === 'yahtzee') el.classList.add('yahtzee-toast');
+  el.textContent = text;
+  layer.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, duration);
+}
+function launchConfetti() {
+  const layer = document.getElementById('confetti-layer');
+  const colors = ['#F59E0B', '#3B82F6', '#10B981', '#EC4899', '#8B5CF6', '#EF4444'];
+  for (let i = 0; i < 65; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = `${Math.random() * 100}%`;
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
+    p.style.animationDelay = `${Math.random() * 0.35}s`;
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), 3800);
+  }
+}
+
+function checkSpecialCombos() {
+  if (!state.hasRolledThisTurn) return;
+  const priority = [
+    { id: 'yahtzee', label: '🎉 ЯХТА! Пять одинаковых!', type: 'yahtzee' },
+    { id: 'largeStraight', label: '🔥 Большой стрит!', type: 'combo' },
+    { id: 'smallStraight', label: '✨ Малый стрит!', type: 'combo' },
+    { id: 'fullHouse', label: '🏠 Фулл-хаус!', type: 'combo' },
+    { id: 'fourKind', label: '💥 Каре!', type: 'combo' },
+    { id: 'threeKind', label: '🎲 Тройка!', type: 'combo' }
+  ];
+
+  for (const item of priority) {
+    if (calculateScore(item.id, state.dice) > 0) {
+      const key = `${state.round}-${state.currentPlayerIndex}-${item.id}-${state.dice.join('')}`;
+      state.highlightedIndices = getComboIndices(item.id, state.dice);
+      if (state.lastAnnouncedKey !== key) {
+        state.lastAnnouncedKey = key;
+        if (item.id === 'yahtzee') {
+          sound.yahtzee();
+          launchConfetti();
+          showToast(item.label, 'yahtzee', 3600);
+        } else if (item.id !== 'threeKind') {
+          sound.combo();
+          showToast(item.label, 'combo', 2400);
+        }
+      }
+      return;
+    }
+  }
+  state.highlightedIndices = new Array();
+}
+
+function renderVisualRules() {
+  const box = document.getElementById('visual-combos-list');
+  box.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'combo-card';
+    const info = document.createElement('div');
+    info.className = 'combo-card-text';
+    const title = document.createElement('strong');
+    title.textContent = cat.name;
+    const desc = document.createElement('span');
+    desc.textContent = cat.desc;
+    info.append(title, desc);
+
+    const diceRow = document.createElement('div');
+    diceRow.className = 'mini-dice-row';
+    const vals = cat.sample.split(',').map(Number);
+    const activeSet = cat.active.split(',').map(Number);
+
+    vals.forEach((v, idx) => {
+      const d = document.createElement('div');
+      d.className = activeSet.includes(idx) ? 'mini-die' : 'mini-die dimmed';
+      const pips = PIP_MAP[v];
+      for (let c = 0; c < 9; c++) {
+        const dot = document.createElement('span');
+        if (pips.includes(c)) dot.className = 'pip';
+        d.appendChild(dot);
+      }
+      diceRow.appendChild(d);
+    });
+    card.append(info, diceRow);
+    box.appendChild(card);
+  });
+}
 
 function renderPlayersSetup() {
-  elPlayerCount.textContent = state.playerNames.length;
-  elPlayersList.innerHTML = '';
+  document.getElementById('player-count').textContent = state.playerNames.length;
+  const list = document.getElementById('players-list');
+  list.innerHTML = '';
 
   state.playerNames.forEach((name, idx) => {
     const row = document.createElement('div');
     row.className = 'player-row';
-
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'player-input';
@@ -148,18 +276,22 @@ function renderPlayersSetup() {
     row.appendChild(input);
 
     if (state.playerNames.length > 2) {
-      const delBtn = document.createElement('button');
-      delBtn.className = 'icon-btn';
-      delBtn.textContent = '✕';
-      delBtn.title = 'Удалить игрока';
-      delBtn.addEventListener('click', () => {
-        state.playerNames.splice(idx, 1);
-        renderPlayersSetup();
-      });
-      row.appendChild(delBtn);
+      const del = document.createElement('button');
+      del.className = 'icon-btn';
+      del.textContent = '✕';
+      del.addEventListener('click', () => { state.playerNames.splice(idx, 1); renderPlayersSetup(); });
+      row.appendChild(del);
     }
-    elPlayersList.appendChild(row);
+    list.appendChild(row);
   });
+}
+
+function resetTurn() {
+  state.held = [false, false, false, false, false];
+  state.rollsLeft = 3;
+  state.hasRolledThisTurn = false;
+  state.highlightedIndices = new Array();
+  state.lastAnnouncedKey = '';
 }
 
 function startGame() {
@@ -172,28 +304,37 @@ function startGame() {
   state.round = 1;
   resetTurn();
 
-  elSetupScreen.classList.remove('active');
-  elGameScreen.classList.add('active');
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
   renderAll();
+  showToast(`Первым ходит ${state.players.at(0).name}!`);
 }
 
-function resetTurn() {
-  state.held = [false, false, false, false, false];
-  state.rollsLeft = 3;
-  state.hasRolledThisTurn = false;
-}
-function rollDice(animate = true) {
+function handleRollAction(animate = true) {
   if (state.rollsLeft <= 0) return;
   sound.roll();
   state.rollsLeft--;
   state.hasRolledThisTurn = true;
 
-  for (let i = 0; i < 5; i++) {
-    if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
+  if (state.mode === 'virtual') {
+    for (let i = 0; i < 5; i++) {
+      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
+    }
   }
-  renderDice(animate);
+  checkSpecialCombos();
+  renderAll(animate);
+}
+
+function shiftDieValue(index, delta) {
+  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
+  sound.tick();
+  let next = state.dice[index] + delta;
+  if (next > 6) next = 1;
+  if (next < 1) next = 6;
+  state.dice[index] = next;
+  checkSpecialCombos();
+  renderDice(false);
   renderScoreTable();
-  updateRollControls();
 }
 
 function toggleHold(index) {
@@ -201,6 +342,7 @@ function toggleHold(index) {
   sound.hold();
   state.held[index] = !state.held[index];
   renderDice(false);
+  updateRollControls();
 }
 
 function selectCategory(categoryId) {
@@ -208,8 +350,9 @@ function selectCategory(categoryId) {
   const player = state.players[state.currentPlayerIndex];
   if (typeof player.scores[categoryId] === 'number') return;
 
-  const isYahtzeeRoll = calculateScore('yahtzee', state.dice) === 50;
-  if (isYahtzeeRoll && player.scores.yahtzee === 50) player.yahtzeeBonus += 100;
+  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
+    player.yahtzeeBonus += 100;
+  }
 
   player.scores[categoryId] = calculateScore(categoryId, state.dice);
   sound.score();
@@ -224,6 +367,7 @@ function selectCategory(categoryId) {
   if (state.round > 13) { endGame(); return; }
   resetTurn();
   renderAll();
+  showToast(`Ход переходит к ${state.players[state.currentPlayerIndex].name}`);
 }
 
 function endGame() {
@@ -233,8 +377,8 @@ function endGame() {
     .map(p => ({ name: p.name, total: getPlayerTotals(p).grandTotal }))
     .sort((a, b) => b.total - a.total);
 
-  const elLeaderboard = document.getElementById('leaderboard');
-  elLeaderboard.innerHTML = '';
+  const box = document.getElementById('leaderboard');
+  box.innerHTML = '';
   sorted.forEach((p, idx) => {
     const row = document.createElement('div');
     row.className = idx === 0 ? 'leader-row winner' : 'leader-row';
@@ -243,7 +387,7 @@ function endGame() {
     const right = document.createElement('strong');
     right.textContent = `${p.total} очк.`;
     row.append(left, right);
-    elLeaderboard.appendChild(row);
+    box.appendChild(row);
   });
   document.getElementById('modal-gameover').classList.add('active');
 }
@@ -251,35 +395,86 @@ function endGame() {
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
   container.innerHTML = '';
+  const isPhys = state.mode === 'physical';
+
   state.dice.forEach((value, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'die-slot';
+
+    if (isPhys) {
+      const upBtn = document.createElement('button');
+      upBtn.className = 'scroll-arrow';
+      upBtn.textContent = '▲';
+      upBtn.disabled = !state.hasRolledThisTurn || state.held[idx];
+      upBtn.addEventListener('click', () => shiftDieValue(idx, 1));
+      slot.appendChild(upBtn);
+    }
+
     const dieEl = document.createElement('div');
     dieEl.className = 'die';
     if (!state.hasRolledThisTurn) dieEl.classList.add('unrolled');
     if (state.held[idx]) dieEl.classList.add('held');
-    if (animate && !state.held[idx]) dieEl.classList.add('rolling');
+    if (animate && !state.held[idx] && !isPhys) dieEl.classList.add('rolling');
+    if (state.highlightedIndices.includes(idx)) dieEl.classList.add('combo-highlight');
 
     const pips = PIP_MAP[value];
-    for (let cell = 0; cell < 9; cell++) {
+    for (let c = 0; c < 9; c++) {
       const span = document.createElement('span');
-      if (pips.includes(cell)) span.className = 'pip';
+      if (pips.includes(c)) span.className = 'pip';
       dieEl.appendChild(span);
     }
+
     dieEl.addEventListener('click', () => toggleHold(idx));
-    container.appendChild(dieEl);
+    dieEl.addEventListener('wheel', (e) => {
+      if (!isPhys) return;
+      e.preventDefault();
+      shiftDieValue(idx, e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
+    slot.appendChild(dieEl);
+
+    if (isPhys) {
+      const downBtn = document.createElement('button');
+      downBtn.className = 'scroll-arrow';
+      downBtn.textContent = '▼';
+      downBtn.disabled = !state.hasRolledThisTurn || state.held[idx];
+      downBtn.addEventListener('click', () => shiftDieValue(idx, -1));
+      slot.appendChild(downBtn);
+    }
+    container.appendChild(slot);
   });
 }
 
 function updateRollControls() {
-  const currentPlayer = state.players[state.currentPlayerIndex];
-  document.getElementById('current-player-name').textContent = currentPlayer.name;
+  const p = state.players[state.currentPlayerIndex];
+  const isPhys = state.mode === 'physical';
+  const unheldCount = state.held.filter(h => !h).length;
+  const rollNum = 3 - state.rollsLeft;
+
+  document.getElementById('current-player-name').textContent = p.name;
   document.getElementById('current-round').textContent = Math.min(state.round, 13);
-  document.getElementById('rolls-left').textContent = state.rollsLeft;
-  document.getElementById('btn-roll').disabled = state.rollsLeft === 0;
+  document.getElementById('roll-status-badge').textContent = `Бросок ${rollNum} из 3`;
+
+  const btnRoll = document.getElementById('btn-roll');
+  btnRoll.disabled = state.rollsLeft === 0 || (isPhys && unheldCount === 0);
 
   const hint = document.getElementById('dice-hint');
-  if (!state.hasRolledThisTurn) hint.textContent = 'Нажмите «Бросить кости», чтобы сделать первый бросок';
-  else if (state.rollsLeft > 0) hint.textContent = 'Нажмите на кубики, чтобы заморозить их, или запишите очки';
-  else hint.textContent = 'Броски закончились — выберите строчку в таблице';
+  if (!isPhys) {
+    btnRoll.textContent = `Бросить кости (${state.rollsLeft})`;
+    if (!state.hasRolledThisTurn) hint.textContent = `${p.name}, нажмите «Бросить кости»`;
+    else if (state.rollsLeft > 0) hint.textContent = 'Кликните на кости для холда или выберите строчку';
+    else hint.textContent = 'Броски закончились — запишите результат в таблицу';
+  } else {
+    if (!state.hasRolledThisTurn) {
+      btnRoll.textContent = 'Я бросил 5 костей';
+      hint.textContent = `${p.name}, бросьте 5 костей на столе и нажмите кнопку`;
+    } else if (state.rollsLeft > 0) {
+      btnRoll.textContent = `Я перебросил (${unheldCount} кост.) • Осталось: ${state.rollsLeft}`;
+      hint.textContent = unheldCount > 0 ? `Стрелками выставьте значения. Холдите нужные и бросьте ещё ${unheldCount} кост.` : 'Все 5 костей в холде — выберите строчку в таблице';
+    } else {
+      btnRoll.textContent = 'Броски закончились (0)';
+      hint.textContent = 'Выставьте финальные значения стрелками и запишите очки';
+    }
+  }
 }
 
 function createRow(cellsData, rowClass = '') {
@@ -290,7 +485,17 @@ function createRow(cellsData, rowClass = '') {
     el.textContent = cell.text;
     if (cell.className) el.className = cell.className;
     if (cell.colSpan) el.colSpan = cell.colSpan;
-    if (cell.catId) el.addEventListener('click', () => selectCategory(cell.catId));
+    if (cell.catId) {
+      el.addEventListener('click', () => selectCategory(cell.catId));
+      el.addEventListener('mouseenter', () => {
+        state.highlightedIndices = getComboIndices(cell.catId, state.dice);
+        renderDice(false);
+      });
+      el.addEventListener('mouseleave', () => {
+        checkSpecialCombos();
+        renderDice(false);
+      });
+    }
     tr.appendChild(el);
   });
   return tr;
@@ -299,7 +504,6 @@ function createRow(cellsData, rowClass = '') {
 function renderScoreTable() {
   const table = document.getElementById('score-table');
   table.innerHTML = '';
-
   const thead = document.createElement('thead');
   const headCells = [{ tag: 'th', text: 'Комбинация' }];
   state.players.forEach((p, idx) => {
@@ -318,9 +522,9 @@ function renderScoreTable() {
   const upperCells = [{ text: 'Сумма верха' }];
   const bonusCells = [{ text: 'Бонус (+35)' }];
   state.players.forEach(p => {
-    const totals = getPlayerTotals(p);
-    upperCells.push({ text: `${totals.upperSum} / 63` });
-    bonusCells.push({ text: totals.bonus > 0 ? '+35' : '0' });
+    const t = getPlayerTotals(p);
+    upperCells.push({ text: `${t.upperSum} / 63` });
+    bonusCells.push({ text: t.bonus > 0 ? '+35' : '0' });
   });
   tbody.appendChild(createRow(upperCells, 'row-summary'));
   tbody.appendChild(createRow(bonusCells, 'row-summary'));
@@ -331,9 +535,9 @@ function renderScoreTable() {
   const yBonusCells = [{ text: 'Бонус Яхта (+100)' }];
   const grandCells = [{ text: 'ИТОГО' }];
   state.players.forEach(p => {
-    const totals = getPlayerTotals(p);
+    const t = getPlayerTotals(p);
     yBonusCells.push({ text: p.yahtzeeBonus > 0 ? `+${p.yahtzeeBonus}` : '0' });
-    grandCells.push({ text: `${totals.grandTotal}` });
+    grandCells.push({ text: `${t.grandTotal}` });
   });
   tbody.appendChild(createRow(yBonusCells, 'row-summary'));
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
@@ -358,7 +562,15 @@ function buildCategoryRow(cat) {
   return createRow(cells);
 }
 
-function renderAll() { renderDice(false); updateRollControls(); renderScoreTable(); }
+function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
+
+document.querySelectorAll('.mode-card:not(.disabled)').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+  });
+});
 
 document.getElementById('btn-add-player').addEventListener('click', () => {
   if (state.playerNames.length >= 8) return;
@@ -366,7 +578,7 @@ document.getElementById('btn-add-player').addEventListener('click', () => {
   renderPlayersSetup();
 });
 document.getElementById('btn-start-game').addEventListener('click', startGame);
-document.getElementById('btn-roll').addEventListener('click', () => rollDice(true));
+document.getElementById('btn-roll').addEventListener('click', () => handleRollAction(true));
 
 document.getElementById('btn-theme').addEventListener('click', (e) => {
   state.themeIndex = (state.themeIndex + 1) % THEMES.length;
@@ -381,9 +593,9 @@ document.getElementById('btn-sound').addEventListener('click', (e) => {
 });
 
 document.getElementById('btn-home').addEventListener('click', () => {
-  if (elGameScreen.classList.contains('active') && !confirm('Вернуться в меню? Текущая партия будет сброшена.')) return;
-  elGameScreen.classList.remove('active');
-  elSetupScreen.classList.add('active');
+  if (document.getElementById('screen-game').classList.contains('active') && !confirm('Вернуться в меню?')) return;
+  document.getElementById('screen-game').classList.remove('active');
+  document.getElementById('screen-setup').classList.add('active');
 });
 
 const modalRules = document.getElementById('modal-rules');
@@ -396,16 +608,17 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById(btn.dataset.tab).classList.add('active');
-  });
+document.getElementById(btn.dataset.tab).classList.add('active');
 });
-
+});
 const modalGameOver = document.getElementById('modal-gameover');
 document.getElementById('btn-play-again').addEventListener('click', () => { modalGameOver.classList.remove('active'); startGame(); });
 document.getElementById('btn-to-menu').addEventListener('click', () => {
-  modalGameOver.classList.remove('active');
-  elGameScreen.classList.remove('active');
-  elSetupScreen.classList.add('active');
+modalGameOver.classList.remove('active');
+document.getElementById('screen-game').classList.remove('active');
+document.getElementById('screen-setup').classList.add('active');
 });
-
 renderPlayersSetup();
+renderVisualRules();
+
+<FollowUp>
