@@ -439,134 +439,6 @@ function selectCategory(categoryId) {
   showToast(nextMsg);
   if (state.mode === 'online') broadcastState(false, nextMsg);
 }
-function renderPlayersSetup() {
-  document.getElementById('player-count').textContent = state.playerNames.length;
-  const list = document.getElementById('players-list');
-  list.innerHTML = '';
-
-  state.playerNames.forEach((name, idx) => {
-    const row = document.createElement('div');
-    row.className = 'player-row';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'player-input';
-    input.value = name;
-    input.maxLength = 16;
-    input.placeholder = 'Игрок ' + (idx + 1);
-    input.addEventListener('input', (e) => { state.playerNames[idx] = e.target.value; });
-    row.appendChild(input);
-
-    if (state.playerNames.length > 2) {
-      const del = document.createElement('button');
-      del.className = 'icon-btn';
-      del.textContent = '✕';
-      del.addEventListener('click', () => { state.playerNames.splice(idx, 1); renderPlayersSetup(); });
-      row.appendChild(del);
-    }
-    list.appendChild(row);
-  });
-}
-
-function resetTurn() {
-  state.held = [false, false, false, false, false];
-  state.rollsLeft = 3;
-  state.hasRolledThisTurn = false;
-  state.highlightedIndices = new Array();
-  state.lastAnnouncedKey = '';
-}
-
-function startGame() {
-  const colors = assignRandomColors(state.playerNames.length);
-  state.players = state.playerNames.map((name, i) => ({
-    name: name.trim() || 'Игрок ' + (i + 1),
-    color: colors[i],
-    scores: {},
-    yahtzeeBonus: 0
-  }));
-  state.currentPlayerIndex = 0;
-  state.round = 1;
-  state.lastScoredCell = '';
-  resetTurn();
-
-  document.getElementById('modal-mode-setup').classList.remove('active');
-  document.getElementById('screen-setup').classList.remove('active');
-  document.getElementById('screen-game').classList.add('active');
-  renderAll();
-  showToast('Первым ходит ' + state.players.at(0).name + '!');
-}
-
-function handleRollAction(animate = true) {
-  if (!isMyTurn() || state.rollsLeft <= 0) return;
-
-  sound.roll();
-  state.rollsLeft--;
-  state.hasRolledThisTurn = true;
-
-  if (state.mode === 'virtual' || state.mode === 'online') {
-    for (let i = 0; i < 5; i++) {
-      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
-    }
-  }
-  checkSpecialCombos();
-  renderAll(animate);
-  if (state.mode === 'online') broadcastState(animate, '');
-}
-
-function shiftDieValue(index, delta) {
-  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
-  sound.tick();
-  let next = state.dice[index] + delta;
-  if (next > 6) next = 1;
-  if (next < 1) next = 6;
-  state.dice[index] = next;
-  checkSpecialCombos();
-  renderDice(false);
-  renderScoreTable();
-}
-
-function toggleHold(index) {
-  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
-
-  sound.hold();
-  state.held[index] = !state.held[index];
-  renderDice(false);
-  updateRollControls();
-  if (state.mode === 'online') broadcastState(false, '');
-}
-
-function selectCategory(categoryId) {
-  if (!isMyTurn() || !state.hasRolledThisTurn) return;
-
-  const player = state.players[state.currentPlayerIndex];
-  if (typeof player.scores[categoryId] === 'number') return;
-
-  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
-    player.yahtzeeBonus += 100;
-  }
-
-  player.scores[categoryId] = calculateScore(categoryId, state.dice);
-  state.lastScoredCell = state.currentPlayerIndex + ':' + categoryId;
-  sound.score();
-
-  if (state.currentPlayerIndex < state.players.length - 1) {
-    state.currentPlayerIndex++;
-  } else {
-    state.currentPlayerIndex = 0;
-    state.round++;
-  }
-
-  if (state.round > 13) {
-    endGame();
-    if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
-    return;
-  }
-
-  resetTurn();
-  const nextMsg = 'Ход переходит к ' + state.players[state.currentPlayerIndex].name;
-  renderAll();
-  showToast(nextMsg);
-  if (state.mode === 'online') broadcastState(false, nextMsg);
-}
 function endGame() {
   sound.win();
   renderScoreTable();
@@ -771,14 +643,53 @@ function createRow(cellsData, rowClass = '') {
 
 function renderScoreTable() {
   const table = document.getElementById('score-table');
+  const wrapper = table.parentElement;
   table.innerHTML = '';
+
+  const count = state.players.length;
+  const isMobile = window.innerWidth <= 960;
+  if (wrapper) {
+    wrapper.classList.toggle('no-hscroll', isMobile && count <= 4);
+  }
+
+  const colgroup = document.createElement('colgroup');
+  const labelCol = document.createElement('col');
+  labelCol.style.width = isMobile ? '108px' : '195px';
+  colgroup.appendChild(labelCol);
+
+  if (!isMobile) {
+    const pct = (100 / Math.max(1, count)).toFixed(2) + '%';
+    state.players.forEach(() => {
+      const c = document.createElement('col');
+      c.style.width = pct;
+      colgroup.appendChild(c);
+    });
+  } else if (count <= 4) {
+    const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
+    const weights = state.players.map((_, idx) => (idx === activeIdx ? 1.65 : 0.85));
+    const sumW = weights.reduce((a, b) => a + b, 0);
+    weights.forEach(w => {
+      const c = document.createElement('col');
+      c.style.width = ((w / sumW) * 100).toFixed(2) + '%';
+      colgroup.appendChild(c);
+    });
+  } else {
+    const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
+    state.players.forEach((_, idx) => {
+      const c = document.createElement('col');
+      c.style.width = idx === activeIdx ? '104px' : '56px';
+      colgroup.appendChild(c);
+    });
+  }
+  table.appendChild(colgroup);
+
   const thead = document.createElement('thead');
   const headCells = [{ tag: 'th', text: 'Комбинация' }];
   state.players.forEach((p, idx) => {
     const isActive = idx === state.currentPlayerIndex && state.round <= 13;
     const isOffline = state.mode === 'online' && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
     const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
-    const cls = (isActive ? 'active-col' : '') + (isOffline ? ' player-offline' : '');
+    const cls = 'player-col ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' player-offline' : '');
     headCells.push({ tag: 'th', text: p.name, colorHex: cHex, isOffline, className: cls.trim() });
   });
   thead.appendChild(createRow(headCells));
@@ -816,7 +727,6 @@ function renderScoreTable() {
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
   table.appendChild(tbody);
 }
-
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   state.players.forEach((p, idx) => {
@@ -1024,16 +934,19 @@ function bindEvents() {
     document.getElementById('screen-game').classList.remove('active');
     document.getElementById('screen-setup').classList.add('active');
   });
+
+  window.addEventListener('resize', () => {
+    if (document.getElementById('screen-game').classList.contains('active')) renderScoreTable();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   initSettings();
-  renderVisualRules();
-  renderReactionsGrid();
-  bindEvents();
-  setMobileModeIndex(0);
-
-  const urlQuery = new URLSearchParams(location.search);
+renderVisualRules();
+renderReactionsGrid();
+bindEvents();
+setMobileModeIndex(0);
+const urlQuery = new URLSearchParams(location.search);
 const autoRoom = urlQuery.get('room');
 let savedSession = null;
 try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
