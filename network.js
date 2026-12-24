@@ -21,6 +21,9 @@ const net = {
   roomRef: null
 };
 
+let presenceRef = null;
+let broadcastTimer = null;
+
 function saveSessionReconnect() {
   try {
     if (net.roomCode && net.myName) {
@@ -41,10 +44,29 @@ function stopSyncLoop() {
     net.roomRef.off();
     net.roomRef = null;
   }
+  if (presenceRef) {
+    presenceRef.off();
+    presenceRef = null;
+  }
+}
+
+function bindPresence() {
+  if (presenceRef) presenceRef.off();
+  if (!net.roomCode || !net.myId) return;
+
+  const myStatusRef = rtdb.ref('rooms/' + net.roomCode + '/online/' + net.myId);
+  presenceRef = rtdb.ref('.info/connected');
+  presenceRef.on('value', (snap) => {
+    if (snap.val() === true && net.roomCode) {
+      myStatusRef.onDisconnect().remove();
+      myStatusRef.set(true);
+    }
+  });
 }
 
 function leaveOnlineRoom() {
   if (net.roomCode && net.myId) {
+    rtdb.ref('rooms/' + net.roomCode + '/online/' + net.myId).remove().catch(() => {});
     rtdb.ref('rooms/' + net.roomCode + '/members/' + net.myId).remove().catch(() => {});
     rtdb.ref('rooms/' + net.roomCode + '/rematchVotes/' + net.myId).remove().catch(() => {});
   }
@@ -52,6 +74,7 @@ function leaveOnlineRoom() {
   net.roomCode = '';
   net.lastWasMyTurn = false;
   net.hasVotedRematch = false;
+  state.onlineIds = new Set();
   saveSessionReconnect();
 }
 
@@ -80,7 +103,6 @@ function updateRematchUI(members, votesObj) {
     btn.textContent = 'СЫГРАТЬ ЕЩЁ РАЗ (' + readyCount + '/' + total + ')';
   }
 }
-
 function handleRoomSnapshot(room) {
   if (!room) {
     stopSyncLoop();
@@ -89,6 +111,18 @@ function handleRoomSnapshot(room) {
     showToast('Комната была закрыта');
     setTimeout(() => location.reload(), 1600);
     return;
+  }
+
+  const prevOnline = new Set(state.onlineIds);
+  const nextOnline = new Set(room.online ? Object.keys(room.online) : new Array());
+  state.onlineIds = nextOnline;
+
+  if (prevOnline.size > 0 && state.players.length > 0) {
+    state.players.forEach(p => {
+      if (p.peerId && p.peerId !== net.myId && prevOnline.has(p.peerId) && !nextOnline.has(p.peerId)) {
+        showToast(p.name + ' отключился от игры');
+      }
+    });
   }
 
   if (room.lastReaction && room.lastReaction.id && room.lastReaction.id !== net.lastReactionId) {
@@ -143,9 +177,16 @@ function handleRoomSnapshot(room) {
     const isFirstOpen = !isGameActive;
     const msgTs = gs.updatedAt || 0;
 
-    // Не перезаписываем свой экран собственным эхом (кроме старта новой партии)
-    if (!isFirstOpen && !isNewGameStart && gs.senderId === net.myId) return;
-    if (!isFirstOpen && !isNewGameStart && msgTs <= net.lastUpdateTs) return;
+    if (!isFirstOpen && !isNewGameStart && gs.senderId === net.myId) {
+      renderScoreTable();
+      updateRollControls();
+      return;
+    }
+    if (!isFirstOpen && !isNewGameStart && msgTs <= net.lastUpdateTs) {
+      renderScoreTable();
+      updateRollControls();
+      return;
+    }
     net.lastUpdateTs = msgTs;
 
     const safePlayers = (gs.players || []).map((p, i) => ({
@@ -192,13 +233,11 @@ function startSyncLoop() {
   stopSyncLoop();
   if (!net.roomCode) return;
   net.roomRef = rtdb.ref('rooms/' + net.roomCode);
+  bindPresence();
   net.roomRef.on('value', (snapshot) => {
     handleRoomSnapshot(snapshot.val());
   });
 }
-
-let broadcastTimer = null;
-
 function broadcastState(animate = false, toastMsg = '') {
   if (state.mode !== 'online' || !net.roomCode) return;
   const toastId = toastMsg ? (Date.now() + '-' + Math.random()) : (net.lastToastId || '');
