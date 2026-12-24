@@ -313,3 +313,48 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
   .mode-tile.mob-active { display: flex; animation: tileFade 0.28s ease; }
   @keyframes tileFade { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
 }
+/* Подсветка столбца активного игрока */
+.score-table td.active-col-cell {
+  background: rgba(84, 70, 245, 0.07);
+}
+[data-theme="dark"] .score-table td.active-col-cell {
+  background: rgba(91, 123, 255, 0.09);
+}
+
+/* Заполненная ячейка с рисованным крестиком под числом */
+.score-cell.filled {
+  position: relative;
+  background: var(--bg-subtle) !important;
+  color: var(--text-primary);
+}
+.score-cell.filled .score-val {
+  position: relative;
+  z-index: 2;
+  font-weight: 800;
+}
+.cell-cross-svg {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.28;
+}
+.cell-cross-svg line {
+  stroke: var(--text-secondary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 142;
+  stroke-dashoffset: 0;
+}
+.cell-cross-svg.animate-draw line.line-1 {
+  animation: drawCrossLine 0.24s ease-out forwards;
+}
+.cell-cross-svg.animate-draw line.line-2 {
+  stroke-dashoffset: 142;
+  animation: drawCrossLine 0.24s ease-out 0.16s forwards;
+}
+@keyframes drawCrossLine {
+  to { stroke-dashoffset: 0; }
+}
