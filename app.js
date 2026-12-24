@@ -772,19 +772,19 @@ function createRow(cellsData, rowClass = '') {
     if (cell.colSpan) el.colSpan = cell.colSpan;
     if (cell.catId) {
       el.addEventListener('click', () => selectCategory(cell.catId));
-      el.addEventListener('mouseenter', () => {
-        state.highlightedIndices = getComboIndices(cell.catId, state.dice);
-        renderDice(false);
-      });
-      el.addEventListener('mouseleave', () => {
-        checkSpecialCombos();
-        renderDice(false);
-      });
+      const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+      if (!isTouch) {
+        el.addEventListener('mouseenter', () => {
+          state.highlightedIndices = getComboIndices(cell.catId, state.dice);
+          renderDice(false);
+        });
+        el.addEventListener('mouseleave', () => {
+          checkSpecialCombos();
+          renderDice(false);
+        });
+      }
     }
-    tr.appendChild(el);
-  });
-  return tr;
-}
+
 
 function renderScoreTable() {
   const table = document.getElementById('score-table');
