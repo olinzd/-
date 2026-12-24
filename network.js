@@ -407,3 +407,36 @@ if (document.visibilityState === 'visible' && state.mode === 'online' && net.roo
 startSyncLoop();
 }
 });
+async function voteForRematch() {
+  if (state.mode !== 'online' || !net.roomCode || net.hasVotedRematch) return;
+  net.hasVotedRematch = true;
+
+  const btn = document.getElementById('btn-play-again');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'ОЖИДАЕМ ИГРОКОВ...';
+  }
+
+  try {
+    await dbRequest(net.roomCode + '/rematchVotes/' + net.myId, 'PUT', true);
+    const room = await dbRequest(net.roomCode);
+    if (!room || !room.members) return;
+
+    const members = Object.values(room.members).sort((a, b) => a.joinedAt - b.joinedAt);
+    const activeIds = members.map(m => m.peerId);
+    const votesObj = room.rematchVotes || {};
+    const readyCount = Object.keys(votesObj).filter(id => activeIds.includes(id)).length;
+
+    updateRematchUI(members, votesObj);
+
+    if (activeIds.length >= 2 && readyCount >= activeIds.length && !net.restarting) {
+      net.restarting = true;
+      net.isHost = true;
+      net.lobbyMembers = members;
+      await startOnlineGame();
+      net.restarting = false;
+    }
+  } catch (e) {
+    net.hasVotedRematch = false;
+  }
+}
