@@ -328,7 +328,11 @@ function spawnReactionBubble(reactionId, authorName, colorObj) {
   const cleanName = (authorName || 'Игрок').trim();
   badge.textContent = cleanName.length > 8 ? `${cleanName.slice(0, 8)}…` : cleanName;
 
-  bubble.append(circle, badge);
+  const inner = document.createElement('div');
+  inner.className = 'reaction-inner';
+  inner.append(circle, badge);
+
+  bubble.appendChild(inner);
   layer.appendChild(bubble);
   setTimeout(() => bubble.remove(), 2900);
 }
