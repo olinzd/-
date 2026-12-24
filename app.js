@@ -12,7 +12,8 @@ const state = {
   hasRolledThisTurn: false,
   highlightedIndices: new Array(),
   lastAnnouncedKey: '',
-  reactionCooldown: false
+  reactionCooldown: false,
+  lastScoredCell: ''
 };
 
 function assignRandomColors(count) {
@@ -146,10 +147,10 @@ function launchConfetti() {
   for (let i = 0; i < 65; i++) {
     const p = document.createElement('div');
     p.className = 'confetti-piece';
-    p.style.left = `${Math.random() * 100}%`;
+    p.style.left = Math.random() * 100 + '%';
     p.style.background = colors[i % colors.length];
-    p.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
-    p.style.animationDelay = `${Math.random() * 0.35}s`;
+    p.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+    p.style.animationDelay = (Math.random() * 0.35) + 's';
     layer.appendChild(p);
     setTimeout(() => p.remove(), 3800);
   }
@@ -166,7 +167,7 @@ function spawnReactionBubble(reactionId, authorName, colorObj) {
   const bubble = document.createElement('div');
   bubble.className = 'reaction-bubble';
   const leftPos = 14 + Math.random() * 68;
-  bubble.style.left = `${leftPos}%`;
+  bubble.style.left = leftPos + '%';
 
   const palette = colorObj || PLAYER_COLORS[0];
   bubble.style.setProperty('--bubble-color', palette.hex);
@@ -179,7 +180,7 @@ function spawnReactionBubble(reactionId, authorName, colorObj) {
   const badge = document.createElement('div');
   badge.className = 'reaction-author';
   const cleanName = (authorName || 'Игрок').trim();
-  badge.textContent = cleanName.length > 8 ? `${cleanName.slice(0, 8)}…` : cleanName;
+  badge.textContent = cleanName.length > 8 ? cleanName.slice(0, 8) + '…' : cleanName;
 
   const inner = document.createElement('div');
   inner.className = 'reaction-inner';
@@ -214,9 +215,9 @@ function triggerReaction(reactionId) {
   spawnReactionBubble(reactionId, authorName, colorObj);
 
   if (state.mode === 'online' && net.roomCode) {
-    const rid = `${Date.now()}-${Math.random()}`;
+    const rid = Date.now() + '-' + Math.random();
     net.lastReactionId = rid;
-    dbRequest(`${net.roomCode}/lastReaction`, 'PUT', {
+    dbRequest(net.roomCode + '/lastReaction', 'PUT', {
       id: rid,
       reactionId,
       authorName,
@@ -238,7 +239,7 @@ function checkSpecialCombos() {
 
   for (const item of priority) {
     if (calculateScore(item.id, state.dice) > 0) {
-      const key = `${state.round}-${state.currentPlayerIndex}-${item.id}-${state.dice.join('')}`;
+      const key = state.round + '-' + state.currentPlayerIndex + '-' + item.id + '-' + state.dice.join('');
       state.highlightedIndices = getComboIndices(item.id, state.dice);
       if (state.lastAnnouncedKey !== key) {
         state.lastAnnouncedKey = key;
@@ -305,163 +306,122 @@ function renderVisualRules() {
     box.appendChild(card);
   });
 }
-function renderPlayersSetup() {
-  document.getElementById('player-count').textContent = state.playerNames.length;
-  const list = document.getElementById('players-list');
-  list.innerHTML = '';
+function triggerReaction(reactionId) {
+  if (state.reactionCooldown) return;
+  state.reactionCooldown = true;
 
-  state.playerNames.forEach((name, idx) => {
-    const row = document.createElement('div');
-    row.className = 'player-row';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'player-input';
-    input.value = name;
-    input.maxLength = 16;
-    input.placeholder = `Игрок ${idx + 1}`;
-    input.addEventListener('input', (e) => { state.playerNames[idx] = e.target.value; });
-    row.appendChild(input);
+  const triggerBtn = document.getElementById('btn-reactions-toggle');
+  const popover = document.getElementById('reactions-popover');
+  if (popover) popover.classList.add('hidden');
+  if (triggerBtn) triggerBtn.classList.add('cooldown');
 
-    if (state.playerNames.length > 2) {
-      const del = document.createElement('button');
-      del.className = 'icon-btn';
-      del.textContent = '✕';
-      del.addEventListener('click', () => { state.playerNames.splice(idx, 1); renderPlayersSetup(); });
-      row.appendChild(del);
-    }
-    list.appendChild(row);
-  });
+  setTimeout(() => {
+    state.reactionCooldown = false;
+    if (triggerBtn) triggerBtn.classList.remove('cooldown');
+  }, 1200);
+
+  let sender = state.players[state.currentPlayerIndex];
+  if (state.mode === 'online') {
+    const me = state.players.find(p => p.peerId === net.myId);
+    if (me) sender = me;
+  }
+  const authorName = sender ? sender.name : 'Игрок';
+  const colorObj = sender && sender.color ? sender.color : PLAYER_COLORS[0];
+
+  spawnReactionBubble(reactionId, authorName, colorObj);
+
+  if (state.mode === 'online' && net.roomCode) {
+    const rid = Date.now() + '-' + Math.random();
+    net.lastReactionId = rid;
+    dbRequest(net.roomCode + '/lastReaction', 'PUT', {
+      id: rid,
+      reactionId,
+      authorName,
+      color: colorObj
+    }).catch(() => {});
+  }
 }
 
-function resetTurn() {
-  state.held = [false, false, false, false, false];
-  state.rollsLeft = 3;
-  state.hasRolledThisTurn = false;
+function checkSpecialCombos() {
+  if (!state.hasRolledThisTurn) return;
+  const priority = [
+    { id: 'yahtzee', label: '🎉 ЯХТА! Пять одинаковых!', type: 'yahtzee' },
+    { id: 'largeStraight', label: '🔥 Большой стрит!', type: 'combo' },
+    { id: 'smallStraight', label: '✨ Малый стрит!', type: 'combo' },
+    { id: 'fullHouse', label: '🏠 Фулл-хаус!', type: 'combo' },
+    { id: 'fourKind', label: '💥 Каре!', type: 'combo' },
+    { id: 'threeKind', label: '🎲 Тройка!', type: 'combo' }
+  ];
+
+  for (const item of priority) {
+    if (calculateScore(item.id, state.dice) > 0) {
+      const key = state.round + '-' + state.currentPlayerIndex + '-' + item.id + '-' + state.dice.join('');
+      state.highlightedIndices = getComboIndices(item.id, state.dice);
+      if (state.lastAnnouncedKey !== key) {
+        state.lastAnnouncedKey = key;
+        if (item.id === 'yahtzee') {
+          sound.yahtzee();
+          launchConfetti();
+          showToast(item.label, 'yahtzee', 3600);
+        } else if (item.id !== 'threeKind') {
+          sound.combo();
+          showToast(item.label, 'combo', 2400);
+        }
+      }
+      return;
+    }
+  }
   state.highlightedIndices = new Array();
-  state.lastAnnouncedKey = '';
 }
 
-function startGame() {
-  const colors = assignRandomColors(state.playerNames.length);
-  state.players = state.playerNames.map((name, i) => ({
-    name: name.trim() || `Игрок ${i + 1}`,
-    color: colors[i],
-    scores: {},
-    yahtzeeBonus: 0
-  }));
-  state.currentPlayerIndex = 0;
-  state.round = 1;
-  resetTurn();
-
-  document.getElementById('modal-mode-setup').classList.remove('active');
-  document.getElementById('screen-setup').classList.remove('active');
-  document.getElementById('screen-game').classList.add('active');
-  renderAll();
-  showToast(`Первым ходит ${state.players.at(0).name}!`);
-}
-
-function handleRollAction(animate = true) {
-  if (!isMyTurn() || state.rollsLeft <= 0) return;
-
-  sound.roll();
-  state.rollsLeft--;
-  state.hasRolledThisTurn = true;
-
-  if (state.mode === 'virtual' || state.mode === 'online') {
-    for (let i = 0; i < 5; i++) {
-      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
-    }
-  }
-  checkSpecialCombos();
-  renderAll(animate);
-  if (state.mode === 'online') broadcastState(animate, '');
-}
-
-function shiftDieValue(index, delta) {
-  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
-  sound.tick();
-  let next = state.dice[index] + delta;
-  if (next > 6) next = 1;
-  if (next < 1) next = 6;
-  state.dice[index] = next;
-  checkSpecialCombos();
-  renderDice(false);
-  renderScoreTable();
-}
-
-function toggleHold(index) {
-  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
-
-  sound.hold();
-  state.held[index] = !state.held[index];
-  renderDice(false);
-  updateRollControls();
-  if (state.mode === 'online') broadcastState(false, '');
-}
-
-function selectCategory(categoryId) {
-  if (!isMyTurn() || !state.hasRolledThisTurn) return;
-
-  const player = state.players[state.currentPlayerIndex];
-  if (typeof player.scores[categoryId] === 'number') return;
-
-  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
-    player.yahtzeeBonus += 100;
-  }
-
-  player.scores[categoryId] = calculateScore(categoryId, state.dice);
-  sound.score();
-
-  if (state.currentPlayerIndex < state.players.length - 1) {
-    state.currentPlayerIndex++;
-  } else {
-    state.currentPlayerIndex = 0;
-    state.round++;
-  }
-
-  if (state.round > 13) {
-    endGame();
-    if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
-    return;
-  }
-
-  resetTurn();
-  const nextMsg = `Ход переходит к ${state.players[state.currentPlayerIndex].name}`;
-  renderAll();
-  showToast(nextMsg);
-  if (state.mode === 'online') broadcastState(false, nextMsg);
-}
-
-function endGame() {
-  sound.win();
-  renderScoreTable();
-  const sorted = [...state.players]
-    .map(p => ({ name: p.name, total: getPlayerTotals(p).grandTotal }))
-    .sort((a, b) => b.total - a.total);
-
-  const box = document.getElementById('leaderboard');
-  box.innerHTML = '';
-  sorted.forEach((p, idx) => {
-    const row = document.createElement('div');
-    row.className = idx === 0 ? 'leader-row winner' : 'leader-row';
-    const left = document.createElement('span');
-    left.textContent = `${idx === 0 ? '👑 ' : `${idx + 1}. `}${p.name}`;
-    const right = document.createElement('strong');
-    right.textContent = `${p.total} очк.`;
-    row.append(left, right);
-    box.appendChild(row);
+function renderReactionsGrid() {
+  const grid = document.getElementById('reactions-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  REACTIONS.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'react-item-btn';
+    btn.textContent = item.emoji;
+    btn.addEventListener('click', () => triggerReaction(item.id));
+    grid.appendChild(btn);
   });
-  document.getElementById('modal-gameover').classList.add('active');
-
-  const btnAgain = document.getElementById('btn-play-again');
-  if (btnAgain) {
-    btnAgain.disabled = false;
-    btnAgain.textContent = state.mode === 'online'
-      ? `СЫГРАТЬ ЕЩЁ РАЗ (0/${state.players.length})`
-      : 'СЫГРАТЬ ЕЩЁ РАЗ';
-  }
 }
 
+function renderVisualRules() {
+  const box = document.getElementById('visual-combos-list');
+  box.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'combo-card';
+    const info = document.createElement('div');
+    info.className = 'combo-card-text';
+    const title = document.createElement('strong');
+    title.textContent = cat.name;
+    const desc = document.createElement('span');
+    desc.textContent = cat.desc;
+    info.append(title, desc);
+
+    const diceRow = document.createElement('div');
+    diceRow.className = 'mini-dice-row';
+    const vals = cat.sample.split(',').map(Number);
+    const activeSet = cat.active.split(',').map(Number);
+
+    vals.forEach((v, idx) => {
+      const d = document.createElement('div');
+      d.className = activeSet.includes(idx) ? 'mini-die' : 'mini-die dimmed';
+      const pips = PIP_MAP[v];
+      for (let c = 0; c < 9; c++) {
+        const dot = document.createElement('span');
+        if (pips.includes(c)) dot.className = 'pip';
+        d.appendChild(dot);
+      }
+      diceRow.appendChild(d);
+    });
+    card.append(info, diceRow);
+    box.appendChild(card);
+  });
+}
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
   container.innerHTML = '';
@@ -553,20 +513,20 @@ function updateRollControls() {
 
   const hint = document.getElementById('dice-hint');
   if (isOnline && !myTurn) {
-    badge.textContent = `ХОДИТ ${p.name.toUpperCase()}...`;
+    badge.textContent = 'ХОДИТ ' + p.name.toUpperCase() + '...';
     hint.textContent = 'Наблюдайте за бросками соперника';
   } else if (!isPhys) {
-    badge.textContent = canRoll ? `БРОСОК ${rollNum} ИЗ 3 • НАЖМИ` : `БРОСОК 3 ИЗ 3 • ВЫБЕРИ ОЧКИ`;
-    if (!state.hasRolledThisTurn) hint.textContent = `${p.name}, нажмите на плашку броска выше`;
+    badge.textContent = canRoll ? 'БРОСОК ' + rollNum + ' ИЗ 3 • НАЖМИ' : 'БРОСОК 3 ИЗ 3 • ВЫБЕРИ ОЧКИ';
+    if (!state.hasRolledThisTurn) hint.textContent = p.name + ', нажмите на плашку броска выше';
     else if (state.rollsLeft > 0) hint.textContent = 'Кликните по костям для холда или выберите строчку';
     else hint.textContent = 'Броски закончились — запишите результат в таблицу';
   } else {
     if (!state.hasRolledThisTurn) {
       badge.textContent = 'БРОСОК 0 ИЗ 3 • Я БРОСИЛ';
-      hint.textContent = `${p.name}, бросьте 5 костей на столе и нажмите плашку`;
+      hint.textContent = p.name + ', бросьте 5 костей на столе и нажмите плашку';
     } else if (state.rollsLeft > 0) {
-      badge.textContent = canRoll ? `БРОСОК ${rollNum} ИЗ 3 • ПЕРЕБРОСИЛ (${unheldCount})` : 'ВСЕ КОСТИ В ХОЛДЕ';
-      hint.textContent = unheldCount > 0 ? `Стрелками выставьте значения. Холдите нужные и бросьте ${unheldCount} кост.` : 'Все 5 костей в холде — выберите строчку в таблице';
+      badge.textContent = canRoll ? 'БРОСОК ' + rollNum + ' ИЗ 3 • ПЕРЕБРОСИЛ (' + unheldCount + ')' : 'ВСЕ КОСТИ В ХОЛДЕ';
+      hint.textContent = unheldCount > 0 ? 'Стрелками выставьте значения. Холдите нужные и бросьте ' + unheldCount + ' кост.' : 'Все 5 костей в холде — выберите строчку в таблице';
     } else {
       badge.textContent = 'БРОСОК 3 ИЗ 3 • ЗАПИШИ ОЧКИ';
       hint.textContent = 'Выставьте финальные значения стрелками и запишите очки';
@@ -585,6 +545,23 @@ function createRow(cellsData, rowClass = '') {
       dot.style.backgroundColor = cell.colorHex;
       el.appendChild(dot);
       el.appendChild(document.createTextNode(cell.text));
+    } else if (cell.hasCross) {
+      const valSpan = document.createElement('span');
+      valSpan.className = 'score-val';
+      valSpan.textContent = cell.text;
+      const svg = document.createElementNS('http://w3.org', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.classList.add('cell-cross-svg');
+      if (cell.animateCross) svg.classList.add('animate-draw');
+      const l1 = document.createElementNS('http://w3.org', 'line');
+      l1.setAttribute('x1', '4'); l1.setAttribute('y1', '4'); l1.setAttribute('x2', '96'); l1.setAttribute('y2', '96');
+      l1.classList.add('line-1');
+      const l2 = document.createElementNS('http://w3.org', 'line');
+      l2.setAttribute('x1', '96'); l2.setAttribute('y1', '4'); l2.setAttribute('x2', '4'); l2.setAttribute('y2', '96');
+      l2.classList.add('line-2');
+      svg.append(l1, l2);
+      el.append(svg, valSpan);
     } else {
       el.textContent = cell.text;
     }
@@ -629,10 +606,11 @@ function renderScoreTable() {
 
   const upperCells = [{ text: 'Сумма верха' }];
   const bonusCells = [{ text: 'Бонус (+35)' }];
-  state.players.forEach(p => {
+  state.players.forEach((p, idx) => {
     const t = getPlayerTotals(p);
-    upperCells.push({ text: `${t.upperSum} / 63` });
-    bonusCells.push({ text: t.bonus > 0 ? '+35' : '0' });
+    const colCls = (idx === state.currentPlayerIndex && state.round <= 13) ? 'active-col-cell' : '';
+    upperCells.push({ text: t.upperSum + ' / 63', className: colCls });
+    bonusCells.push({ text: t.bonus > 0 ? '+35' : '0', className: colCls });
   });
   tbody.appendChild(createRow(upperCells, 'row-summary'));
   tbody.appendChild(createRow(bonusCells, 'row-summary'));
@@ -642,10 +620,11 @@ function renderScoreTable() {
 
   const yBonusCells = [{ text: 'Бонус Яхта (+100)' }];
   const grandCells = [{ text: 'ИТОГО' }];
-  state.players.forEach(p => {
+  state.players.forEach((p, idx) => {
     const t = getPlayerTotals(p);
-    yBonusCells.push({ text: p.yahtzeeBonus > 0 ? `+${p.yahtzeeBonus}` : '0' });
-    grandCells.push({ text: `${t.grandTotal}` });
+    const colCls = (idx === state.currentPlayerIndex && state.round <= 13) ? 'active-col-cell' : '';
+    yBonusCells.push({ text: p.yahtzeeBonus > 0 ? '+' + p.yahtzeeBonus : '0', className: colCls });
+    grandCells.push({ text: String(t.grandTotal), className: colCls });
   });
   tbody.appendChild(createRow(yBonusCells, 'row-summary'));
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
@@ -656,15 +635,27 @@ function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   state.players.forEach((p, idx) => {
     const val = p.scores[cat.id];
-    const isActivePlayer = idx === state.currentPlayerIndex && state.round <= 13 && isMyTurn();
+    const isColActive = idx === state.currentPlayerIndex && state.round <= 13;
+    const colCls = isColActive ? ' active-col-cell' : '';
+    const isActivePlayer = isColActive && isMyTurn();
+
     if (typeof val === 'number') {
-      cells.push({ text: String(val), className: 'score-cell' });
+      const cellKey = idx + ':' + cat.id;
+      const isFresh = state.lastScoredCell === cellKey;
+      if (isFresh) state.lastScoredCell = '';
+      cells.push({
+        text: String(val),
+        className: 'score-cell filled' + colCls,
+        hasCross: true,
+        animateCross: isFresh
+      });
     } else if (isActivePlayer && state.hasRolledThisTurn) {
       const pot = calculateScore(cat.id, state.dice);
-      const label = state.showHints ? (pot > 0 ? `+${pot}` : '0') : '•';
-      cells.push({ text: label, className: (state.showHints && pot > 0) ? 'score-cell available' : 'score-cell zero-option', catId: cat.id });
+      const label = state.showHints ? (pot > 0 ? '+' + pot : '0') : '•';
+      const baseCls = (state.showHints && pot > 0) ? 'score-cell available' : 'score-cell zero-option';
+      cells.push({ text: label, className: baseCls + colCls, catId: cat.id });
     } else {
-      cells.push({ text: '—', className: 'score-cell' });
+      cells.push({ text: '—', className: 'score-cell' + colCls });
     }
   });
   return createRow(cells);
@@ -694,7 +685,7 @@ function setMobileModeIndex(idx) {
   const thumb = document.getElementById('seg-thumb');
   btns.forEach((b, i) => b.classList.toggle('active', i === idx));
   tiles.forEach((t, i) => t.classList.toggle('mob-active', i === idx));
-  if (thumb) thumb.style.transform = `translateX(${idx * 100}%)`;
+  if (thumb) thumb.style.transform = 'translateX(' + (idx * 100) + '%)';
 }
 
 function applyThemeName(themeName) {
@@ -715,14 +706,15 @@ function initSettings() {
     const savedVol = localStorage.getItem('yacht_vol');
     if (savedVol !== null) {
       const num = Math.max(0, Math.min(100, Number(savedVol)));
-      sound.volume = num / 100;
+      sound.setVolume(num / 100);
       document.getElementById('range-volume').value = num;
-      document.getElementById('volume-percent-label').textContent = `${num}%`;
+      document.getElementById('volume-percent-label').textContent = num + '%';
     }
     const savedSound = localStorage.getItem('yacht_sound');
     if (savedSound !== null) {
       sound.enabled = savedSound === '1';
       document.getElementById('toggle-sound').checked = sound.enabled;
+      sound.setVolume(sound.volume);
     }
     const savedHaptics = localStorage.getItem('yacht_haptics');
     if (savedHaptics !== null) {
@@ -750,7 +742,7 @@ function bindEvents() {
   });
   document.getElementById('btn-add-player').addEventListener('click', () => {
     if (state.playerNames.length >= 8) { showToast('Максимум 8 игроков'); return; }
-    state.playerNames.push(`Игрок ${state.playerNames.length + 1}`);
+    state.playerNames.push('Игрок ' + (state.playerNames.length + 1));
     renderPlayersSetup();
   });
   document.getElementById('btn-start-game').addEventListener('click', startGame);
@@ -783,9 +775,9 @@ function bindEvents() {
   document.getElementById('btn-join-room').addEventListener('click', () => joinOnlineRoom());
   document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
   document.getElementById('btn-copy-link').addEventListener('click', () => {
-    const shareUrl = `${location.origin}${location.pathname}?room=${net.roomCode}`;
+    const shareUrl = location.origin + location.pathname + '?room=' + net.roomCode;
     navigator.clipboard?.writeText(shareUrl);
-    showToast(`Ссылка на комнату ${net.roomCode} скопирована!`);
+    showToast('Ссылка на комнату ' + net.roomCode + ' скопирована!');
   });
 
   document.getElementById('btn-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('active'));
@@ -795,12 +787,13 @@ function bindEvents() {
   });
   document.getElementById('range-volume').addEventListener('input', (e) => {
     const val = Number(e.target.value);
-    sound.volume = val / 100;
-    document.getElementById('volume-percent-label').textContent = `${val}%`;
+    sound.setVolume(val / 100);
+    document.getElementById('volume-percent-label').textContent = val + '%';
     try { localStorage.setItem('yacht_vol', String(val)); } catch (err) {}
   });
   document.getElementById('toggle-sound').addEventListener('change', (e) => {
     sound.enabled = e.target.checked;
+    sound.setVolume(sound.volume);
     try { localStorage.setItem('yacht_sound', sound.enabled ? '1' : '0'); } catch (err) {}
   });
   document.getElementById('toggle-haptics').addEventListener('change', (e) => {
@@ -830,14 +823,9 @@ function bindEvents() {
     document.getElementById('screen-game').classList.remove('active');
     document.getElementById('screen-setup').classList.add('active');
   });
-  document.getElementById('btn-play-again').addEventListener('click', async () => {
+  document.getElementById('btn-play-again').addEventListener('click', () => {
     if (state.mode === 'online') {
-      if (!net.roomCode || net.hasVotedRematch) return;
-      net.hasVotedRematch = true;
-      const btn = document.getElementById('btn-play-again');
-      btn.disabled = true;
-      btn.textContent = 'ОЖИДАЕМ ИГРОКОВ...';
-      await dbRequest(`${net.roomCode}/rematchVotes/${net.myId}`, 'PUT', true).catch(() => {});
+      voteForRematch();
     } else {
       document.getElementById('modal-gameover').classList.remove('active');
       startGame();
