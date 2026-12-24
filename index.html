@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="toast-layer" class="toast-layer"></div>
+  <div id="confetti-layer" class="confetti-layer"></div>
+
   <div class="app-shell">
     <header class="topbar">
       <div class="brand" id="btn-home" title="В главное меню">
@@ -36,11 +39,11 @@
               <span>Виртуальные кости (2–8 игроков)</span>
             </div>
           </button>
-          <button class="mode-card disabled" data-mode="physical">
+          <button class="mode-card" data-mode="physical">
             <span class="mode-emoji">📝</span>
             <div class="mode-info">
-              <strong>Живые кости <span class="badge">Скоро</span></strong>
-              <span>Умный блокнот для настольной игры</span>
+              <strong>Живые кости</strong>
+              <span>Скролл выпавших костей, холд и автоподсчёт</span>
             </div>
           </button>
           <button class="mode-card disabled" data-mode="online">
@@ -74,10 +77,13 @@
             </div>
             <div class="round-pill">Раунд <span id="current-round">1</span> / 13</div>
           </div>
+
           <div class="dice-arena">
+            <div class="roll-badge" id="roll-status-badge">Бросок 0 из 3</div>
             <div id="dice-container" class="dice-container"></div>
             <p class="dice-hint" id="dice-hint">Нажмите «Бросить кости», чтобы начать ход</p>
           </div>
+
           <button class="btn btn-primary btn-lg w-full" id="btn-roll">
             Бросить кости (<span id="rolls-left">3</span>)
           </button>
@@ -93,47 +99,32 @@
   </div>
 
   <div class="modal-backdrop" id="modal-rules">
-    <div class="modal-card">
+    <div class="modal-card modal-wide">
       <div class="modal-header">
         <h2>Правила игры «Яхта»</h2>
         <button class="icon-btn" id="btn-close-rules">✕</button>
       </div>
       <div class="tabs">
-        <button class="tab-btn active" data-tab="tab-basics">Суть за 30 сек</button>
+        <button class="tab-btn active" data-tab="tab-basics">Суть игры</button>
         <button class="tab-btn" data-tab="tab-combos">Комбинации</button>
-        <button class="tab-btn" data-tab="tab-bonuses">Бонусы и фишки</button>
+        <button class="tab-btn" data-tab="tab-bonuses">Бонусы</button>
       </div>
       <div class="modal-body">
         <div class="tab-content active" id="tab-basics">
           <ul class="rules-list">
-            <li><strong>Цель игры:</strong> набрать больше всех очков за <strong>13 раундов</strong>.</li>
-            <li><strong>Ваш ход:</strong> у вас есть до <strong>3 бросков</strong> 5 кубиков.</li>
-            <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на нужные кубики, чтобы оставить их, а остальные перебросить.</li>
-            <li><strong>Запись очков:</strong> в конце хода нужно выбрать <strong>одну пустую строчку</strong> в таблице. Даже если комбинации нет, придется записать <strong>0</strong> в любую свободную клетку.</li>
+            <li><strong>Главная задача:</strong> собирать покерные комбинации из 5 кубиков и набрать больше всех очков за <strong>13 раундов</strong>.</li>
+            <li><strong>Как проходит ход:</strong> у вас есть до <strong>3 бросков</strong> за ход.</li>
+            <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на удачные кубики, чтобы оставить их, а остальные перебросить.</li>
+            <li><strong>Запись в таблицу:</strong> после любого броска (максимум после 3-го) нужно выбрать <strong>одну пустую строчку</strong>. Если подходящей комбинации нет, придётся записать <strong>0</strong> в любую свободную клетку.</li>
           </ul>
         </div>
         <div class="tab-content" id="tab-combos">
-          <div class="combo-group">
-            <h4>Верхняя секция (Школа)</h4>
-            <p class="rule-note">Считается сумма только выбранных кубиков (например, три четвёрки = 12 очков).</p>
-          </div>
-          <div class="combo-group">
-            <h4>Нижняя секция (Комбинации)</h4>
-            <ul class="rules-list compact">
-              <li><strong>Тройка:</strong> минимум 3 одинаковых кубика. Очки: <em>сумма всех 5 костей</em>.</li>
-              <li><strong>Каре:</strong> минимум 4 одинаковых кубика. Очки: <em>сумма всех 5 костей</em>.</li>
-              <li><strong>Фулл-хаус:</strong> 3 одинаковых + 2 одинаковых. Всегда <strong>25 очков</strong>.</li>
-              <li><strong>Малый стрит:</strong> 4 числа подряд (1-2-3-4, 2-3-4-5 или 3-4-5-6). Всегда <strong>30 очков</strong>.</li>
-              <li><strong>Большой стрит:</strong> 5 чисел подряд (1-2-3-4-5 или 2-3-4-5-6). Всегда <strong>40 очков</strong>.</li>
-              <li><strong>Яхта (Яцзы):</strong> все 5 кубиков одинаковые! Всегда <strong>50 очков</strong>.</li>
-              <li><strong>Шанс:</strong> любая комбинация. Очки: <em>сумма всех 5 костей</em>.</li>
-            </ul>
-          </div>
+          <div id="visual-combos-list" class="visual-combos-list"></div>
         </div>
         <div class="tab-content" id="tab-bonuses">
           <ul class="rules-list">
-            <li><strong>Бонус +35 очков:</strong> если в верхней секции (Единицы–Шестёрки) вы наберёте <strong>63 очка или больше</strong>, игра автоматически начислит <strong>+35 бонусных очков</strong>!</li>
-            <li><strong>Вторая и следующая «Яхта»:</strong> если вы уже записали 50 очков в графу «Яхта» и снова выбросили 5 одинаковых кубиков — вы получите <strong>бонус +100 очков</strong> и сможете записать комбинацию в любую свободную клетку!</li>
+            <li><strong>Бонус +35 очков:</strong> если в верхней секции (Единицы–Шестёрки) вы наберёте <strong>63 очка или больше</strong> (в среднем по 3 кубика каждого номинала), игра автоматически добавит <strong>+35 очков</strong>!</li>
+            <li><strong>Повторная «Яхта» (+100 очков):</strong> если вы уже записали 50 очков в «Яхту» и вам снова выпали 5 одинаковых костей — вы получаете <strong>бонус +100 очков</strong> и можете записать бросок в любую пустую клетку!</li>
           </ul>
         </div>
       </div>
