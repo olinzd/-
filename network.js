@@ -144,6 +144,10 @@ function handleRoomSnapshot(room) {
       net.hasVotedRematch = false;
       net.lastSeq = 0;
       net.lastWasMyTurn = false;
+      state.round = 1;
+      state.currentPlayerIndex = 0;
+      state.lastScoredCell = '';
+      resetTurn();
       document.getElementById('modal-gameover').classList.remove('active');
     } else if (isGameOverOpen || (gs.round || 1) > 13) {
       updateRematchUI(members, room.rematchVotes);
@@ -157,18 +161,18 @@ function handleRoomSnapshot(room) {
     const safePlayers = (gs.players || []).map((p, i) => ({
       ...p,
       color: p.color || PLAYER_COLORS[i % PLAYER_COLORS.length],
-      scores: p.scores || {},
-      yahtzeeBonus: p.yahtzeeBonus || 0
+      scores: isNewGameStart ? {} : (p.scores || {}),
+      yahtzeeBonus: isNewGameStart ? 0 : (p.yahtzeeBonus || 0)
     }));
 
     Object.assign(state, {
       players: safePlayers,
-      currentPlayerIndex: gs.currentPlayerIndex || 0,
-      round: gs.round || 1,
+      currentPlayerIndex: isNewGameStart ? 0 : (gs.currentPlayerIndex || 0),
+      round: isNewGameStart ? 1 : (gs.round || 1),
       dice: gs.dice || '1,2,3,4,5'.split(',').map(Number),
-      held: gs.held || [false, false, false, false, false],
-      rollsLeft: typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3,
-      hasRolledThisTurn: Boolean(gs.hasRolledThisTurn),
+      held: isNewGameStart ? [false, false, false, false, false] : (gs.held || [false, false, false, false, false]),
+      rollsLeft: isNewGameStart ? 3 : (typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3),
+      hasRolledThisTurn: isNewGameStart ? false : Boolean(gs.hasRolledThisTurn),
       mode: 'online'
     });
 
@@ -190,7 +194,6 @@ function handleRoomSnapshot(room) {
     }
   }
 }
-
 function startSyncLoop() {
   stopSyncLoop();
   if (!net.roomCode) return;
@@ -222,6 +225,7 @@ function startSyncLoop() {
   roomStream.addEventListener('put', (e) => applyPatch(e.data));
   roomStream.addEventListener('patch', (e) => applyPatch(e.data));
 }
+
 function broadcastState(animate = false, toastMsg = '') {
   if (state.mode !== 'online' || !net.roomCode) return;
   const toastId = toastMsg ? (Date.now() + '-' + Math.random()) : (net.lastToastId || '');
@@ -316,7 +320,6 @@ async function createOnlineRoom() {
     btn.textContent = '✨ СОЗДАТЬ КОМНАТУ';
   }
 }
-
 async function joinOnlineRoom(forcedCode = null, forcedName = null) {
   const code = (forcedCode || document.getElementById('room-code-input').value).trim();
   if (code.length !== 4) { showToast('Введите 4-значный код комнаты'); return; }
