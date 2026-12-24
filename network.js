@@ -144,6 +144,7 @@ function handleRoomSnapshot(room) {
       net.lastGameId = currentGid;
       net.hasVotedRematch = false;
       net.lastSeq = 0;
+      net.seq = 0;
       net.lastWasMyTurn = false;
       state.round = 1;
       state.currentPlayerIndex = 0;
@@ -298,6 +299,7 @@ async function createOnlineRoom() {
   lastSyncHash = '';
   net.seq = 0;
   net.lastSeq = 0;
+  net.lastGameId = '';
 
   const btn = document.getElementById('btn-choose-create');
   btn.disabled = true;
@@ -332,6 +334,7 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
   lastSyncHash = '';
   net.seq = 0;
   net.lastSeq = 0;
+  net.lastGameId = '';
 
   const btn = document.getElementById('btn-join-room');
   if (btn) { btn.disabled = true; btn.textContent = 'ПОДКЛЮЧЕНИЕ...'; }
@@ -354,6 +357,12 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
       net.lobbyMembers = existing.sort((a, b) => a.joinedAt - b.joinedAt);
       saveSessionReconnect();
       showToast('С возвращением, ' + cleanName + '!');
+      if (room.status === 'playing' && room.gameState) {
+        net.lastSeq = (room.gameState.seq || 1) - 1;
+        handleRoomSnapshot(room);
+      } else {
+        renderLobby();
+      }
       startSyncLoop();
       return;
     }
@@ -436,6 +445,13 @@ async function voteForRematch() {
       net.lobbyMembers = members;
       await startOnlineGame();
       net.restarting = false;
+    } else {
+      setTimeout(async () => {
+        if (document.getElementById('modal-gameover').classList.contains('active') && net.roomCode) {
+          const freshRoom = await dbRequest(net.roomCode).catch(() => null);
+          if (freshRoom) handleRoomSnapshot(freshRoom);
+        }
+      }, 1200);
     }
   } catch (e) {
     net.hasVotedRematch = false;
