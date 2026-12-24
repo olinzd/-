@@ -358,3 +358,19 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 @keyframes drawCrossLine {
   to { stroke-dashoffset: 0; }
 }
+/* Отключённый игрок (офлайн) */
+.score-table th.player-offline {
+  color: var(--text-muted) !important;
+  opacity: 0.58;
+}
+.offline-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
