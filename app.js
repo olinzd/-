@@ -1,8 +1,4 @@
-```javascript
-// =========================================================
-// КОНФИГУРАЦИЯ ТЕМ И КАТЕГОРИЙ
-// =========================================================
-const THEMES = ['dark', 'light']; // Сюда можно добавлять новые темы из themes.css
+const THEMES = ['dark', 'light'];
 
 const CATEGORIES = [
   { id: 'ones', name: 'Единицы (1)', section: 'upper' },
@@ -20,7 +16,6 @@ const CATEGORIES = [
   { id: 'chance', name: 'Шанс', section: 'lower' }
 ];
 
-// Координаты точек на сетке 3x3 для каждой грани кубика
 const PIP_MAP = {
   1:,
   2:,
@@ -30,22 +25,16 @@ const PIP_MAP = {
   6: [0, 2, 3, 5, 6, 8]
 };
 
-// =========================================================
-// ПРОСТОЙ ЗВУКОВОЙ ДВИЖОК (Web Audio API)
-// Позже легко заменить на воспроизведение .mp3 из папки sounds/
-// =========================================================
 class SoundEngine {
   constructor() {
     this.enabled = true;
     this.ctx = null;
   }
-
   init() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     }
   }
-
   playTone(freq, type, duration, vol = 0.12) {
     if (!this.enabled) return;
     this.init();
@@ -60,22 +49,18 @@ class SoundEngine {
     osc.start();
     osc.stop(this.ctx.currentTime + duration);
   }
-
   roll() {
     for (let i = 0; i < 4; i++) {
       setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.1), i * 55);
     }
   }
-
   hold() {
     this.playTone(520, 'sine', 0.08, 0.08);
   }
-
   score() {
     this.playTone(440, 'sine', 0.1, 0.1);
     setTimeout(() => this.playTone(660, 'sine', 0.16, 0.1), 80);
   }
-
   win() {
     [523, 659, 784, 1046].forEach((f, idx) => {
       setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.12), idx * 120);
@@ -85,13 +70,10 @@ class SoundEngine {
 
 const sound = new SoundEngine();
 
-// =========================================================
-// СОСТОЯНИЕ ИГРЫ
-// =========================================================
 const state = {
   themeIndex: 0,
   playerNames: ['Игрок 1', 'Игрок 2'],
-  players: [], // { name, scores: {}, yahtzeeBonus: 0 }
+  players: [],
   currentPlayerIndex: 0,
   round: 1,
   dice:,
@@ -100,9 +82,6 @@ const state = {
   hasRolledThisTurn: false
 };
 
-// =========================================================
-// ЛОГИКА ПОДСЧЁТА КОМБИНАЦИЙ
-// =========================================================
 function calculateScore(categoryId, dice) {
   const counts =;
   let sum = 0;
@@ -110,7 +89,6 @@ function calculateScore(categoryId, dice) {
     counts[d]++;
     sum += d;
   }
-
   const maxCount = Math.max(...counts);
   const uniqueSorted = [...new Set(dice)].sort((a, b) => a - b);
 
@@ -150,7 +128,6 @@ function getPlayerTotals(player) {
   for (const id of upperIds) {
     if (typeof player.scores[id] === 'number') upperSum += player.scores[id];
   }
-
   const bonus = upperSum >= 63 ? 35 : 0;
 
   let lowerSum = 0;
@@ -161,10 +138,6 @@ function getPlayerTotals(player) {
   const grandTotal = upperSum + bonus + lowerSum + player.yahtzeeBonus;
   return { upperSum, bonus, lowerSum, yahtzeeBonus: player.yahtzeeBonus, grandTotal };
 }
-
-// =========================================================
-// УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ (DOM)
-// =========================================================
 const elSetupScreen = document.getElementById('screen-setup');
 const elGameScreen = document.getElementById('screen-game');
 const elPlayersList = document.getElementById('players-list');
@@ -187,7 +160,6 @@ function renderPlayersSetup() {
     input.addEventListener('input', (e) => {
       state.playerNames[idx] = e.target.value;
     });
-
     row.appendChild(input);
 
     if (state.playerNames.length > 2) {
@@ -201,7 +173,6 @@ function renderPlayersSetup() {
       });
       row.appendChild(delBtn);
     }
-
     elPlayersList.appendChild(row);
   });
 }
@@ -212,7 +183,6 @@ function startGame() {
     scores: {},
     yahtzeeBonus: 0
   }));
-
   state.currentPlayerIndex = 0;
   state.round = 1;
   resetTurn();
@@ -230,7 +200,6 @@ function resetTurn() {
 
 function rollDice(animate = true) {
   if (state.rollsLeft <= 0) return;
-
   sound.roll();
   state.rollsLeft--;
   state.hasRolledThisTurn = true;
@@ -240,7 +209,6 @@ function rollDice(animate = true) {
       state.dice[i] = Math.floor(Math.random() * 6) + 1;
     }
   }
-
   renderDice(animate);
   renderScoreTable();
   updateRollControls();
@@ -255,11 +223,9 @@ function toggleHold(index) {
 
 function selectCategory(categoryId) {
   if (!state.hasRolledThisTurn) return;
-
   const player = state.players[state.currentPlayerIndex];
   if (typeof player.scores[categoryId] === 'number') return;
 
-  // Проверка бонуса за повторную Яхту (+100 очков)
   const isYahtzeeRoll = calculateScore('yahtzee', state.dice) === 50;
   if (isYahtzeeRoll && player.scores.yahtzee === 50) {
     player.yahtzeeBonus += 100;
@@ -268,7 +234,6 @@ function selectCategory(categoryId) {
   player.scores[categoryId] = calculateScore(categoryId, state.dice);
   sound.score();
 
-  // Переход хода
   if (state.currentPlayerIndex < state.players.length - 1) {
     state.currentPlayerIndex++;
   } else {
@@ -280,7 +245,6 @@ function selectCategory(categoryId) {
     endGame();
     return;
   }
-
   resetTurn();
   renderAll();
 }
@@ -294,19 +258,17 @@ function endGame() {
     .sort((a, b) => b.total - a.total);
 
   const elLeaderboard = document.getElementById('leaderboard');
-  elLeaderboard.innerHTML = sorted.map((p, idx) => `
-    <div class="leader-row ${idx === 0 ? 'winner' : ''}">
-      <span>${idx === 0 ? '👑 ' : `${idx + 1}. `}${p.name}</span>
-      <strong>${p.total} очк.</strong>
-    </div>
-  `).join('');
+  elLeaderboard.innerHTML = '';
+  sorted.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = idx === 0 ? 'leader-row winner' : 'leader-row';
+    row.innerHTML = `<span>${idx === 0 ? '👑 ' : `${idx + 1}. `}${p.name}</span><strong>${p.total} очк.</strong>`;
+    elLeaderboard.appendChild(row);
+  });
 
   document.getElementById('modal-gameover').classList.add('active');
 }
 
-// =========================================================
-// ОТРИСОВКА ЭЛЕМЕНТОВ
-// =========================================================
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
   container.innerHTML = '';
@@ -324,137 +286,156 @@ function renderDice(animate = false) {
       if (pips.includes(cell)) span.className = 'pip';
       dieEl.appendChild(span);
     }
-
     dieEl.addEventListener('click', () => toggleHold(idx));
     container.appendChild(dieEl);
-    });
+  });
 }
+
 function updateRollControls() {
-const currentPlayer = state.players[state.currentPlayerIndex];
-document.getElementById('current-player-name').textContent = currentPlayer.name;
-document.getElementById('current-round').textContent = Math.min(state.round, 13);
-document.getElementById('rolls-left').textContent = state.rollsLeft;
-const btnRoll = document.getElementById('btn-roll');
-btnRoll.disabled = state.rollsLeft === 0;
-const hint = document.getElementById('dice-hint');
-if (!state.hasRolledThisTurn) {
-hint.textContent = 'Нажмите «Бросить кости», чтобы сделать первый бросок';
-} else if (state.rollsLeft > 0) {
-hint.textContent = 'Нажмите на кубики, чтобы заморозить их, или запишите очки в таблицу';
-} else {
-hint.textContent = 'Броски закончились — выберите строчку в таблице справа';
+  const currentPlayer = state.players[state.currentPlayerIndex];
+  document.getElementById('current-player-name').textContent = currentPlayer.name;
+  document.getElementById('current-round').textContent = Math.min(state.round, 13);
+  document.getElementById('rolls-left').textContent = state.rollsLeft;
+
+  document.getElementById('btn-roll').disabled = state.rollsLeft === 0;
+
+  const hint = document.getElementById('dice-hint');
+  if (!state.hasRolledThisTurn) {
+    hint.textContent = 'Нажмите «Бросить кости», чтобы сделать первый бросок';
+  } else if (state.rollsLeft > 0) {
+    hint.textContent = 'Нажмите на кубики, чтобы заморозить их, или запишите очки';
+  } else {
+    hint.textContent = 'Броски закончились — выберите строчку в таблице';
+  }
 }
+
+function createRow(cellsData, rowClass = '') {
+  const tr = document.createElement('tr');
+  if (rowClass) tr.className = rowClass;
+  cellsData.forEach(cell => {
+    const el = document.createElement(cell.tag || 'td');
+    el.textContent = cell.text;
+    if (cell.className) el.className = cell.className;
+    if (cell.colSpan) el.colSpan = cell.colSpan;
+    if (cell.catId) {
+      el.addEventListener('click', () => selectCategory(cell.catId));
+    }
+    tr.appendChild(el);
+  });
+  return tr;
 }
+
 function renderScoreTable() {
-const table = document.getElementById('score-table');
-let html = 'Комбинация';
-state.players.forEach((p, idx) => {
-const isActive = idx === state.currentPlayerIndex && state.round <= 13;
-html += <th class="${isActive ? 'active-col' : ''}">${p.name}</th>;
-});
-html += '';
-// Верхняя секция
-html += <tr class="row-section-header"><td colspan="${state.players.length + 1}">Верхняя секция (Бонус +35 от 63 очк.)</td></tr>;
-CATEGORIES.filter(c => c.section === 'upper').forEach(cat => {
-html += renderCategoryRow(cat);
-});
-// Подытог и бонус
-html += 'Сумма верха';
-state.players.forEach(p => {
-const { upperSum } = getPlayerTotals(p);
-html += <td>${upperSum} / 63</td>;
-});
-html += '';
-html += 'Бонус (+35)';
-state.players.forEach(p => {
-const { bonus } = getPlayerTotals(p);
-html += <td>${bonus > 0 ? '+35' : '0'}</td>;
-});
-html += '';
-// Нижняя секция
-html += <tr class="row-section-header"><td colspan="${state.players.length + 1}">Нижняя секция</td></tr>;
-CATEGORIES.filter(c => c.section === 'lower').forEach(cat => {
-html += renderCategoryRow(cat);
-});
-// Бонус за 2+ Яхту
-html += 'Бонус Яхта (+100)';
-state.players.forEach(p => {
-html += <td>${p.yahtzeeBonus > 0 ? +${p.yahtzeeBonus} : '0'}</td>;
-});
-html += '';
-// Общий итог
-html += 'ИТОГО';
-state.players.forEach(p => {
-html += <td>${getPlayerTotals(p).grandTotal}</td>;
-});
-html += '';
-table.innerHTML = html;
-// Навешиваем клики на доступные ячейки
-table.querySelectorAll('[data-cat]').forEach(cell => {
-cell.addEventListener('click', () => selectCategory(cell.dataset.cat));
-});
+  const table = document.getElementById('score-table');
+  table.innerHTML = '';
+
+  const thead = document.createElement('thead');
+  const headCells = [{ tag: 'th', text: 'Комбинация' }];
+  state.players.forEach((p, idx) => {
+    const isActive = idx === state.currentPlayerIndex && state.round <= 13;
+    headCells.push({ tag: 'th', text: p.name, className: isActive ? 'active-col' : '' });
+  });
+  thead.appendChild(createRow(headCells));
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  const spanAll = state.players.length + 1;
+
+  tbody.appendChild(createRow([{ text: 'Верхняя секция (Бонус +35 от 63 очк.)', colSpan: spanAll }], 'row-section-header'));
+
+  CATEGORIES.filter(c => c.section === 'upper').forEach(cat => {
+    tbody.appendChild(buildCategoryRow(cat));
+  });
+
+  const upperCells = [{ text: 'Сумма верха' }];
+  const bonusCells = [{ text: 'Бонус (+35)' }];
+  state.players.forEach(p => {
+    const totals = getPlayerTotals(p);
+    upperCells.push({ text: `${totals.upperSum} / 63` });
+    bonusCells.push({ text: totals.bonus > 0 ? '+35' : '0' });
+  });
+  tbody.appendChild(createRow(upperCells, 'row-summary'));
+  tbody.appendChild(createRow(bonusCells, 'row-summary'));
+
+  tbody.appendChild(createRow([{ text: 'Нижняя секция', colSpan: spanAll }], 'row-section-header'));
+
+  CATEGORIES.filter(c => c.section === 'lower').forEach(cat => {
+    tbody.appendChild(buildCategoryRow(cat));
+  });
+
+  const yBonusCells = [{ text: 'Бонус Яхта (+100)' }];
+  const grandCells = [{ text: 'ИТОГО' }];
+  state.players.forEach(p => {
+    const totals = getPlayerTotals(p);
+    yBonusCells.push({ text: p.yahtzeeBonus > 0 ? `+${p.yahtzeeBonus}` : '0' });
+    grandCells.push({ text: `${totals.grandTotal}` });
+  });
+  tbody.appendChild(createRow(yBonusCells, 'row-summary'));
+  tbody.appendChild(createRow(grandCells, 'row-grand-total'));
+
+  table.appendChild(tbody);
 }
-function renderCategoryRow(cat) {
-let row = <tr><td>${cat.name}</td>;
-state.players.forEach((p, idx) => {
-const recorded = p.scores[cat.id];
-const isCurrent = idx === state.currentPlayerIndex && state.hasRolledThisTurn && state.round <= 13;
-if (typeof recorded === 'number') {
-row += <td class="score-cell">${recorded}</td>;
-} else if (isCurrent) {
-const potential = calculateScore(cat.id, state.dice);
-const cls = potential > 0 ? 'available' : 'zero-option';
-row += <td class="score-cell ${cls}" data-cat="${cat.id}" title="Записать ${potential}">${potential}</td>;
-} else {
-row += <td class="score-cell">—</td>;
+
+function buildCategoryRow(cat) {
+  const cells = [{ text: cat.name }];
+  state.players.forEach((p, idx) => {
+    const recorded = p.scores[cat.id];
+    const isCurrent = idx === state.currentPlayerIndex && state.hasRolledThisTurn && state.round <= 13;
+
+    if (typeof recorded === 'number') {
+      cells.push({ text: `${recorded}`, className: 'score-cell' });
+    } else if (isCurrent) {
+      const potential = calculateScore(cat.id, state.dice);
+      const cls = potential > 0 ? 'score-cell available' : 'score-cell zero-option';
+      cells.push({ text: `${potential}`, className: cls, catId: cat.id });
+    } else {
+      cells.push({ text: '—', className: 'score-cell' });
+    }
+  });
+  return createRow(cells);
 }
-});
-row += '';
-return row;
-}
+
 function renderAll() {
-renderDice(false);
-updateRollControls();
-renderScoreTable();
+  renderDice(false);
+  updateRollControls();
+  renderScoreTable();
 }
-// =========================================================
-// ОБРАБОТЧИКИ СОБЫТИЙ
-// =========================================================
+
 document.getElementById('btn-add-player').addEventListener('click', () => {
-if (state.playerNames.length >= 8) return;
-state.playerNames.push(Игрок ${state.playerNames.length + 1});
-renderPlayersSetup();
+  if (state.playerNames.length >= 8) return;
+  state.playerNames.push(`Игрок ${state.playerNames.length + 1}`);
+  renderPlayersSetup();
 });
+
 document.getElementById('btn-start-game').addEventListener('click', startGame);
 document.getElementById('btn-roll').addEventListener('click', () => rollDice(true));
-// Переключение темы
+
 document.getElementById('btn-theme').addEventListener('click', (e) => {
-state.themeIndex = (state.themeIndex + 1) % THEMES.length;
-const theme = THEMES[state.themeIndex];
-document.documentElement.setAttribute('data-theme', theme);
-e.target.textContent = theme === 'dark' ? '☀️' : '🌙';
+  state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+  const theme = THEMES[state.themeIndex];
+  document.documentElement.setAttribute('data-theme', theme);
+  e.target.textContent = theme === 'dark' ? '☀️' : '🌙';
 });
-// Звук
+
 document.getElementById('btn-sound').addEventListener('click', (e) => {
-sound.enabled = !sound.enabled;
-e.target.textContent = sound.enabled ? '🔊' : '🔇';
+  sound.enabled = !sound.enabled;
+  e.target.textContent = sound.enabled ? '🔊' : '🔇';
 });
-// Навигация домой
+
 document.getElementById('btn-home').addEventListener('click', () => {
-if (elGameScreen.classList.contains('active')) {
-if (!confirm('Вернуться в меню? Текущая партия будет сброшена.')) return;
-}
-elGameScreen.classList.remove('active');
-elSetupScreen.classList.add('active');
+  if (elGameScreen.classList.contains('active')) {
+    if (!confirm('Вернуться в меню? Текущая партия будет сброшена.')) return;
+  }
+  elGameScreen.classList.remove('active');
+  elSetupScreen.classList.add('active');
 });
-// Модалка правил
+
 const modalRules = document.getElementById('modal-rules');
 document.getElementById('btn-rules').addEventListener('click', () => modalRules.classList.add('active'));
 document.getElementById('btn-close-rules').addEventListener('click', () => modalRules.classList.remove('active'));
 modalRules.addEventListener('click', (e) => {
 if (e.target === modalRules) modalRules.classList.remove('active');
 });
-// Вкладки в правилах
 document.querySelectorAll('.tab-btn').forEach(btn => {
 btn.addEventListener('click', () => {
 document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -463,7 +444,6 @@ btn.classList.add('active');
 document.getElementById(btn.dataset.tab).classList.add('active');
 });
 });
-// Модалка конца игры
 const modalGameOver = document.getElementById('modal-gameover');
 document.getElementById('btn-play-again').addEventListener('click', () => {
 modalGameOver.classList.remove('active');
@@ -474,5 +454,4 @@ modalGameOver.classList.remove('active');
 elGameScreen.classList.remove('active');
 elSetupScreen.classList.add('active');
 });
-// Инициализация стартового экрана
 renderPlayersSetup();
