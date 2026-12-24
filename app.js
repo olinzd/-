@@ -83,7 +83,6 @@ function getComboIndices(categoryId, dice) {
   if (categoryId === 'chance') return '0,1,2,3,4'.split(',').map(Number);
   return res;
 }
-
 function calculateScore(categoryId, dice) {
   const counts = new Array(7).fill(0);
   let sum = 0;
@@ -190,7 +189,6 @@ function spawnReactionBubble(reactionId, authorName, colorObj) {
   layer.appendChild(bubble);
   setTimeout(() => bubble.remove(), 2900);
 }
-
 function triggerReaction(reactionId) {
   if (state.reactionCooldown) return;
   state.reactionCooldown = true;
@@ -307,7 +305,6 @@ function renderVisualRules() {
     box.appendChild(card);
   });
 }
-
 function renderPlayersSetup() {
   document.getElementById('player-count').textContent = state.playerNames.length;
   const list = document.getElementById('players-list');
@@ -783,7 +780,7 @@ function bindEvents() {
     document.getElementById('online-join-step').classList.add('hidden');
     document.getElementById('online-choice-step').classList.remove('hidden');
   });
-  document.getElementById('btn-join-room').addEventListener('click', joinOnlineRoom);
+  document.getElementById('btn-join-room').addEventListener('click', () => joinOnlineRoom());
   document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
   document.getElementById('btn-copy-link').addEventListener('click', () => {
     const shareUrl = `${location.origin}${location.pathname}?room=${net.roomCode}`;
@@ -791,7 +788,6 @@ function bindEvents() {
     showToast(`Ссылка на комнату ${net.roomCode} скопирована!`);
   });
 
-  // Настройки
   document.getElementById('btn-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('active'));
   document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.remove('active'));
   document.querySelectorAll('.theme-opt-btn').forEach(btn => {
@@ -855,3 +851,27 @@ function bindEvents() {
   });
 }
 
+document.addEventListener('DOMContentLoaded', () => {
+  initSettings();
+  renderVisualRules();
+  renderReactionsGrid();
+  bindEvents();
+  setMobileModeIndex(0);
+
+  const params = new URLSearchParams(location.search);
+  const autoRoom = params.get('room');
+  let savedSession = null;
+  try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
+
+  if (savedSession && savedSession.code && savedSession.name) {
+    openModeSetup('online');
+    document.getElementById('online-my-name').value = savedSession.name;
+    document.getElementById('room-code-input').value = savedSession.code;
+    joinOnlineRoom(savedSession.code, savedSession.name);
+  } else if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+    openModeSetup('online');
+    document.getElementById('online-choice-step').classList.add('hidden');
+    document.getElementById('online-join-step').classList.remove('hidden');
+    document.getElementById('room-code-input').value = autoRoom;
+  }
+});
