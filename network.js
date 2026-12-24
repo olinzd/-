@@ -6,6 +6,7 @@ const net = {
   lobbyMembers: new Array(),
   lastToastId: '',
   lastReactionId: '',
+  lastGameId: '',
   seq: 0,
   lastSeq: 0,
   lastWasMyTurn: false,
@@ -17,6 +18,16 @@ const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'fireba
 let roomStream = null;
 let lastSyncHash = '';
 let broadcastTimer = null;
+
+function saveSessionReconnect() {
+  try {
+    if (net.roomCode && net.myName) {
+      sessionStorage.setItem('yacht_reconnect', JSON.stringify({ code: net.roomCode, name: net.myName, myId: net.myId, isHost: net.isHost }));
+    } else {
+      sessionStorage.removeItem('yacht_reconnect');
+    }
+  } catch (e) {}
+}
 
 async function dbRequest(path, method = 'GET', body = null) {
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
@@ -42,6 +53,7 @@ function leaveOnlineRoom() {
   net.roomCode = '';
   net.lastWasMyTurn = false;
   net.hasVotedRematch = false;
+  saveSessionReconnect();
 }
 
 function updateRematchUI(members, votesObj) {
@@ -56,7 +68,7 @@ function updateRematchUI(members, votesObj) {
 
   if (total < 2) {
     btn.disabled = true;
-    btn.textContent = 'СОПЕРНИК ВЫШЕЛ ИЗ КОМНАТЫ';
+    btn.textContent = 'ЖДЁМ ПОДКЛЮЧЕНИЯ ИГРОКА...';
     return;
   }
 
@@ -67,6 +79,9 @@ function updateRematchUI(members, votesObj) {
     btn.disabled = false;
     btn.textContent = `СЫГРАТЬ ЕЩЁ РАЗ (${readyCount}/${total})`;
   }
+
+  const hostMember = members[0];
+  if (hostMember && hostMember.peerId === net.myId) net.isHost = true;
 
   if (net.isHost && total >= 2 && readyCount >= total && !net.restarting) {
     net.restarting = true;
@@ -79,6 +94,7 @@ function handleRoomSnapshot(room) {
   if (!room) {
     stopSyncLoop();
     net.roomCode = '';
+    saveSessionReconnect();
     showToast('Комната была закрыта');
     setTimeout(() => location.reload(), 1600);
     return;
@@ -91,6 +107,11 @@ function handleRoomSnapshot(room) {
 
   const members = room.members ? Object.values(room.members) : new Array();
   members.sort((a, b) => a.joinedAt - b.joinedAt);
+
+  if (members.length === 0) {
+    dbRequest(net.roomCode, 'DELETE').catch(() => {});
+    return;
+  }
 
   if (room.status === 'lobby') {
     const lobbyHash = JSON.stringify(members);
@@ -111,20 +132,14 @@ function handleRoomSnapshot(room) {
     }
 
     const gs = room.gameState;
+    const isNewGameStart = gs.gameId && gs.gameId !== net.lastGameId;
 
-    if (isGameOverOpen && gs.round === 1 && !gs.hasRolledThisTurn) {
-      document.getElementById('modal-gameover').classList.remove('active');
+    if (isNewGameStart) {
+      net.lastGameId = gs.gameId;
       net.hasVotedRematch = false;
       net.lastSeq = 0;
-    }
-
-    if (isGameActive && !isGameOverOpen && members.length < 2 && (gs.round || 1) <= 13) {
-      leaveOnlineRoom();
-      showToast('Соперник покинул игру');
+      net.lastWasMyTurn = false;
       document.getElementById('modal-gameover').classList.remove('active');
-      document.getElementById('screen-game').classList.remove('active');
-      document.getElementById('screen-setup').classList.add('active');
-      return;
     }
 
     if (isGameOverOpen || (gs.round || 1) > 13) {
@@ -132,8 +147,8 @@ function handleRoomSnapshot(room) {
     }
 
     const isFirstOpen = !isGameActive;
-    if (!isFirstOpen && !isGameOverOpen && gs.senderId === net.myId) return;
-    if (!isFirstOpen && !isGameOverOpen && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
+    if (!isFirstOpen && !isNewGameStart && !isGameOverOpen && gs.senderId === net.myId) return;
+    if (!isFirstOpen && !isNewGameStart && !isGameOverOpen && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
     if (typeof gs.seq === 'number') net.lastSeq = gs.seq;
 
     const safePlayers = (gs.players || []).map((p, i) => ({
@@ -166,7 +181,7 @@ function handleRoomSnapshot(room) {
       net.lastToastId = gs.toastId;
       showToast(gs.toastMsg);
     }
-    if (state.round > 13 && !isGameOverOpen) {
+    if (state.round > 13 && !document.getElementById('modal-gameover').classList.contains('active')) {
       endGame();
       updateRematchUI(members, room.rematchVotes);
     }
@@ -211,6 +226,7 @@ function broadcastState(animate = false, toastMsg = '') {
 
   net.seq = (net.seq || 0) + 1;
   const gameState = {
+    gameId: net.lastGameId || '',
     players: state.players,
     currentPlayerIndex: state.currentPlayerIndex,
     round: state.round,
@@ -287,6 +303,7 @@ async function createOnlineRoom() {
       members: { [net.myId]: hostMember }
     });
     net.lobbyMembers = [hostMember];
+    saveSessionReconnect();
     renderLobby();
     startSyncLoop();
   } catch (e) {
@@ -297,38 +314,58 @@ async function createOnlineRoom() {
   }
 }
 
-async function joinOnlineRoom() {
-  const code = document.getElementById('room-code-input').value.trim();
+async function joinOnlineRoom(forcedCode = null, forcedName = null) {
+  const code = (forcedCode || document.getElementById('room-code-input').value).trim();
   if (code.length !== 4) { showToast('Введите 4-значный код комнаты'); return; }
 
-  const nameInput = document.getElementById('online-my-name').value.trim();
-  net.myName = nameInput || 'Гость';
-  net.isHost = false;
-  net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  const nameInput = (forcedName || document.getElementById('online-my-name').value).trim();
+  const cleanName = nameInput || 'Гость';
+  net.myName = cleanName;
   net.roomCode = code;
   lastSyncHash = '';
   net.seq = 0;
   net.lastSeq = 0;
 
   const btn = document.getElementById('btn-join-room');
-  btn.disabled = true;
-  btn.textContent = 'ПОДКЛЮЧЕНИЕ...';
+  if (btn) { btn.disabled = true; btn.textContent = 'ПОДКЛЮЧЕНИЕ...'; }
 
   try {
     const room = await dbRequest(code);
     if (!room) { showToast('Комната с таким кодом не найдена'); return; }
+
     const existing = room.members ? Object.values(room.members) : new Array();
+    // Проверяем, есть ли уже игрок с таким же именем для переподключения в идущую игру
+    const sameMember = existing.find(m => m.name.trim().toLowerCase() === cleanName.toLowerCase());
+
+    if (room.status === 'playing' && !sameMember) {
+      showToast('Игра уже идёт — введите то же имя, чтобы вернуться в неё');
+      return;
+    }
+
+    if (sameMember) {
+      net.myId = sameMember.peerId;
+      net.isHost = existing[0] && existing[0].peerId === sameMember.peerId;
+      net.lobbyMembers = existing.sort((a, b) => a.joinedAt - b.joinedAt);
+      saveSessionReconnect();
+      showToast(`С возвращением, ${cleanName}!`);
+      startSyncLoop();
+      return;
+    }
+
     if (existing.length >= 8) { showToast('Комната уже заполнена (максимум 8 игроков)'); return; }
-    const me = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
+
+    net.isHost = false;
+    net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const me = { peerId: net.myId, name: cleanName, joinedAt: Date.now() };
     await dbRequest(`${code}/members/${net.myId}`, 'PUT', me);
     net.lobbyMembers = [...existing, me].sort((a, b) => a.joinedAt - b.joinedAt);
+    saveSessionReconnect();
     renderLobby();
     startSyncLoop();
   } catch (e) {
     showToast('Ошибка подключения к комнате');
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'ПОДКЛЮЧИТЬСЯ';
+    if (btn) { btn.disabled = false; btn.textContent = 'ПОДКЛЮЧИТЬСЯ'; }
   }
 }
 
@@ -346,32 +383,26 @@ async function startOnlineGame() {
   state.currentPlayerIndex = 0;
   state.round = 1;
   net.seq = 0;
-  net.lastSeq = 0;
-  net.hasVotedRematch = false;
-  resetTurn();
-
-  document.getElementById('modal-mode-setup').classList.remove('active');
-  document.getElementById('screen-setup').classList.remove('active');
-  document.getElementById('screen-game').classList.add('active');
-  const firstMsg = `Первым ходит ${state.players.at(0).name}!`;
-  renderAll();
-  showToast(firstMsg);
-  await dbRequest(`${net.roomCode}/rematchVotes`, 'DELETE').catch(() => {});
-  await dbRequest(`${net.roomCode}/status`, 'PUT', 'playing');
-  await broadcastState(false, firstMsg);
+net.lastSeq = 0;
+net.hasVotedRematch = false;
+net.lastWasMyTurn = false;
+net.lastGameId = g_${Date.now()}_${Math.floor(Math.random() * 10000)};
+resetTurn();
+document.getElementById('modal-gameover').classList.remove('active');
+document.getElementById('modal-mode-setup').classList.remove('active');
+document.getElementById('screen-setup').classList.remove('active');
+document.getElementById('screen-game').classList.add('active');
+const firstMsg = Первым ходит ${state.players.at(0).name}!;
+renderAll();
+showToast(firstMsg);
+await dbRequest(${net.roomCode}/rematchVotes, 'DELETE').catch(() => {});
+await dbRequest(${net.roomCode}/status, 'PUT', 'playing');
+await broadcastState(false, firstMsg);
 }
-
 document.addEventListener('visibilitychange', () => {
-  const isGameActive = document.getElementById('screen-game').classList.contains('active');
-  const isLobbyActive = document.getElementById('modal-mode-setup').classList.contains('active');
-  if (document.visibilityState === 'visible' && state.mode === 'online' && net.roomCode && (isGameActive || isLobbyActive)) {
-    startSyncLoop();
-  }
-});
-
-window.addEventListener('beforeunload', () => {
-  if (state.mode === 'online' && net.roomCode && net.myId) {
-    fetch(`${DB_URL}/rooms/${net.roomCode}/members/${net.myId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
-    fetch(`${DB_URL}/rooms/${net.roomCode}/rematchVotes/${net.myId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
-  }
+const isGameActive = document.getElementById('screen-game').classList.contains('active');
+const isLobbyActive = document.getElementById('modal-mode-setup').classList.contains('active');
+if (document.visibilityState === 'visible' && state.mode === 'online' && net.roomCode && (isGameActive || isLobbyActive)) {
+startSyncLoop();
+}
 });
