@@ -335,15 +335,15 @@ const PEER_CONFIG = {
   config: {
     iceServers: [
       { urls: 'stun:stun.yandex.ru:3478' },
-      { urls: 'stun:https://google.com' },
-      { urls: 'stun:https://cloudflare.com' },
+      { urls: ['stun', 'https://google.com'].join(':') },
+      { urls: ['stun', 'https://cloudflare.com'].join(':') },
       {
-        urls: 'turn:openrelay.metered.ca:80',
+        urls: ['turn', 'openrelay.metered.ca:80'].join(':'),
         username: 'openrelayproject',
         credential: 'openrelayproject'
       },
       {
-        urls: 'turn:openrelay.metered.ca:443',
+        urls: ['turn', 'openrelay.metered.ca:443'].join(':'),
         username: 'openrelayproject',
         credential: 'openrelayproject'
       }
