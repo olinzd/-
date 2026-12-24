@@ -240,3 +240,39 @@
       </div>
       <div class="modal-body">
         <div class="tab-content active" id="tab-basics">
+          <ul class="rules-list">
+            <li><strong>Главная задача:</strong> собирать комбинации из 5 кубиков и набрать больше всех очков за <strong>13 раундов</strong>.</li>
+            <li><strong>Как проходит ход:</strong> у вас есть до <strong>3 бросков</strong> за ход.</li>
+            <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на нужные кубики, чтобы зафиксировать их, а остальные перебросить.</li>
+            <li><strong>Запись в таблицу:</strong> выберите <strong>одну пустую строчку</strong>. Если комбинации нет, придётся записать <strong>0</strong> в любую свободную клетку.</li>
+          </ul>
+        </div>
+        <div class="tab-content" id="tab-combos">
+          <div id="visual-combos-list" class="visual-combos-list"></div>
+        </div>
+        <div class="tab-content" id="tab-bonuses">
+          <ul class="rules-list">
+            <li><strong>Бонус +35 очков:</strong> наберите в верхней секции (Единицы–Шестёрки) <strong>63 очка или больше</strong> — игра автоматически добавит <strong>+35 очков</strong>!</li>
+            <li><strong>Повторная «Яхта» (+100 очков):</strong> если в графе «Яхта» уже записаны 50 очков и вам снова выпали 5 одинаковых костей — получите <strong>бонус +100 очков</strong> и запишите бросок в любую пустую клетку!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: Итоги игры -->
+  <div class="modal-backdrop" id="modal-gameover">
+    <div class="modal-card text-center">
+      <h2 class="modal-display-title">🏆 ИТОГИ ПАРТИИ</h2>
+      <div id="leaderboard" class="leaderboard"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
+        <button class="btn btn-secondary w-full" id="btn-to-menu">В ГЛАВНОЕ МЕНЮ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
