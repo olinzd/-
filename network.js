@@ -386,18 +386,19 @@ async function startOnlineGame() {
 net.lastSeq = 0;
 net.hasVotedRematch = false;
 net.lastWasMyTurn = false;
-net.lastGameId = g_${Date.now()}_${Math.floor(Math.random() * 10000)};
-resetTurn();
-document.getElementById('modal-gameover').classList.remove('active');
-document.getElementById('modal-mode-setup').classList.remove('active');
-document.getElementById('screen-setup').classList.remove('active');
-document.getElementById('screen-game').classList.add('active');
-const firstMsg = Первым ходит ${state.players.at(0).name}!;
-renderAll();
-showToast(firstMsg);
-await dbRequest(${net.roomCode}/rematchVotes, 'DELETE').catch(() => {});
-await dbRequest(${net.roomCode}/status, 'PUT', 'playing');
-await broadcastState(false, firstMsg);
+  net.lastGameId = 'g_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+  resetTurn();
+
+  document.getElementById('modal-gameover').classList.remove('active');
+  document.getElementById('modal-mode-setup').classList.remove('active');
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  const firstMsg = 'Первым ходит ' + state.players.at(0).name + '!';
+  renderAll();
+  showToast(firstMsg);
+  await dbRequest(net.roomCode + '/rematchVotes', 'DELETE').catch(() => {});
+  await dbRequest(net.roomCode + '/status', 'PUT', 'playing');
+    await broadcastState(false, firstMsg);
 }
 document.addEventListener('visibilitychange', () => {
 const isGameActive = document.getElementById('screen-game').classList.contains('active');
