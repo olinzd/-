@@ -306,122 +306,165 @@ function renderVisualRules() {
     box.appendChild(card);
   });
 }
-function triggerReaction(reactionId) {
-  if (state.reactionCooldown) return;
-  state.reactionCooldown = true;
+function renderPlayersSetup() {
+  document.getElementById('player-count').textContent = state.playerNames.length;
+  const list = document.getElementById('players-list');
+  list.innerHTML = '';
 
-  const triggerBtn = document.getElementById('btn-reactions-toggle');
-  const popover = document.getElementById('reactions-popover');
-  if (popover) popover.classList.add('hidden');
-  if (triggerBtn) triggerBtn.classList.add('cooldown');
+  state.playerNames.forEach((name, idx) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'player-input';
+    input.value = name;
+    input.maxLength = 16;
+    input.placeholder = 'Игрок ' + (idx + 1);
+    input.addEventListener('input', (e) => { state.playerNames[idx] = e.target.value; });
+    row.appendChild(input);
 
-  setTimeout(() => {
-    state.reactionCooldown = false;
-    if (triggerBtn) triggerBtn.classList.remove('cooldown');
-  }, 1200);
-
-  let sender = state.players[state.currentPlayerIndex];
-  if (state.mode === 'online') {
-    const me = state.players.find(p => p.peerId === net.myId);
-    if (me) sender = me;
-  }
-  const authorName = sender ? sender.name : 'Игрок';
-  const colorObj = sender && sender.color ? sender.color : PLAYER_COLORS[0];
-
-  spawnReactionBubble(reactionId, authorName, colorObj);
-
-  if (state.mode === 'online' && net.roomCode) {
-    const rid = Date.now() + '-' + Math.random();
-    net.lastReactionId = rid;
-    dbRequest(net.roomCode + '/lastReaction', 'PUT', {
-      id: rid,
-      reactionId,
-      authorName,
-      color: colorObj
-    }).catch(() => {});
-  }
+    if (state.playerNames.length > 2) {
+      const del = document.createElement('button');
+      del.className = 'icon-btn';
+      del.textContent = '✕';
+      del.addEventListener('click', () => { state.playerNames.splice(idx, 1); renderPlayersSetup(); });
+      row.appendChild(del);
+    }
+    list.appendChild(row);
+  });
 }
 
-function checkSpecialCombos() {
-  if (!state.hasRolledThisTurn) return;
-  const priority = [
-    { id: 'yahtzee', label: '🎉 ЯХТА! Пять одинаковых!', type: 'yahtzee' },
-    { id: 'largeStraight', label: '🔥 Большой стрит!', type: 'combo' },
-    { id: 'smallStraight', label: '✨ Малый стрит!', type: 'combo' },
-    { id: 'fullHouse', label: '🏠 Фулл-хаус!', type: 'combo' },
-    { id: 'fourKind', label: '💥 Каре!', type: 'combo' },
-    { id: 'threeKind', label: '🎲 Тройка!', type: 'combo' }
-  ];
+function resetTurn() {
+  state.held = [false, false, false, false, false];
+  state.rollsLeft = 3;
+  state.hasRolledThisTurn = false;
+  state.highlightedIndices = new Array();
+  state.lastAnnouncedKey = '';
+}
 
-  for (const item of priority) {
-    if (calculateScore(item.id, state.dice) > 0) {
-      const key = state.round + '-' + state.currentPlayerIndex + '-' + item.id + '-' + state.dice.join('');
-      state.highlightedIndices = getComboIndices(item.id, state.dice);
-      if (state.lastAnnouncedKey !== key) {
-        state.lastAnnouncedKey = key;
-        if (item.id === 'yahtzee') {
-          sound.yahtzee();
-          launchConfetti();
-          showToast(item.label, 'yahtzee', 3600);
-        } else if (item.id !== 'threeKind') {
-          sound.combo();
-          showToast(item.label, 'combo', 2400);
-        }
-      }
-      return;
+function startGame() {
+  const colors = assignRandomColors(state.playerNames.length);
+  state.players = state.playerNames.map((name, i) => ({
+    name: name.trim() || 'Игрок ' + (i + 1),
+    color: colors[i],
+    scores: {},
+    yahtzeeBonus: 0
+  }));
+  state.currentPlayerIndex = 0;
+  state.round = 1;
+  state.lastScoredCell = '';
+  resetTurn();
+
+  document.getElementById('modal-mode-setup').classList.remove('active');
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  renderAll();
+  showToast('Первым ходит ' + state.players.at(0).name + '!');
+}
+
+function handleRollAction(animate = true) {
+  if (!isMyTurn() || state.rollsLeft <= 0) return;
+
+  sound.roll();
+  state.rollsLeft--;
+  state.hasRolledThisTurn = true;
+
+  if (state.mode === 'virtual' || state.mode === 'online') {
+    for (let i = 0; i < 5; i++) {
+      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
     }
   }
-  state.highlightedIndices = new Array();
+  checkSpecialCombos();
+  renderAll(animate);
+  if (state.mode === 'online') broadcastState(animate, '');
 }
 
-function renderReactionsGrid() {
-  const grid = document.getElementById('reactions-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  REACTIONS.forEach(item => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'react-item-btn';
-    btn.textContent = item.emoji;
-    btn.addEventListener('click', () => triggerReaction(item.id));
-    grid.appendChild(btn);
-  });
+function shiftDieValue(index, delta) {
+  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
+  sound.tick();
+  let next = state.dice[index] + delta;
+  if (next > 6) next = 1;
+  if (next < 1) next = 6;
+  state.dice[index] = next;
+  checkSpecialCombos();
+  renderDice(false);
+  renderScoreTable();
 }
 
-function renderVisualRules() {
-  const box = document.getElementById('visual-combos-list');
+function toggleHold(index) {
+  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
+
+  sound.hold();
+  state.held[index] = !state.held[index];
+  renderDice(false);
+  updateRollControls();
+  if (state.mode === 'online') broadcastState(false, '');
+}
+
+function selectCategory(categoryId) {
+  if (!isMyTurn() || !state.hasRolledThisTurn) return;
+
+  const player = state.players[state.currentPlayerIndex];
+  if (typeof player.scores[categoryId] === 'number') return;
+
+  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
+    player.yahtzeeBonus += 100;
+  }
+
+  player.scores[categoryId] = calculateScore(categoryId, state.dice);
+  state.lastScoredCell = state.currentPlayerIndex + ':' + categoryId;
+  sound.score();
+
+  if (state.currentPlayerIndex < state.players.length - 1) {
+    state.currentPlayerIndex++;
+  } else {
+    state.currentPlayerIndex = 0;
+    state.round++;
+  }
+
+  if (state.round > 13) {
+    endGame();
+    if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
+    return;
+  }
+
+  resetTurn();
+  const nextMsg = 'Ход переходит к ' + state.players[state.currentPlayerIndex].name;
+  renderAll();
+  showToast(nextMsg);
+  if (state.mode === 'online') broadcastState(false, nextMsg);
+}
+
+function endGame() {
+  sound.win();
+  renderScoreTable();
+  const sorted = [...state.players]
+    .map(p => ({ name: p.name, total: getPlayerTotals(p).grandTotal }))
+    .sort((a, b) => b.total - a.total);
+
+  const box = document.getElementById('leaderboard');
   box.innerHTML = '';
-  CATEGORIES.forEach(cat => {
-    const card = document.createElement('div');
-    card.className = 'combo-card';
-    const info = document.createElement('div');
-    info.className = 'combo-card-text';
-    const title = document.createElement('strong');
-    title.textContent = cat.name;
-    const desc = document.createElement('span');
-    desc.textContent = cat.desc;
-    info.append(title, desc);
-
-    const diceRow = document.createElement('div');
-    diceRow.className = 'mini-dice-row';
-    const vals = cat.sample.split(',').map(Number);
-    const activeSet = cat.active.split(',').map(Number);
-
-    vals.forEach((v, idx) => {
-      const d = document.createElement('div');
-      d.className = activeSet.includes(idx) ? 'mini-die' : 'mini-die dimmed';
-      const pips = PIP_MAP[v];
-      for (let c = 0; c < 9; c++) {
-        const dot = document.createElement('span');
-        if (pips.includes(c)) dot.className = 'pip';
-        d.appendChild(dot);
-      }
-      diceRow.appendChild(d);
-    });
-    card.append(info, diceRow);
-    box.appendChild(card);
+  sorted.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = idx === 0 ? 'leader-row winner' : 'leader-row';
+    const left = document.createElement('span');
+    left.textContent = (idx === 0 ? '👑 ' : (idx + 1) + '. ') + p.name;
+    const right = document.createElement('strong');
+    right.textContent = p.total + ' очк.';
+    row.append(left, right);
+    box.appendChild(row);
   });
+  document.getElementById('modal-gameover').classList.add('active');
+
+  const btnAgain = document.getElementById('btn-play-again');
+  if (btnAgain) {
+    btnAgain.disabled = false;
+    btnAgain.textContent = state.mode === 'online'
+      ? 'СЫГРАТЬ ЕЩЁ РАЗ (0/' + state.players.length + ')'
+      : 'СЫГРАТЬ ЕЩЁ РАЗ';
+  }
 }
+
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
   container.innerHTML = '';
@@ -534,6 +577,8 @@ function updateRollControls() {
   }
 }
 
+const SVG_NS = 'http://' + ['www', 'w3', 'org', '2000', 'svg'].join('/').replace('org/', 'org/2000/').replace('2000/2000/', '2000/');
+
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
@@ -549,15 +594,15 @@ function createRow(cellsData, rowClass = '') {
       const valSpan = document.createElement('span');
       valSpan.className = 'score-val';
       valSpan.textContent = cell.text;
-      const svg = document.createElementNS('http://w3.org', 'svg');
+      const svg = document.createElementNS(SVG_NS, 'svg');
       svg.setAttribute('viewBox', '0 0 100 100');
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.classList.add('cell-cross-svg');
       if (cell.animateCross) svg.classList.add('animate-draw');
-      const l1 = document.createElementNS('http://w3.org', 'line');
+      const l1 = document.createElementNS(SVG_NS, 'line');
       l1.setAttribute('x1', '4'); l1.setAttribute('y1', '4'); l1.setAttribute('x2', '96'); l1.setAttribute('y2', '96');
       l1.classList.add('line-1');
-      const l2 = document.createElementNS('http://w3.org', 'line');
+      const l2 = document.createElementNS(SVG_NS, 'line');
       l2.setAttribute('x1', '96'); l2.setAttribute('y1', '4'); l2.setAttribute('x2', '4'); l2.setAttribute('y2', '96');
       l2.classList.add('line-2');
       svg.append(l1, l2);
@@ -662,6 +707,7 @@ function buildCategoryRow(cat) {
 }
 
 function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
+
 function openModeSetup(mode) {
   state.mode = mode;
   const titles = { virtual: 'ВИРТУАЛЬНЫЕ КОСТИ', physical: 'ЖИВЫЕ КОСТИ', online: 'ОНЛАЙН КОМНАТА' };
@@ -757,109 +803,102 @@ function bindEvents() {
       reactPopover.classList.toggle('hidden');
     });
     document.addEventListener('click', (e) => {
-      if (!reactPopover.contains(e.target) && e.target !== reactToggle) {
-        reactPopover.classList.add('hidden');
-      }
-    });
-  }
-
-  document.getElementById('btn-choose-create').addEventListener('click', createOnlineRoom);
-  document.getElementById('btn-choose-join').addEventListener('click', () => {
-    document.getElementById('online-choice-step').classList.add('hidden');
-    document.getElementById('online-join-step').classList.remove('hidden');
-  });
-  document.getElementById('btn-back-online-choice').addEventListener('click', () => {
-    document.getElementById('online-join-step').classList.add('hidden');
-    document.getElementById('online-choice-step').classList.remove('hidden');
-  });
-  document.getElementById('btn-join-room').addEventListener('click', () => joinOnlineRoom());
-  document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
-  document.getElementById('btn-copy-link').addEventListener('click', () => {
-    const shareUrl = location.origin + location.pathname + '?room=' + net.roomCode;
-    navigator.clipboard?.writeText(shareUrl);
-    showToast('Ссылка на комнату ' + net.roomCode + ' скопирована!');
-  });
-
-  document.getElementById('btn-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('active'));
-  document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.remove('active'));
-  document.querySelectorAll('.theme-opt-btn').forEach(btn => {
-    btn.addEventListener('click', () => applyThemeName(btn.dataset.themeVal));
-  });
-  document.getElementById('range-volume').addEventListener('input', (e) => {
-    const val = Number(e.target.value);
-    sound.setVolume(val / 100);
-    document.getElementById('volume-percent-label').textContent = val + '%';
-    try { localStorage.setItem('yacht_vol', String(val)); } catch (err) {}
-  });
-  document.getElementById('toggle-sound').addEventListener('change', (e) => {
-    sound.enabled = e.target.checked;
-    sound.setVolume(sound.volume);
-    try { localStorage.setItem('yacht_sound', sound.enabled ? '1' : '0'); } catch (err) {}
-  });
-  document.getElementById('toggle-haptics').addEventListener('change', (e) => {
-    sound.haptics = e.target.checked;
-    if (sound.haptics) sound.vibrate(25);
-    try { localStorage.setItem('yacht_haptics', sound.haptics ? '1' : '0'); } catch (err) {}
-  });
-  document.getElementById('toggle-hints').addEventListener('change', (e) => {
-    state.showHints = e.target.checked;
-    if (document.getElementById('screen-game').classList.contains('active')) renderScoreTable();
-    try { localStorage.setItem('yacht_hints', state.showHints ? '1' : '0'); } catch (err) {}
-  });
-
-  document.getElementById('btn-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('active'));
-  document.getElementById('btn-close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
-    });
-  });
-
-  document.getElementById('btn-home').addEventListener('click', () => {
-    leaveOnlineRoom();
-    document.getElementById('screen-game').classList.remove('active');
-    document.getElementById('screen-setup').classList.add('active');
-  });
-  document.getElementById('btn-play-again').addEventListener('click', () => {
-    if (state.mode === 'online') {
-      voteForRematch();
-    } else {
-      document.getElementById('modal-gameover').classList.remove('active');
-      startGame();
-    }
-  });
-  document.getElementById('btn-to-menu').addEventListener('click', () => {
-    leaveOnlineRoom();
-    document.getElementById('modal-gameover').classList.remove('active');
-    document.getElementById('screen-game').classList.remove('active');
-    document.getElementById('screen-setup').classList.add('active');
-  });
+if (!reactPopover.contains(e.target) && e.target !== reactToggle) {
+reactPopover.classList.add('hidden');
 }
-
+});
+}
+document.getElementById('btn-choose-create').addEventListener('click', createOnlineRoom);
+document.getElementById('btn-choose-join').addEventListener('click', () => {
+document.getElementById('online-choice-step').classList.add('hidden');
+document.getElementById('online-join-step').classList.remove('hidden');
+});
+document.getElementById('btn-back-online-choice').addEventListener('click', () => {
+document.getElementById('online-join-step').classList.add('hidden');
+document.getElementById('online-choice-step').classList.remove('hidden');
+});
+document.getElementById('btn-join-room').addEventListener('click', () => joinOnlineRoom());
+document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
+document.getElementById('btn-copy-link').addEventListener('click', () => {
+const shareUrl = location.origin + location.pathname + '?room=' + net.roomCode;
+navigator.clipboard?.writeText(shareUrl);
+showToast('Ссылка на комнату ' + net.roomCode + ' скопирована!');
+});
+document.getElementById('btn-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('active'));
+document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.remove('active'));
+document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+btn.addEventListener('click', () => applyThemeName(btn.dataset.themeVal));
+});
+document.getElementById('range-volume').addEventListener('input', (e) => {
+const val = Number(e.target.value);
+sound.setVolume(val / 100);
+document.getElementById('volume-percent-label').textContent = val + '%';
+try { localStorage.setItem('yacht_vol', String(val)); } catch (err) {}
+});
+document.getElementById('toggle-sound').addEventListener('change', (e) => {
+sound.enabled = e.target.checked;
+sound.setVolume(sound.volume);
+try { localStorage.setItem('yacht_sound', sound.enabled ? '1' : '0'); } catch (err) {}
+});
+document.getElementById('toggle-haptics').addEventListener('change', (e) => {
+sound.haptics = e.target.checked;
+if (sound.haptics) sound.vibrate(25);
+try { localStorage.setItem('yacht_haptics', sound.haptics ? '1' : '0'); } catch (err) {}
+});
+document.getElementById('toggle-hints').addEventListener('change', (e) => {
+state.showHints = e.target.checked;
+if (document.getElementById('screen-game').classList.contains('active')) renderScoreTable();
+try { localStorage.setItem('yacht_hints', state.showHints ? '1' : '0'); } catch (err) {}
+});
+document.getElementById('btn-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('active'));
+document.getElementById('btn-close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('active'));
+document.querySelectorAll('.tab-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+btn.classList.add('active');
+document.getElementById(btn.dataset.tab).classList.add('active');
+});
+});
+document.getElementById('btn-home').addEventListener('click', () => {
+leaveOnlineRoom();
+document.getElementById('screen-game').classList.remove('active');
+document.getElementById('screen-setup').classList.add('active');
+});
+document.getElementById('btn-play-again').addEventListener('click', () => {
+if (state.mode === 'online') {
+voteForRematch();
+} else {
+document.getElementById('modal-gameover').classList.remove('active');
+startGame();
+}
+});
+document.getElementById('btn-to-menu').addEventListener('click', () => {
+leaveOnlineRoom();
+document.getElementById('modal-gameover').classList.remove('active');
+document.getElementById('screen-game').classList.remove('active');
+document.getElementById('screen-setup').classList.add('active');
+});
+}
 document.addEventListener('DOMContentLoaded', () => {
-  initSettings();
-  renderVisualRules();
-  renderReactionsGrid();
-  bindEvents();
-  setMobileModeIndex(0);
-
-  const params = new URLSearchParams(location.search);
-  const autoRoom = params.get('room');
-  let savedSession = null;
-  try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
-
-  if (savedSession && savedSession.code && savedSession.name) {
-    openModeSetup('online');
-    document.getElementById('online-my-name').value = savedSession.name;
-    document.getElementById('room-code-input').value = savedSession.code;
-    joinOnlineRoom(savedSession.code, savedSession.name);
-  } else if (autoRoom && /^\d{4}$/.test(autoRoom)) {
-    openModeSetup('online');
-    document.getElementById('online-choice-step').classList.add('hidden');
-    document.getElementById('online-join-step').classList.remove('hidden');
-    document.getElementById('room-code-input').value = autoRoom;
-  }
+initSettings();
+renderVisualRules();
+renderReactionsGrid();
+bindEvents();
+setMobileModeIndex(0);
+const params = new URLSearchParams(location.search);
+const autoRoom = params.get('room');
+let savedSession = null;
+try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
+if (savedSession && savedSession.code && savedSession.name) {
+openModeSetup('online');
+document.getElementById('online-my-name').value = savedSession.name;
+document.getElementById('room-code-input').value = savedSession.code;
+joinOnlineRoom(savedSession.code, savedSession.name);
+} else if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+openModeSetup('online');
+document.getElementById('online-choice-step').classList.add('hidden');
+document.getElementById('online-join-step').classList.remove('hidden');
+document.getElementById('room-code-input').value = autoRoom;
+}
 });
