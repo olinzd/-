@@ -855,19 +855,3 @@ function bindEvents() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  initSettings();
-  renderVisualRules();
-  renderReactionsGrid();
-  bindEvents();
-  setMobileModeIndex(0);
-
-  const params = new URLSearchParams(location.search);
-  const autoRoom = params.get('room');
-  if (autoRoom && /^\d{4}$/.test(autoRoom)) {
-    openModeSetup('online');
-    document.getElementById('online-choice-step').classList.add('hidden');
-    document.getElementById('online-join-step').classList.remove('hidden');
-    document.getElementById('room-code-input').value = autoRoom;
-  }
-});
