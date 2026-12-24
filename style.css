@@ -26,6 +26,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
 .brand-icon { font-size: 36px; line-height: 1; color: var(--accent-primary); }
 .brand-title { font-family: 'Days One', sans-serif; font-size: clamp(26px, 3.5vw, 38px); letter-spacing: 0.04em; line-height: 1; }
+.brand-logo { height: 1em; width: auto; font-size: clamp(26px, 3.5vw, 38px); display: block; object-fit: contain; flex-shrink: 0; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 
 .btn {
@@ -222,6 +223,34 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .cell-cross-svg.animate-draw line.line-1 { animation: drawCrossLine 0.24s ease-out forwards; }
 .cell-cross-svg.animate-draw line.line-2 { stroke-dashoffset: 142; animation: drawCrossLine 0.24s ease-out 0.16s forwards; }
 @keyframes drawCrossLine { to { stroke-dashoffset: 0; } }
+
+/* Эпическая анимация накрутки счёта и огонь позади числа */
+.score-counter-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.score-counter-num { position: relative; z-index: 2; display: inline-block; font-family: inherit; font-weight: inherit; }
+.score-counter-num.ticking-normal { animation: scorePopSmall 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+.score-counter-num.ticking-epic { color: #F59E0B; text-shadow: 0 0 14px rgba(245, 158, 11, 0.65); animation: scoreEpicShake 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.score-fire-bg { position: absolute; z-index: 1; font-size: 32px; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7)); animation: fireBehindNumber 0.95s ease-out forwards; }
+
+@keyframes scorePopSmall {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); color: var(--accent-primary); }
+  100% { transform: scale(1); }
+}
+@keyframes scoreEpicShake {
+  0% { transform: scale(1) rotate(0deg); }
+  15% { transform: scale(1.48) rotate(-7deg); }
+  30% { transform: scale(1.52) rotate(7deg); }
+  45% { transform: scale(1.46) rotate(-5deg); }
+  60% { transform: scale(1.38) rotate(5deg); }
+  75% { transform: scale(1.22) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes fireBehindNumber {
+  0% { opacity: 0; transform: scale(0.3) translateY(6px); }
+  25% { opacity: 0.95; transform: scale(1.25) translateY(-2px); }
+  70% { opacity: 0.85; transform: scale(1.15) translateY(-4px); }
+  100% { opacity: 0; transform: scale(0.8) translateY(-8px); }
+}
 
 /* Модалки и настройки */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
