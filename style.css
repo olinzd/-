@@ -363,3 +363,22 @@ body {
   0% { transform: translateX(-10px) rotate(-8deg); }
   100% { transform: translateX(10px) rotate(8deg); }
 }
+/* Подсветка панели кубиков, когда в онлайне ваш ход */
+.dice-panel {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.dice-panel.my-turn-active {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 4px rgba(84, 70, 245, 0.22), var(--card-shadow);
+}
+
+.dice-panel.my-turn-flash {
+  animation: myTurnAttention 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes myTurnAttention {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.018); box-shadow: 0 0 0 8px rgba(84, 70, 245, 0.35), var(--card-shadow); }
+  100% { transform: scale(1); }
+}
