@@ -52,7 +52,6 @@ class SoundEngine {
 }
 
 const sound = new SoundEngine();
-
 const state = {
   themeIndex: 0,
   mode: 'virtual',
@@ -78,6 +77,7 @@ const net = {
   hostConn: null,
   lobbyMembers: new Array()
 };
+
 function isMyTurn() {
   if (state.mode !== 'online') return true;
   const active = state.players[state.currentPlayerIndex];
@@ -137,7 +137,6 @@ function getComboIndices(categoryId, dice) {
   if (categoryId === 'chance') return '0,1,2,3,4'.split(',').map(Number);
   return res;
 }
-
 function calculateScore(categoryId, dice) {
   const counts = new Array(7).fill(0);
   let sum = 0;
@@ -179,6 +178,7 @@ function getPlayerTotals(player) {
   for (const id of lowerIds) if (typeof player.scores[id] === 'number') lowerSum += player.scores[id];
   return { upperSum, bonus, lowerSum, yahtzeeBonus: player.yahtzeeBonus, grandTotal: upperSum + bonus + lowerSum + player.yahtzeeBonus };
 }
+
 function showToast(text, type = 'normal', duration = 2600) {
   const layer = document.getElementById('toast-layer');
   const el = document.createElement('div');
@@ -208,7 +208,6 @@ function launchConfetti() {
     setTimeout(() => p.remove(), 3800);
   }
 }
-
 function checkSpecialCombos() {
   if (!state.hasRolledThisTurn) return;
   const priority = [
@@ -402,6 +401,7 @@ function joinOnlineRoom() {
     });
   });
 }
+
 function startOnlineGame() {
   if (!net.isHost || net.lobbyMembers.length < 2) return;
   state.mode = 'online';
@@ -527,6 +527,7 @@ function handleRollAction(animate = true) {
   renderAll(animate);
   if (state.mode === 'online') broadcastState(animate, '');
 }
+
 function shiftDieValue(index, delta) {
   if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
   sound.tick();
@@ -658,109 +659,123 @@ function renderDice(animate = false) {
   });
 }
 
-function updateRollControls() {
-  const p = state.players[state.currentPlayerIndex];
-  const isPhys = state.mode === 'physical';
-  const isOnline = state.mode === 'online';
-  const myTurn = isMyTurn();
-  const unheldCount = state.held.filter(h => !h).length;
-  const rollNum = 3 - state.rollsLeft;
+function toggleHold(index) {
+  if (state.mode === 'online' && !net.isHost) { sendClientAction('HOLD', { index }); return; }
+  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
 
-  document.getElementById('current-player-name').textContent = p.name;
-  document.getElementById('current-round').textContent = Math.min(state.round, 13);
-  document.getElementById('roll-status-badge').textContent = `Бросок ${rollNum} из 3`;
+  sound.hold();
+  state.held[index] = !state.held[index];
+  renderDice(false);
+  updateRollControls();
+  if (state.mode === 'online') broadcastState(false, '');
+}
 
-  const btnRoll = document.getElementById('btn-roll');
-  btnRoll.disabled = !myTurn || state.rollsLeft === 0 || (isPhys && unheldCount === 0);
+function selectCategory(categoryId) {
+  if (state.mode === 'online' && !net.isHost) { sendClientAction('SCORE', { categoryId }); return; }
+  if (!isMyTurn() || !state.hasRolledThisTurn) return;
 
-  const hint = document.getElementById('dice-hint');
-  if (isOnline && !myTurn) {
-    btnRoll.textContent = `Ходит ${p.name}...`;
-    hint.textContent = 'Наблюдайте за бросками соперника';
-  } else if (!isPhys) {
-    btnRoll.textContent = `Бросить кости (${state.rollsLeft})`;
-    if (!state.hasRolledThisTurn) hint.textContent = `${p.name}, нажмите «Бросить кости»`;
-    else if (state.rollsLeft > 0) hint.textContent = 'Кликните на кости для холда или выберите строчку';
-    else hint.textContent = 'Броски закончились — запишите результат в таблицу';
-  } else {
-    if (!state.hasRolledThisTurn) {
-      btnRoll.textContent = 'Я бросил 5 костей';
-      hint.textContent = `${p.name}, бросьте 5 костей на столе и нажмите кнопку`;
-    } else if (state.rollsLeft > 0) {
-      btnRoll.textContent = `Я перебросил (${unheldCount} кост.) • Осталось: ${state.rollsLeft}`;
-      hint.textContent = unheldCount > 0 ? `Стрелками выставьте значения. Холдите нужные и бросьте ещё ${unheldCount} кост.` : 'Все 5 костей в холде — выберите строчку в таблице';
-    } else {
-      btnRoll.textContent = 'Броски закончились (0)';
-      hint.textContent = 'Выставьте финальные значения стрелками и запишите очки';
-    }
+  const player = state.players[state.currentPlayerIndex];
+  if (typeof player.scores[categoryId] === 'number') return;
+
+  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
+    player.yahtzeeBonus += 100;
   }
+
+  player.scores[categoryId] = calculateScore(categoryId, state.dice);
+  sound.score();
+
+  if (state.currentPlayerIndex < state.players.length - 1) {
+    state.currentPlayerIndex++;
+  } else {
+    state.currentPlayerIndex = 0;
+    state.round++;
+  }
+
+  if (state.round > 13) {
+    endGame();
+    if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
+    return;
+  }
+
+  resetTurn();
+  const nextMsg = `Ход переходит к ${state.players[state.currentPlayerIndex].name}`;
+  renderAll();
+  showToast(nextMsg);
+  if (state.mode === 'online') broadcastState(false, nextMsg);
 }
 
-function createRow(cellsData, rowClass = '') {
-  const tr = document.createElement('tr');
-  if (rowClass) tr.className = rowClass;
-  cellsData.forEach(cell => {
-    const el = document.createElement(cell.tag || 'td');
-    el.textContent = cell.text;
-    if (cell.className) el.className = cell.className;
-    if (cell.colSpan) el.colSpan = cell.colSpan;
-    if (cell.catId) {
-      el.addEventListener('click', () => selectCategory(cell.catId));
-      el.addEventListener('mouseenter', () => {
-        state.highlightedIndices = getComboIndices(cell.catId, state.dice);
-        renderDice(false);
-      });
-      el.addEventListener('mouseleave', () => {
-        checkSpecialCombos();
-        renderDice(false);
-      });
+function endGame() {
+  sound.win();
+  renderScoreTable();
+  const sorted = [...state.players]
+    .map(p => ({ name: p.name, total: getPlayerTotals(p).grandTotal }))
+    .sort((a, b) => b.total - a.total);
+
+  const box = document.getElementById('leaderboard');
+  box.innerHTML = '';
+  sorted.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = idx === 0 ? 'leader-row winner' : 'leader-row';
+    const left = document.createElement('span');
+    left.textContent = `${idx === 0 ? '👑 ' : `${idx + 1}. `}${p.name}`;
+    const right = document.createElement('strong');
+    right.textContent = `${p.total} очк.`;
+    row.append(left, right);
+    box.appendChild(row);
+  });
+  document.getElementById('modal-gameover').classList.add('active');
+}
+
+function renderDice(animate = false) {
+  const container = document.getElementById('dice-container');
+  container.innerHTML = '';
+  const isPhys = state.mode === 'physical';
+
+  state.dice.forEach((value, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'die-slot';
+
+    if (isPhys) {
+      const upBtn = document.createElement('button');
+      upBtn.className = 'scroll-arrow';
+      upBtn.textContent = '▲';
+      upBtn.disabled = !state.hasRolledThisTurn || state.held[idx];
+      upBtn.addEventListener('click', () => shiftDieValue(idx, 1));
+      slot.appendChild(upBtn);
     }
-    tr.appendChild(el);
+
+    const dieEl = document.createElement('div');
+    dieEl.className = 'die';
+    if (!state.hasRolledThisTurn) dieEl.classList.add('unrolled');
+    if (state.held[idx]) dieEl.classList.add('held');
+    if (animate && !state.held[idx] && !isPhys) dieEl.classList.add('rolling');
+    if (state.highlightedIndices.includes(idx)) dieEl.classList.add('combo-highlight');
+
+    const pips = PIP_MAP[value];
+    for (let c = 0; c < 9; c++) {
+      const span = document.createElement('span');
+      if (pips.includes(c)) span.className = 'pip';
+      dieEl.appendChild(span);
+    }
+
+    dieEl.addEventListener('click', () => toggleHold(idx));
+    dieEl.addEventListener('wheel', (e) => {
+      if (!isPhys) return;
+      e.preventDefault();
+      shiftDieValue(idx, e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
+    slot.appendChild(dieEl);
+
+    if (isPhys) {
+      const downBtn = document.createElement('button');
+      downBtn.className = 'scroll-arrow';
+      downBtn.textContent = '▼';
+      downBtn.disabled = !state.hasRolledThisTurn || state.held[idx];
+      downBtn.addEventListener('click', () => shiftDieValue(idx, -1));
+      slot.appendChild(downBtn);
+    }
+    container.appendChild(slot);
   });
-  return tr;
-}
-
-function renderScoreTable() {
-  const table = document.getElementById('score-table');
-  table.innerHTML = '';
-  const thead = document.createElement('thead');
-  const headCells = [{ tag: 'th', text: 'Комбинация' }];
-  state.players.forEach((p, idx) => {
-    const isActive = idx === state.currentPlayerIndex && state.round <= 13;
-    headCells.push({ tag: 'th', text: p.name, className: isActive ? 'active-col' : '' });
-  });
-  thead.appendChild(createRow(headCells));
-  table.appendChild(thead);
-
-  const tbody = document.createElement('tbody');
-  const spanAll = state.players.length + 1;
-
-  tbody.appendChild(createRow([{ text: 'Верхняя секция (Бонус +35 от 63 очк.)', colSpan: spanAll }], 'row-section-header'));
-  CATEGORIES.filter(c => c.section === 'upper').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
-
-  const upperCells = [{ text: 'Сумма верха' }];
-  const bonusCells = [{ text: 'Бонус (+35)' }];
-  state.players.forEach(p => {
-    const t = getPlayerTotals(p);
-    upperCells.push({ text: `${t.upperSum} / 63` });
-    bonusCells.push({ text: t.bonus > 0 ? '+35' : '0' });
-  });
-  tbody.appendChild(createRow(upperCells, 'row-summary'));
-  tbody.appendChild(createRow(bonusCells, 'row-summary'));
-
-  tbody.appendChild(createRow([{ text: 'Нижняя секция', colSpan: spanAll }], 'row-section-header'));
-  CATEGORIES.filter(c => c.section === 'lower').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
-
-  const yBonusCells = [{ text: 'Бонус Яхта (+100)' }];
-  const grandCells = [{ text: 'ИТОГО' }];
-  state.players.forEach(p => {
-    const t = getPlayerTotals(p);
-    yBonusCells.push({ text: p.yahtzeeBonus > 0 ? `+${p.yahtzeeBonus}` : '0' });
-    grandCells.push({ text: `${t.grandTotal}` });
-  });
-  tbody.appendChild(createRow(yBonusCells, 'row-summary'));
-  tbody.appendChild(createRow(grandCells, 'row-grand-total'));
-  table.appendChild(tbody);
 }
 
 function buildCategoryRow(cat) {
@@ -786,75 +801,85 @@ function renderAll(animate = false) { renderDice(animate); updateRollControls();
 
 document.querySelectorAll('.mode-card').forEach(btn => {
   btn.addEventListener('click', () => {
-document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
-btn.classList.add('active');
-state.mode = btn.dataset.mode;
-const isOnline = state.mode === 'online';
-document.getElementById('local-setup-box').classList.toggle('hidden', isOnline);
-document.getElementById('online-setup-box').classList.toggle('hidden', !isOnline);
+    document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    const isOnline = state.mode === 'online';
+    document.getElementById('local-setup-box').classList.toggle('hidden', isOnline);
+    document.getElementById('online-setup-box').classList.toggle('hidden', !isOnline);
+  });
 });
-});
+
 document.getElementById('btn-add-player').addEventListener('click', () => {
-if (state.playerNames.length >= 8) return;
-state.playerNames.push(Игрок ${state.playerNames.length + 1});
-renderPlayersSetup();
+  if (state.playerNames.length >= 8) return;
+  state.playerNames.push(`Игрок ${state.playerNames.length + 1}`);
+  renderPlayersSetup();
 });
 document.getElementById('btn-start-game').addEventListener('click', startGame);
 document.getElementById('btn-create-room').addEventListener('click', createOnlineRoom);
 document.getElementById('btn-join-room').addEventListener('click', joinOnlineRoom);
 document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
+
 document.getElementById('btn-copy-link').addEventListener('click', () => {
-const url = ${location.origin}${location.pathname}?room=${net.roomCode};
-navigator.clipboard.writeText(url).then(() => showToast('Ссылка на комнату скопирована!'));
+  const url = `${location.origin}${location.pathname}?room=${net.roomCode}`;
+  navigator.clipboard.writeText(url).then(() => showToast('Ссылка на комнату скопирована!'));
 });
+
 document.getElementById('btn-roll').addEventListener('click', () => handleRollAction(true));
+
 document.getElementById('btn-theme').addEventListener('click', (e) => {
-state.themeIndex = (state.themeIndex + 1) % THEMES.length;
-const theme = THEMES[state.themeIndex];
-document.documentElement.setAttribute('data-theme', theme);
-e.target.textContent = theme === 'dark' ? '☀️' : '🌙';
+  state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+  const theme = THEMES[state.themeIndex];
+  document.documentElement.setAttribute('data-theme', theme);
+  e.target.textContent = theme === 'dark' ? '☀️' : '🌙';
 });
+
 document.getElementById('btn-sound').addEventListener('click', (e) => {
-sound.enabled = !sound.enabled;
-e.target.textContent = sound.enabled ? '🔊' : '🔇';
+  sound.enabled = !sound.enabled;
+  e.target.textContent = sound.enabled ? '🔊' : '🔇';
 });
+
 document.getElementById('btn-home').addEventListener('click', () => {
-if (document.getElementById('screen-game').classList.contains('active') && !confirm('Вернуться в меню?')) return;
-location.href = location.pathname;
+  if (document.getElementById('screen-game').classList.contains('active') && !confirm('Вернуться в меню?')) return;
+  location.href = location.pathname;
 });
+
 const modalRules = document.getElementById('modal-rules');
 document.getElementById('btn-rules').addEventListener('click', () => modalRules.classList.add('active'));
 document.getElementById('btn-close-rules').addEventListener('click', () => modalRules.classList.remove('active'));
 modalRules.addEventListener('click', (e) => { if (e.target === modalRules) modalRules.classList.remove('active'); });
+
 document.querySelectorAll('.tab-btn').forEach(btn => {
-btn.addEventListener('click', () => {
-document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-btn.classList.add('active');
-document.getElementById(btn.dataset.tab).classList.add('active');
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
 });
-});
+
 const modalGameOver = document.getElementById('modal-gameover');
 document.getElementById('btn-play-again').addEventListener('click', () => {
-modalGameOver.classList.remove('active');
-if (state.mode === 'online') {
-if (net.isHost) startOnlineGame();
-else showToast('Ожидаем рестарт от создателя комнаты');
-} else {
-startGame();
-}
+  modalGameOver.classList.remove('active');
+  if (state.mode === 'online') {
+    if (net.isHost) startOnlineGame();
+    else showToast('Ожидаем рестарт от создателя комнаты');
+  } else {
+    startGame();
+  }
 });
 document.getElementById('btn-to-menu').addEventListener('click', () => { location.href = location.pathname; });
-// Автооткрытие вкладки входа по ссылке ?room=XXXX
+
 const urlParams = new URLSearchParams(location.search);
 const roomFromUrl = urlParams.get('room');
 if (roomFromUrl) {
-document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
-document.querySelector('[data-mode="online"]').classList.add('active');
-state.mode = 'online';
-document.getElementById('local-setup-box').classList.add('hidden');
-document.getElementById('online-setup-box').classList.remove('hidden');
-document.getElementById('room-code-input').value = roomFromUrl;
+  document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-mode="online"]').classList.add('active');
+  state.mode = 'online';
+  document.getElementById('local-setup-box').classList.add('hidden');
+  document.getElementById('online-setup-box').classList.remove('hidden');
+  document.getElementById('room-code-input').value = roomFromUrl;
 }
+
 renderPlayersSetup();
 renderVisualRules();
