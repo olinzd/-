@@ -854,8 +854,11 @@ function buildCategoryRow(cat) {
   return createRow(cells);
 }
 
-function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
-
+function renderAll(animate = false) {
+  renderDice(animate);
+  updateRollControls();
+  renderScoreTable();
+}
 function openModeSetup(mode) {
   state.mode = mode;
   const titles = { virtual: 'ВИРТУАЛЬНЫЕ КОСТИ', physical: 'ЖИВЫЕ КОСТИ', online: 'ОНЛАЙН КОМНАТА' };
@@ -936,43 +939,46 @@ function bindEvents() {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-btn.classList.add('active');
-document.getElementById(btn.dataset.tab).classList.add('active');
-});
-});
-document.getElementById('btn-home').addEventListener('click', () => {
-stopSyncLoop();
-document.getElementById('screen-game').classList.remove('active');
-document.getElementById('screen-setup').classList.add('active');
-});
-document.getElementById('btn-play-again').addEventListener('click', () => {
-document.getElementById('modal-gameover').classList.remove('active');
-if (state.mode === 'online') {
-if (net.isHost) startOnlineGame();
-else showToast('Ждём перезапуска от хоста');
-} else {
-startGame();
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.getElementById('btn-home').addEventListener('click', () => {
+    stopSyncLoop();
+    document.getElementById('screen-game').classList.remove('active');
+    document.getElementById('screen-setup').classList.add('active');
+  });
+  document.getElementById('btn-play-again').addEventListener('click', () => {
+    document.getElementById('modal-gameover').classList.remove('active');
+    if (state.mode === 'online') {
+      if (net.isHost) startOnlineGame();
+      else showToast('Ждём перезапуска от хоста');
+    } else {
+      startGame();
+    }
+  });
+  document.getElementById('btn-to-menu').addEventListener('click', () => {
+    stopSyncLoop();
+    document.getElementById('modal-gameover').classList.remove('active');
+    document.getElementById('screen-game').classList.remove('active');
+    document.getElementById('screen-setup').classList.add('active');
+  });
 }
-});
-document.getElementById('btn-to-menu').addEventListener('click', () => {
-stopSyncLoop();
-document.getElementById('modal-gameover').classList.remove('active');
-document.getElementById('screen-game').classList.remove('active');
-document.getElementById('screen-setup').classList.add('active');
-});
-}
+
 document.addEventListener('DOMContentLoaded', () => {
-applyTheme(0);
-renderVisualRules();
-bindEvents();
-setMobileModeIndex(0);
-const params = new URLSearchParams(location.search);
-const autoRoom = params.get('room');
-if (autoRoom && /^\d{4}$/.test(autoRoom)) {
-openModeSetup('online');
-document.getElementById('online-choice-step').classList.add('hidden');
-document.getElementById('online-join-step').classList.remove('hidden');
-document.getElementById('room-code-input').value = autoRoom;
-}
+  applyTheme(0);
+  renderVisualRules();
+  bindEvents();
+  setMobileModeIndex(0);
+
+  const params = new URLSearchParams(location.search);
+  const autoRoom = params.get('room');
+  if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+    openModeSetup('online');
+    document.getElementById('online-choice-step').classList.add('hidden');
+    document.getElementById('online-join-step').classList.remove('hidden');
+    document.getElementById('room-code-input').value = autoRoom;
+  }
 });
