@@ -286,50 +286,44 @@ function handleRoomSnapshot(room) {
     }
   } else if (room.status === 'playing' && room.gameState) {
     const gs = room.gameState;
-    const hash = JSON.stringify({
-      p: gs.players,
-      c: gs.currentPlayerIndex,
-      r: gs.round,
-      d: gs.dice,
-      h: gs.held,
-      l: gs.rollsLeft,
-      t: gs.hasRolledThisTurn,
-      ts: gs.updatedAt
+    const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
+
+    // Не перезаписываем свой экран собственным эхом от сервера
+    if (!isFirstOpen && gs.senderId === net.myId) return;
+    // Отбрасываем устаревшие пакеты, если они пришли не по порядку
+    if (!isFirstOpen && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
+    if (typeof gs.seq === 'number') net.lastSeq = gs.seq;
+
+    const safePlayers = (gs.players || []).map(p => ({
+      ...p,
+      scores: p.scores || {},
+      yahtzeeBonus: p.yahtzeeBonus || 0
+    }));
+
+    Object.assign(state, {
+      players: safePlayers,
+      currentPlayerIndex: gs.currentPlayerIndex || 0,
+      round: gs.round || 1,
+      dice: gs.dice || '1,2,3,4,5'.split(',').map(Number),
+      held: gs.held || [false, false, false, false, false],
+      rollsLeft: typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3,
+      hasRolledThisTurn: Boolean(gs.hasRolledThisTurn),
+      mode: 'online'
     });
-    if (hash !== lastSyncHash) {
-      const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
-      lastSyncHash = hash;
-      const safePlayers = (gs.players || []).map(p => ({
-        ...p,
-        scores: p.scores || {},
-        yahtzeeBonus: p.yahtzeeBonus || 0
-      }));
 
-      Object.assign(state, {
-        players: safePlayers,
-        currentPlayerIndex: gs.currentPlayerIndex || 0,
-        round: gs.round || 1,
-        dice: gs.dice || '1,2,3,4,5'.split(',').map(Number),
-        held: gs.held || [false, false, false, false, false],
-        rollsLeft: typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3,
-        hasRolledThisTurn: Boolean(gs.hasRolledThisTurn),
-        mode: 'online'
-      });
-
-      if (isFirstOpen) {
-        document.getElementById('modal-mode-setup').classList.remove('active');
-        document.getElementById('screen-setup').classList.remove('active');
-        document.getElementById('screen-game').classList.add('active');
-      }
-      if (gs.animate && !isMyTurn()) sound.roll();
-      checkSpecialCombos();
-      renderAll(Boolean(gs.animate && !isMyTurn()));
-      if (gs.toastMsg && gs.toastId !== net.lastToastId) {
-        net.lastToastId = gs.toastId;
-        showToast(gs.toastMsg);
-      }
-      if (state.round > 13) endGame();
+    if (isFirstOpen) {
+      document.getElementById('modal-mode-setup').classList.remove('active');
+      document.getElementById('screen-setup').classList.remove('active');
+      document.getElementById('screen-game').classList.add('active');
     }
+    if (gs.animate && !isMyTurn()) sound.roll();
+    checkSpecialCombos();
+    renderAll(Boolean(gs.animate && !isMyTurn()));
+    if (gs.toastMsg && gs.toastId !== net.lastToastId) {
+      net.lastToastId = gs.toastId;
+      showToast(gs.toastMsg);
+    }
+    if (state.round > 13) endGame();
   }
 }
 
@@ -365,11 +359,19 @@ function startSyncLoop() {
   roomStream.addEventListener('patch', (e) => applyPatch(e.data));
 }
 
-async function broadcastState(animate = false, toastMsg = '') {
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.mode === 'online' && net.roomCode) {
+    startSyncLoop();
+  }
+});
+
+let broadcastTimer = null;
+function broadcastState(animate = false, toastMsg = '') {
   if (state.mode !== 'online' || !net.roomCode) return;
   const toastId = toastMsg ? `${Date.now()}-${Math.random()}` : (net.lastToastId || '');
   if (toastMsg) net.lastToastId = toastId;
 
+  net.seq = (net.seq || 0) + 1;
   const gameState = {
     players: state.players,
     currentPlayerIndex: state.currentPlayerIndex,
@@ -381,19 +383,15 @@ async function broadcastState(animate = false, toastMsg = '') {
     animate,
     toastMsg,
     toastId,
+    senderId: net.myId,
+    seq: net.seq,
     updatedAt: Date.now()
   };
-  lastSyncHash = JSON.stringify({
-    p: gameState.players,
-    c: gameState.currentPlayerIndex,
-    r: gameState.round,
-    d: gameState.dice,
-    h: gameState.held,
-    l: gameState.rollsLeft,
-    t: gameState.hasRolledThisTurn,
-    ts: gameState.updatedAt
-  });
-  await dbRequest(`${net.roomCode}/gameState`, 'PUT', gameState);
+
+  clearTimeout(broadcastTimer);
+  const sendNow = () => dbRequest(`${net.roomCode}/gameState`, 'PUT', gameState).catch(() => {});
+  if (animate || toastMsg) sendNow();
+  else broadcastTimer = setTimeout(sendNow, 120);
 }
 
 function renderLobby() {
