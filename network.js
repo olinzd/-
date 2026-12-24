@@ -172,3 +172,206 @@ function handleRoomSnapshot(room) {
     }
   }
 }
+function startSyncLoop() {
+  stopSyncLoop();
+  if (!net.roomCode) return;
+
+  let currentRoom = null;
+  roomStream = new EventSource(`${DB_URL}/rooms/${net.roomCode}.json`);
+
+  const applyPatch = (raw) => {
+    try {
+      const msg = JSON.parse(raw);
+      if (!msg) return;
+      if (msg.path === '/') {
+        currentRoom = msg.data;
+      } else if (currentRoom && typeof msg.path === 'string') {
+        const parts = msg.path.split('/').filter(Boolean);
+        let target = currentRoom;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!target[parts[i]]) target[parts[i]] = {};
+          target = target[parts[i]];
+        }
+        const lastKey = parts[parts.length - 1];
+        if (msg.data === null) delete target[lastKey];
+        else target[lastKey] = msg.data;
+      }
+      handleRoomSnapshot(currentRoom);
+    } catch (e) {}
+  };
+
+  roomStream.addEventListener('put', (e) => applyPatch(e.data));
+  roomStream.addEventListener('patch', (e) => applyPatch(e.data));
+}
+
+function broadcastState(animate = false, toastMsg = '') {
+  if (state.mode !== 'online' || !net.roomCode) return;
+  const toastId = toastMsg ? `${Date.now()}-${Math.random()}` : (net.lastToastId || '');
+  if (toastMsg) net.lastToastId = toastId;
+
+  net.seq = (net.seq || 0) + 1;
+  const gameState = {
+    players: state.players,
+    currentPlayerIndex: state.currentPlayerIndex,
+    round: state.round,
+    dice: state.dice,
+    held: state.held,
+    rollsLeft: state.rollsLeft,
+    hasRolledThisTurn: state.hasRolledThisTurn,
+    animate,
+    toastMsg,
+    toastId,
+    senderId: net.myId,
+    seq: net.seq,
+    updatedAt: Date.now()
+  };
+
+  clearTimeout(broadcastTimer);
+  const sendNow = () => dbRequest(`${net.roomCode}/gameState`, 'PUT', gameState).catch(() => {});
+  if (animate || toastMsg) sendNow();
+  else broadcastTimer = setTimeout(sendNow, 120);
+}
+
+function renderLobby() {
+  document.getElementById('online-choice-step').classList.add('hidden');
+  document.getElementById('online-join-step').classList.add('hidden');
+  document.getElementById('online-lobby').classList.remove('hidden');
+  document.getElementById('lobby-room-code').textContent = net.roomCode;
+  document.getElementById('lobby-count').textContent = net.lobbyMembers.length;
+
+  const list = document.getElementById('lobby-players-list');
+  list.innerHTML = '';
+  net.lobbyMembers.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = 'lobby-member';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = `${m.name}${m.peerId === net.myId ? ' (Вы)' : ''}`;
+    const roleSpan = document.createElement('span');
+    roleSpan.className = 'badge';
+    roleSpan.textContent = i === 0 ? 'Хост' : 'Гость';
+    row.append(nameSpan, roleSpan);
+    list.appendChild(row);
+  });
+
+  const startBtn = document.getElementById('btn-start-online');
+  const waitText = document.getElementById('lobby-wait-text');
+  if (net.isHost) {
+    startBtn.classList.remove('hidden');
+    startBtn.disabled = net.lobbyMembers.length < 2;
+    waitText.classList.add('hidden');
+  } else {
+    startBtn.classList.add('hidden');
+    waitText.classList.remove('hidden');
+  }
+}
+
+async function createOnlineRoom() {
+  const nameInput = document.getElementById('online-my-name').value.trim();
+  net.myName = nameInput || 'Игрок 1';
+  net.isHost = true;
+  net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  net.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+  lastSyncHash = '';
+  net.seq = 0;
+  net.lastSeq = 0;
+
+  const btn = document.getElementById('btn-choose-create');
+  btn.disabled = true;
+  btn.textContent = 'СОЗДАЁМ КОМНАТУ...';
+
+  try {
+    const hostMember = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
+    await dbRequest(net.roomCode, 'PUT', {
+      status: 'lobby',
+      createdAt: Date.now(),
+      members: { [net.myId]: hostMember }
+    });
+    net.lobbyMembers = [hostMember];
+    renderLobby();
+    startSyncLoop();
+  } catch (e) {
+    showToast('Не удалось подключиться к серверу, проверьте интернет');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ СОЗДАТЬ КОМНАТУ';
+  }
+}
+
+async function joinOnlineRoom() {
+  const code = document.getElementById('room-code-input').value.trim();
+  if (code.length !== 4) { showToast('Введите 4-значный код комнаты'); return; }
+
+  const nameInput = document.getElementById('online-my-name').value.trim();
+  net.myName = nameInput || 'Гость';
+  net.isHost = false;
+  net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+  net.roomCode = code;
+  lastSyncHash = '';
+  net.seq = 0;
+  net.lastSeq = 0;
+
+  const btn = document.getElementById('btn-join-room');
+  btn.disabled = true;
+  btn.textContent = 'ПОДКЛЮЧЕНИЕ...';
+
+  try {
+    const room = await dbRequest(code);
+    if (!room) { showToast('Комната с таким кодом не найдена'); return; }
+    const existing = room.members ? Object.values(room.members) : new Array();
+    if (existing.length >= 8) { showToast('Комната уже заполнена (максимум 8 игроков)'); return; }
+    const me = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
+    await dbRequest(`${code}/members/${net.myId}`, 'PUT', me);
+    net.lobbyMembers = [...existing, me].sort((a, b) => a.joinedAt - b.joinedAt);
+    renderLobby();
+    startSyncLoop();
+  } catch (e) {
+    showToast('Ошибка подключения к комнате');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ПОДКЛЮЧИТЬСЯ';
+  }
+}
+
+async function startOnlineGame() {
+  if (!net.isHost || net.lobbyMembers.length < 2) return;
+  state.mode = 'online';
+  const colors = assignRandomColors(net.lobbyMembers.length);
+  state.players = net.lobbyMembers.map((m, i) => ({
+    name: m.name,
+    peerId: m.peerId,
+    color: colors[i],
+    scores: {},
+    yahtzeeBonus: 0
+  }));
+  state.currentPlayerIndex = 0;
+  state.round = 1;
+  net.seq = 0;
+  net.lastSeq = 0;
+  net.hasVotedRematch = false;
+  resetTurn();
+
+  document.getElementById('modal-mode-setup').classList.remove('active');
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  const firstMsg = `Первым ходит ${state.players.at(0).name}!`;
+  renderAll();
+  showToast(firstMsg);
+  await dbRequest(`${net.roomCode}/rematchVotes`, 'DELETE').catch(() => {});
+  await dbRequest(`${net.roomCode}/status`, 'PUT', 'playing');
+  await broadcastState(false, firstMsg);
+}
+
+document.addEventListener('visibilitychange', () => {
+  const isGameActive = document.getElementById('screen-game').classList.contains('active');
+  const isLobbyActive = document.getElementById('modal-mode-setup').classList.contains('active');
+  if (document.visibilityState === 'visible' && state.mode === 'online' && net.roomCode && (isGameActive || isLobbyActive)) {
+    startSyncLoop();
+  }
+});
+
+window.addEventListener('beforeunload', () => {
+  if (state.mode === 'online' && net.roomCode && net.myId) {
+    fetch(`${DB_URL}/rooms/${net.roomCode}/members/${net.myId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
+    fetch(`${DB_URL}/rooms/${net.roomCode}/rematchVotes/${net.myId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
+  }
+});
