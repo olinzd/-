@@ -120,6 +120,7 @@ function getComboIndices(categoryId, dice) {
   if (categoryId === 'chance') return '0,1,2,3,4'.split(',').map(Number);
   return res;
 }
+
 function calculateScore(categoryId, dice) {
   const counts = new Array(7).fill(0);
   let sum = 0;
@@ -150,7 +151,6 @@ function calculateScore(categoryId, dice) {
     default: return 0;
   }
 }
-
 function getPlayerTotals(player) {
   const upperIds = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
   const lowerIds = ['threeKind', 'fourKind', 'fullHouse', 'smallStraight', 'largeStraight', 'yahtzee', 'chance'];
@@ -176,6 +176,7 @@ function showToast(text, type = 'normal', duration = 2600) {
     setTimeout(() => el.remove(), 260);
   }, duration);
 }
+
 function launchConfetti() {
   const layer = document.getElementById('confetti-layer');
   const colors = ['#F59E0B', '#3B82F6', '#10B981', '#EC4899', '#8B5CF6', '#EF4444'];
@@ -222,7 +223,6 @@ function checkSpecialCombos() {
   }
   state.highlightedIndices = new Array();
 }
-
 function renderVisualRules() {
   const box = document.getElementById('visual-combos-list');
   box.innerHTML = '';
@@ -369,7 +369,6 @@ function selectCategory(categoryId) {
   renderAll();
   showToast(`Ход переходит к ${state.players[state.currentPlayerIndex].name}`);
 }
-
 function endGame() {
   sound.win();
   renderScoreTable();
@@ -620,5 +619,3 @@ document.getElementById('screen-setup').classList.add('active');
 });
 renderPlayersSetup();
 renderVisualRules();
-
-<FollowUp>
