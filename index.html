@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Яхта</title>
-  <link rel="stylesheet" href="themes.css" />
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ЯХТА — Игра в кости</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
@@ -20,241 +23,241 @@
         <img src="logo.svg" alt="Логотип Яхта" class="brand-logo">
       </div>
       <div class="topbar-actions">
-        <button class="icon-btn" id="btn-settings" title="Настройки">⚙️</button>
-        <button class="btn btn-secondary btn-sm" id="btn-rules">? Правила</button>
+        <button id="btn-rules" class="btn btn-secondary btn-sm" title="Правила игры">ПРАВИЛА</button>
+        <button id="btn-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
     </header>
 
-    <!-- ЭКРАН 1: Главное меню -->
+    <!-- ЭКРАН 1: Главный экран выбора режима -->
     <main id="screen-setup" class="screen active">
       <div class="hero-header">
-        <h1 class="hero-title">ВЫБЕРИ РЕЖИМ ИГРЫ</h1>
-        <p class="hero-subtitle">от 2 до 8 игроков</p>
+        <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
+        <p class="hero-subtitle">Классическая игра в кости на 13 раундов</p>
       </div>
 
       <div class="mobile-segmented" id="mobile-segmented">
         <div class="seg-thumb" id="seg-thumb"></div>
-        <button type="button" class="seg-btn active" data-index="0">ОДИН ЭКРАН</button>
-        <button type="button" class="seg-btn" data-index="1">ЖИВАЯ ИГРА</button>
-        <button type="button" class="seg-btn" data-index="2">МУЛЬТИПЛЕЕР</button>
+        <button class="seg-btn active" data-index="0">ВИРТУАЛЬНЫЕ</button>
+        <button class="seg-btn" data-index="1">ЖИВЫЕ</button>
+        <button class="seg-btn" data-index="2">ОНЛАЙН</button>
       </div>
 
       <div class="modes-carousel" id="modes-carousel">
         <button class="mode-tile mob-active" data-mode="virtual">
-          <div class="tile-badge">ОДИН ЭКРАН</div>
-          <div class="tile-emoji">🎲</div>
+          <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
+          <span class="tile-emoji">🎲</span>
           <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
-          <p class="tile-desc">Передавайте устройство по кругу. Броски, заморозка и умный подсчёт очков.</p>
+          <p class="tile-desc">Автоматический генератор бросков. Идеально для игры вдвоём или компанией на одном устройстве.</p>
           <span class="tile-cta">ИГРАТЬ →</span>
         </button>
 
         <button class="mode-tile" data-mode="physical">
-          <div class="tile-badge">ЖИВАЯ ИГРА</div>
-          <div class="tile-emoji">📝</div>
+          <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
+          <span class="tile-emoji">✋</span>
           <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
-          <p class="tile-desc">Кидайте настоящие кубики на столе, а здесь отмечайте грани и считайте очки.</p>
+          <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте выпавшие значения и ведите автоматический подсчёт.</p>
           <span class="tile-cta">ОТКРЫТЬ →</span>
         </button>
 
         <button class="mode-tile" data-mode="online">
-          <div class="tile-badge">МУЛЬТИПЛЕЕР</div>
-          <div class="tile-emoji">🌐</div>
+          <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
+          <span class="tile-emoji">🌐</span>
           <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
-          <p class="tile-desc">Создайте лобби или введите код, чтобы играть с друзьями со своих телефонов.</p>
-          <span class="tile-cta">ПОДКЛЮЧИТЬСЯ →</span>
+          <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с друзьями с разных телефонов.</p>
+          <span class="tile-cta">ВОЙТИ →</span>
         </button>
       </div>
     </main>
-
     <!-- ЭКРАН 2: Игровой стол -->
     <main id="screen-game" class="screen">
       <div class="game-layout">
         <section class="dice-panel">
           <div class="turn-banner">
-            <div class="turn-player">
+            <div>
               <span class="turn-label">СЕЙЧАС ХОДИТ</span>
-              <strong id="current-player-name" class="player-display-name">Игрок 1</strong>
+              <span id="current-player-name" class="player-display-name">Игрок 1</span>
             </div>
-            <div class="round-pill">РАУНД <span id="current-round">1</span>/13</div>
+            <div class="round-pill">РАУНД <span id="current-round">1</span> / 13</div>
           </div>
 
           <div class="dice-arena">
             <div class="arena-top-row">
-              <button type="button" class="roll-pill-btn can-roll" id="btn-roll">
-                <span class="roll-pill-icon">🎲</span>
+              <button type="button" id="btn-roll" class="roll-pill-btn can-roll">
+                <span>🎲</span>
                 <span id="roll-status-badge">БРОСОК 0 ИЗ 3 • НАЖМИ</span>
               </button>
-              <button type="button" class="reaction-trigger-btn" id="btn-reactions-toggle" title="Отправить эмоцию">😊</button>
+              <button type="button" id="btn-reactions-toggle" class="reaction-trigger-btn hidden" title="Отправить реакцию">😄</button>
             </div>
 
-            <div class="reactions-popover hidden" id="reactions-popover">
-              <div class="reactions-grid" id="reactions-grid"></div>
+            <div id="reactions-popover" class="reactions-popover hidden">
+              <div id="reactions-grid" class="reactions-grid"></div>
             </div>
 
             <div id="dice-container" class="dice-container"></div>
-            <p class="dice-hint" id="dice-hint">Нажмите на плашку броска выше, чтобы начать</p>
+            <p id="dice-hint" class="dice-hint">Нажмите на плашку броска выше</p>
           </div>
         </section>
 
         <section class="scorecard-panel">
           <div class="table-wrapper">
-            <table class="score-table" id="score-table"></table>
+            <table id="score-table" class="score-table"></table>
           </div>
         </section>
+      </div>
+
+      <div style="margin-top: 16px; text-align: center;">
+        <button id="btn-home" class="btn btn-secondary btn-sm">← В ГЛАВНОЕ МЕНЮ</button>
       </div>
     </main>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Настройки -->
-  <div class="modal-backdrop" id="modal-settings">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 class="modal-display-title">⚙️ НАСТРОЙКИ</h2>
-        <button class="icon-btn" id="btn-close-settings">✕</button>
-      </div>
-
-      <div class="settings-list">
-        <div class="setting-row">
-          <div class="setting-info">
-            <strong>Тема оформления</strong>
-            <span>Светлая или тёмная палитра</span>
-          </div>
-          <div class="theme-switch-group">
-            <button type="button" class="theme-opt-btn active" data-theme-val="dark">🌙 Тёмная</button>
-            <button type="button" class="theme-opt-btn" data-theme-val="light">☀️ Светлая</button>
-          </div>
-        </div>
-
-        <div class="setting-row setting-col">
-          <div class="setting-top">
-            <div class="setting-info">
-              <strong>Громкость звуков</strong>
-              <span id="volume-percent-label">85%</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="toggle-sound" checked />
-              <span class="slider-round"></span>
-            </label>
-          </div>
-          <input type="range" id="range-volume" class="volume-slider" min="0" max="100" value="85" />
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-info">
-            <strong>Вибрация на телефоне</strong>
-            <span>Отклик при броске и начале хода</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggle-haptics" checked />
-            <span class="slider-round"></span>
-          </label>
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-info">
-            <strong>Подсказки очков в таблице</strong>
-            <span>Показывать возможные очки до записи</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggle-hints" checked />
-            <span class="slider-round"></span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- МОДАЛЬНОЕ ОКНО: Настройка выбранного режима -->
-  <div class="modal-backdrop" id="modal-mode-setup">
+  <!-- МОДАЛЬНОЕ ОКНО: Настройка игроков / Онлайн комната -->
+  <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="setup-modal-title" class="modal-display-title">НАСТРОЙКА ПАРТИИ</h2>
-        <button class="icon-btn" id="btn-close-setup">✕</button>
+        <button id="btn-close-setup" class="icon-btn">✕</button>
       </div>
 
       <div id="local-setup-box">
         <div class="players-section">
           <div class="section-label">
-            <span>УЧАСТНИКИ (<span id="player-count">2</span>/8)</span>
-            <button class="btn-link" id="btn-add-player">+ ДОБАВИТЬ ИГРОКА</button>
+            <span>ИГРОКИ (<span id="player-count">2</span> / 8)</span>
+            <button id="btn-add-player" class="btn-link">+ ДОБАВИТЬ ИГРОКА</button>
           </div>
           <div id="players-list" class="players-list"></div>
         </div>
-        <button class="btn btn-primary btn-lg w-full" id="btn-start-game">НАЧАТЬ ПАРТИЮ</button>
+        <button id="btn-start-game" class="btn btn-primary btn-lg w-full">НАЧАТЬ ПАРТИЮ</button>
       </div>
 
       <div id="online-setup-box" class="hidden">
-        <div id="online-choice-step">
-          <div class="players-section">
-            <div class="section-label"><span>ВАШЕ ИМЯ В ИГРЕ</span></div>
-            <input type="text" id="online-my-name" class="player-input w-full" maxlength="16" placeholder="Например: Алекс" />
-          </div>
-          <div class="online-choice-grid">
-            <button class="btn btn-primary btn-lg w-full" id="btn-choose-create">✨ СОЗДАТЬ КОМНАТУ</button>
-            <button class="btn btn-secondary btn-lg w-full" id="btn-choose-join">🔑 ВОЙТИ ПО КОДУ</button>
-          </div>
+        <div class="players-section">
+          <div class="section-label"><span>ВАШЕ ИМЯ В КОМНАТЕ</span></div>
+          <input id="online-my-name" type="text" class="player-input w-full" maxlength="16" placeholder="Введите ваше имя">
+        </div>
+
+        <div id="online-choice-step" class="online-choice-grid">
+          <button id="btn-choose-create" class="btn btn-primary btn-lg w-full">✨ СОЗДАТЬ КОМНАТУ</button>
+          <button id="btn-choose-join" class="btn btn-secondary btn-lg w-full">🔑 ВОЙТИ ПО КОДУ</button>
         </div>
 
         <div id="online-join-step" class="hidden">
           <div class="players-section">
             <div class="section-label">
-              <span>КОД КОМНАТЫ (4 ЦИФРЫ)</span>
-              <button class="btn-link" id="btn-back-online-choice">← НАЗАД</button>
+              <span>4-ЗНАЧНЫЙ КОД КОМНАТЫ</span>
+              <button id="btn-back-online-choice" class="btn-link">← НАЗАД</button>
             </div>
-            <input type="text" id="room-code-input" class="player-input code-input w-full" maxlength="4" placeholder="0000" inputmode="numeric" />
+            <input id="room-code-input" type="text" inputmode="numeric" maxlength="4" class="player-input code-input w-full" placeholder="0000">
           </div>
-          <button class="btn btn-primary btn-lg w-full" id="btn-join-room">ПОДКЛЮЧИТЬСЯ</button>
+          <button id="btn-join-room" class="btn btn-primary btn-lg w-full">ПОДКЛЮЧИТЬСЯ</button>
         </div>
 
         <div id="online-lobby" class="hidden">
           <div class="room-banner">
             <div>
               <span class="turn-label">КОД КОМНАТЫ</span>
-              <strong id="lobby-room-code" class="room-code-display">----</strong>
+              <span id="lobby-room-code" class="room-code-display">----</span>
             </div>
-            <button class="btn btn-secondary btn-sm" id="btn-copy-link">📋 ССЫЛКА</button>
+            <button id="btn-copy-link" class="btn btn-secondary btn-sm">🔗 ССЫЛКА</button>
           </div>
 
           <div class="players-section">
-            <div class="section-label"><span>ИГРОКИ В ЛОББИ (<span id="lobby-count">1</span>/8)</span></div>
+            <div class="section-label"><span>УЧАСТНИКИ (<span id="lobby-count">1</span> / 8)</span></div>
             <div id="lobby-players-list" class="players-list"></div>
           </div>
 
-          <button class="btn btn-primary btn-lg w-full" id="btn-start-online">ЗАПУСТИТЬ ИГРУ</button>
-          <p id="lobby-wait-text" class="dice-hint text-center hidden">Ждём, когда создатель комнаты нажмёт старт...</p>
+          <p id="lobby-wait-text" class="dice-hint text-center" style="margin-bottom: 14px;">Ожидаем, пока хост начнёт игру...</p>
+          <button id="btn-start-online" class="btn btn-primary btn-lg w-full hidden" disabled>НАЧАТЬ ОНЛАЙН-ИГРУ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- МОДАЛЬНОЕ ОКНО: Настройки -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-display-title">НАСТРОЙКИ</h2>
+        <button id="btn-close-settings" class="icon-btn">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Оформление</strong>
+            <span>Тема интерфейса</span>
+          </div>
+          <div class="theme-switch-group">
+            <button type="button" class="theme-opt-btn" data-theme-val="light">☀️ Светлая</button>
+            <button type="button" class="theme-opt-btn" data-theme-val="dark">🌙 Тёмная</button>
+          </div>
+        </div>
+
+        <div class="setting-row setting-col">
+          <div class="setting-top">
+            <div class="setting-info">
+              <strong>Звуковые эффекты</strong>
+              <span>Броски, комбинации и реакции</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-sound" checked>
+              <span class="slider-round"></span>
+            </label>
+          </div>
+          <div class="setting-top" style="gap: 12px;">
+            <span style="font-size: 13px; color: var(--text-secondary);">Громкость: <strong id="volume-percent-label">80%</strong></span>
+            <input type="range" id="range-volume" class="volume-slider" min="0" max="100" value="80">
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Вибрация</strong>
+            <span>Тактильный отклик на телефоне</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-haptics" checked>
+            <span class="slider-round"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Подсказки очков</strong>
+            <span>Показывать возможные очки в таблице</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-hints" checked>
+            <span class="slider-round"></span>
+          </label>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Правила -->
-  <div class="modal-backdrop" id="modal-rules">
+  <!-- МОДАЛЬНОЕ ОКНО: Правила и комбинации -->
+  <div id="modal-rules" class="modal-backdrop">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2 class="modal-display-title">ПРАВИЛА «ЯХТЫ»</h2>
-        <button class="icon-btn" id="btn-close-rules">✕</button>
+        <h2 class="modal-display-title">ПРАВИЛА И КОМБИНАЦИИ</h2>
+        <button id="btn-close-rules" class="icon-btn">✕</button>
       </div>
+
       <div class="tabs">
-        <button class="tab-btn active" data-tab="tab-basics">СУТЬ ИГРЫ</button>
-        <button class="tab-btn" data-tab="tab-combos">КОМБИНАЦИИ</button>
-        <button class="tab-btn" data-tab="tab-bonuses">БОНУСЫ</button>
+        <button class="tab-btn active" data-tab="tab-combos">КОМБИНАЦИИ</button>
+        <button class="tab-btn" data-tab="tab-how">КАК ИГРАТЬ</button>
       </div>
+
       <div class="modal-body">
-        <div class="tab-content active" id="tab-basics">
-          <ul class="rules-list">
-            <li><strong>Главная задача:</strong> собирать комбинации из 5 кубиков и набрать больше всех очков за <strong>13 раундов</strong>.</li>
-            <li><strong>Как проходит ход:</strong> у вас есть до <strong>3 бросков</strong> за ход.</li>
-            <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на нужные кубики, чтобы зафиксировать их, а остальные перебросить.</li>
-            <li><strong>Запись в таблицу:</strong> выберите <strong>одну пустую строчку</strong>. Если комбинации нет, придётся записать <strong>0</strong> в любую свободную клетку.</li>
-          </ul>
-        </div>
-        <div class="tab-content" id="tab-combos">
+        <div id="tab-combos" class="tab-content active">
           <div id="visual-combos-list" class="visual-combos-list"></div>
         </div>
-        <div class="tab-content" id="tab-bonuses">
+
+        <div id="tab-how" class="tab-content">
           <ul class="rules-list">
-            <li><strong>Бонус +35 очков:</strong> наберите в верхней секции (Единицы–Шестёрки) <strong>63 очка или больше</strong> — игра автоматически добавит <strong>+35 очков</strong>!</li>
-            <li><strong>Повторная «Яхта» (+100 очков):</strong> если в графе «Яхта» уже записаны 50 очков и вам снова выпали 5 одинаковых костей — получите <strong>бонус +100 очков</strong> и запишите бросок в любую пустую клетку!</li>
+            <li><strong>1. Цель игры:</strong> набрать максимум очков за 13 раундов, заполнив все 13 строк своей таблицы.</li>
+            <li><strong>2. До 3 бросков за ход:</strong> после первого броска нажмите на удачные кубики, чтобы поставить их в «ХОЛД», и перебросьте остальные.</li>
+            <li><strong>3. Бонус верхней секции (+35):</strong> если сумма очков в строках от «Единиц» до «Шестёрок» составит 63 или больше, вы получите бонус +35 очков.</li>
+            <li><strong>4. Повторная Яхта (+100):</strong> если «Яхта» уже закрыта на 50 очков и вам снова выпали 5 одинаковых кубиков, вы получите бонус +100 очков и сможете записать комбинацию в любую свободную строку.</li>
           </ul>
         </div>
       </div>
@@ -262,9 +265,9 @@
   </div>
 
   <!-- МОДАЛЬНОЕ ОКНО: Итоги игры -->
-  <div class="modal-backdrop" id="modal-gameover">
+  <div id="modal-gameover" class="modal-backdrop">
     <div class="modal-card text-center">
-      <h2 class="modal-display-title">🏆 ИТОГИ ПАРТИИ</h2>
+      <h2 class="modal-display-title">👑 ИТОГИ ПАРТИИ</h2>
       <div id="leaderboard" class="leaderboard"></div>
       <div class="modal-actions">
         <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
