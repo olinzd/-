@@ -69,8 +69,27 @@ const PIP_MAP = {
 };
 
 class SoundEngine {
-  constructor() { this.enabled = true; this.volume = 0.85; this.haptics = true; this.ctx = null; this.missingFiles = new Set(); }
+  constructor() {
+    this.enabled = true;
+    this.volume = 0.85;
+    this.haptics = true;
+    this.ctx = null;
+    this.missingFiles = new Set();
+    this.iosSwitch = null;
+  }
+  initIosHaptic() {
+    if (this.iosSwitch || !document.body) return;
+    const label = document.createElement('label');
+    label.style.cssText = 'position:fixed;left:-9999px;opacity:0;pointer-events:none;';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    label.appendChild(input);
+    document.body.appendChild(label);
+    this.iosSwitch = label;
+  }
   unlock() {
+    this.initIosHaptic();
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) this.ctx = new AudioCtx();
@@ -78,8 +97,13 @@ class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   }
   vibrate(pattern) {
-    if (this.haptics && navigator.vibrate) {
-      try { navigator.vibrate(pattern); } catch (e) {}
+    if (!this.haptics) return;
+    if (navigator.vibrate) {
+      try { navigator.vibrate(pattern); return; } catch (e) {}
+    }
+    this.initIosHaptic();
+    if (this.iosSwitch) {
+      try { this.iosSwitch.click(); } catch (e) {}
     }
   }
   playTone(freq, type, duration, baseVol = 0.14) {
