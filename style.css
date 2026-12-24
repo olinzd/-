@@ -318,6 +318,13 @@ body {
   animation: bubbleFloatUp 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.reaction-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bubbleWobble 0.75s ease-in-out infinite alternate;
+}
+
 .reaction-circle {
   width: 72px;
   height: 72px;
@@ -330,7 +337,6 @@ body {
   border: 3px solid var(--bubble-color, #5446F5);
   background: var(--bubble-bg, rgba(84, 70, 245, 0.24));
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-  animation: bubbleWobble 0.75s ease-in-out infinite alternate;
 }
 
 .reaction-author {
