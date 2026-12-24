@@ -361,9 +361,9 @@ function createOnlineRoom() {
       } else if (msg.type === 'ACTION') {
         const activePlayer = state.players[state.currentPlayerIndex];
         if (!activePlayer || activePlayer.peerId !== conn.peer) return;
-        if (msg.action === 'ROLL') handleRollAction(true);
-        if (msg.action === 'HOLD') toggleHold(msg.index);
-        if (msg.action === 'SCORE') selectCategory(msg.categoryId);
+        if (msg.action === 'ROLL') handleRollAction(true, true);
+        if (msg.action === 'HOLD') toggleHold(msg.index, true);
+        if (msg.action === 'SCORE') selectCategory(msg.categoryId, true);
       }
     });
     conn.on('close', () => {
@@ -379,6 +379,7 @@ function createOnlineRoom() {
     showToast('Не удалось создать комнату, попробуйте ещё раз');
   });
 }
+
 
 function joinOnlineRoom() {
   if (typeof Peer === 'undefined') { showToast('Ошибка сети: PeerJS не загружен'); return; }
@@ -471,6 +472,8 @@ function renderVisualRules() {
     box.appendChild(card);
   });
 }
+
+
 function renderPlayersSetup() {
   document.getElementById('player-count').textContent = state.playerNames.length;
   const list = document.getElementById('players-list');
@@ -523,9 +526,9 @@ function startGame() {
   showToast(`Первым ходит ${state.players.at(0).name}!`);
 }
 
-function handleRollAction(animate = true) {
+function handleRollAction(animate = true, fromRemote = false) {
   if (state.mode === 'online' && !net.isHost) { sendClientAction('ROLL'); return; }
-  if (!isMyTurn() || state.rollsLeft <= 0) return;
+  if ((!fromRemote && !isMyTurn()) || state.rollsLeft <= 0) return;
 
   sound.roll();
   state.rollsLeft--;
@@ -552,10 +555,9 @@ function shiftDieValue(index, delta) {
   renderDice(false);
   renderScoreTable();
 }
-
-function toggleHold(index) {
+function toggleHold(index, fromRemote = false) {
   if (state.mode === 'online' && !net.isHost) { sendClientAction('HOLD', { index }); return; }
-  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
+  if ((!fromRemote && !isMyTurn()) || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
 
   sound.hold();
   state.held[index] = !state.held[index];
@@ -563,9 +565,10 @@ function toggleHold(index) {
   updateRollControls();
   if (state.mode === 'online') broadcastState(false, '');
 }
-function selectCategory(categoryId) {
+
+function selectCategory(categoryId, fromRemote = false) {
   if (state.mode === 'online' && !net.isHost) { sendClientAction('SCORE', { categoryId }); return; }
-  if (!isMyTurn() || !state.hasRolledThisTurn) return;
+  if ((!fromRemote && !isMyTurn()) || !state.hasRolledThisTurn) return;
 
   const player = state.players[state.currentPlayerIndex];
   if (typeof player.scores[categoryId] === 'number') return;
@@ -670,7 +673,6 @@ function renderDice(animate = false) {
     container.appendChild(slot);
   });
 }
-
 function updateRollControls() {
   const p = state.players[state.currentPlayerIndex];
   const isPhys = state.mode === 'physical';
@@ -775,7 +777,6 @@ function renderScoreTable() {
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
   table.appendChild(tbody);
 }
-
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   const canPick = isMyTurn();
