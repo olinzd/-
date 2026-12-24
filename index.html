@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Яхта</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="themes.css" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
@@ -25,108 +27,67 @@
       </div>
     </header>
 
+    <!-- ЭКРАН 1: Главное меню (3 большие карточки в ряд / слайдер на мобилке) -->
     <main id="screen-setup" class="screen active">
-      <div class="setup-card">
-        <div class="setup-header">
-          <h1>Новая партия</h1>
-          <p class="subtitle">Классическая игра в кости на 13 раундов</p>
-        </div>
+      <div class="hero-header">
+        <h1 class="hero-title">ВЫБЕРИ РЕЖИМ ИГРЫ</h1>
+        <p class="hero-subtitle">13 раундов азарта, комбинаций и удачи для 2–8 игроков</p>
+      </div>
 
-        <div class="mode-selector">
-          <button class="mode-card active" data-mode="virtual">
-            <span class="mode-emoji">🎲</span>
-            <div class="mode-info">
-              <strong>За одним экраном</strong>
-              <span>Виртуальные кости (2–8 игроков)</span>
-            </div>
-          </button>
-          <button class="mode-card" data-mode="physical">
-            <span class="mode-emoji">📝</span>
-            <div class="mode-info">
-              <strong>Живые кости</strong>
-              <span>Скролл выпавших костей, холд и автоподсчёт</span>
-            </div>
-          </button>
-          <button class="mode-card" data-mode="online">
-            <span class="mode-emoji">🌐</span>
-            <div class="mode-info">
-              <strong>Онлайн-комната</strong>
-              <span>Игра по коду или ссылке со своих телефонов</span>
-            </div>
-          </button>
-        </div>
+      <div class="modes-carousel" id="modes-carousel">
+        <button class="mode-tile" data-mode="virtual">
+          <div class="tile-badge">ОДИН ЭКРАН</div>
+          <div class="tile-emoji">🎲</div>
+          <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
+          <p class="tile-desc">Передавайте устройство по кругу. Броски, заморозка и умный подсчёт очков.</p>
+          <span class="tile-cta">ИГРАТЬ →</span>
+        </button>
 
-        <!-- Настройка локальных режимов -->
-        <div id="local-setup-box">
-          <div class="players-section">
-            <div class="section-label">
-              <span>Игроки (<span id="player-count">2</span>/8)</span>
-              <button class="btn-link" id="btn-add-player">+ Добавить игрока</button>
-            </div>
-            <div id="players-list" class="players-list"></div>
-          </div>
-          <button class="btn btn-primary btn-lg w-full" id="btn-start-game">Начать игру</button>
-        </div>
+        <button class="mode-tile" data-mode="physical">
+          <div class="tile-badge">ЖИВАЯ ИГРА</div>
+          <div class="tile-emoji">📝</div>
+          <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
+          <p class="tile-desc">Кидайте настоящие кубики на столе, а здесь отмечайте грани и считайте очки.</p>
+          <span class="tile-cta">ОТКРЫТЬ →</span>
+        </button>
 
-        <!-- Настройка онлайн-лобби -->
-        <div id="online-setup-box" class="hidden">
-          <div id="online-entry">
-            <div class="players-section">
-              <div class="section-label"><span>Ваше имя в игре</span></div>
-              <input type="text" id="online-my-name" class="player-input w-full" maxlength="16" placeholder="Введите ваше имя" />
-            </div>
+        <button class="mode-tile" data-mode="online">
+          <div class="tile-badge">МУЛЬТИПЛЕЕР</div>
+          <div class="tile-emoji">🌐</div>
+          <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
+          <p class="tile-desc">Создайте лобби или введите код, чтобы играть с друзьями со своих телефонов.</p>
+          <span class="tile-cta">ПОДКЛЮЧИТЬСЯ →</span>
+        </button>
+      </div>
 
-            <button class="btn btn-primary btn-lg w-full" id="btn-create-room">Создать комнату</button>
-
-            <div class="divider-text"><span>или войти в готовую</span></div>
-
-            <div class="join-row">
-              <input type="text" id="room-code-input" class="player-input code-input" maxlength="4" placeholder="Код (4 цифры)" />
-              <button class="btn btn-secondary" id="btn-join-room">Войти</button>
-            </div>
-          </div>
-
-          <div id="online-lobby" class="hidden">
-            <div class="room-banner">
-              <div>
-                <span class="turn-label">Код комнаты:</span>
-                <strong id="lobby-room-code" class="room-code-display">----</strong>
-              </div>
-              <button class="btn btn-secondary btn-sm" id="btn-copy-link">📋 Ссылка</button>
-            </div>
-
-            <div class="players-section">
-              <div class="section-label"><span>Участники в комнате (<span id="lobby-count">1</span>/8)</span></div>
-              <div id="lobby-players-list" class="players-list"></div>
-            </div>
-
-            <button class="btn btn-primary btn-lg w-full" id="btn-start-online">Начать партию</button>
-            <p id="lobby-wait-text" class="dice-hint text-center hidden">Ожидаем, когда создатель комнаты запустит игру...</p>
-          </div>
-        </div>
+      <div class="carousel-dots" id="carousel-dots">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
       </div>
     </main>
 
+    <!-- ЭКРАН 2: Игровой стол -->
     <main id="screen-game" class="screen">
       <div class="game-layout">
         <section class="dice-panel">
           <div class="turn-banner">
             <div class="turn-player">
-              <span class="turn-label">Ходит:</span>
-              <strong id="current-player-name">Игрок 1</strong>
+              <span class="turn-label">СЕЙЧАС ХОДИТ</span>
+              <strong id="current-player-name" class="player-display-name">Игрок 1</strong>
             </div>
-            <div class="round-pill">Раунд <span id="current-round">1</span> / 13</div>
+            <div class="round-pill">РАУНД <span id="current-round">1</span>/13</div>
           </div>
 
           <div class="dice-arena">
-            <div class="roll-badge" id="roll-status-badge">Бросок 0 из 3</div>
-            <div id="dice-container" class="dice-container"></div>
-            <p class="dice-hint" id="dice-hint">Нажмите «Бросить кости», чтобы начать ход</p>
-          </div>
+            <button type="button" class="roll-pill-btn can-roll" id="btn-roll">
+              <span class="roll-pill-icon">🎲</span>
+              <span id="roll-status-badge">БРОСОК 0 ИЗ 3 • НАЖМИ</span>
+            </button>
 
-          <button class="btn btn-primary btn-lg w-full" id="btn-roll">
-            Бросить кости (<span id="rolls-left">3</span>)
-          </button>
+            <div id="dice-container" class="dice-container"></div>
+            <p class="dice-hint" id="dice-hint">Нажмите на плашку броска выше, чтобы начать</p>
+          </div>
         </section>
 
         <section class="scorecard-panel">
@@ -138,24 +99,93 @@
     </main>
   </div>
 
+  <!-- МОДАЛЬНОЕ ОКНО: Настройка выбранного режима -->
+  <div class="modal-backdrop" id="modal-mode-setup">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="setup-modal-title" class="modal-display-title">НАСТРОЙКА ПАРТИИ</h2>
+        <button class="icon-btn" id="btn-close-setup">✕</button>
+      </div>
+
+      <!-- Контент для локальных режимов -->
+      <div id="local-setup-box">
+        <div class="players-section">
+          <div class="section-label">
+            <span>УЧАСТНИКИ (<span id="player-count">2</span>/8)</span>
+            <button class="btn-link" id="btn-add-player">+ ДОБАВИТЬ ИГРОКА</button>
+          </div>
+          <div id="players-list" class="players-list"></div>
+        </div>
+        <button class="btn btn-primary btn-lg w-full" id="btn-start-game">НАЧАТЬ ПАРТИЮ</button>
+      </div>
+
+      <!-- Контент для онлайн-режима (пошаговый!) -->
+      <div id="online-setup-box" class="hidden">
+        <!-- Шаг 1: Выбор действия (Создать или Войти) -->
+        <div id="online-choice-step">
+          <div class="players-section">
+            <div class="section-label"><span>ВАШЕ ИМЯ В ИГРЕ</span></div>
+            <input type="text" id="online-my-name" class="player-input w-full" maxlength="16" placeholder="Например: Алекс" />
+          </div>
+          <div class="online-choice-grid">
+            <button class="btn btn-primary btn-lg w-full" id="btn-choose-create">✨ СОЗДАТЬ КОМНАТУ</button>
+            <button class="btn btn-secondary btn-lg w-full" id="btn-choose-join">🔑 ВОЙТИ ПО КОДУ</button>
+          </div>
+        </div>
+
+        <!-- Шаг 2А: Ввод кода для входа -->
+        <div id="online-join-step" class="hidden">
+          <div class="players-section">
+            <div class="section-label">
+              <span>КОД КОМНАТЫ (4 ЦИФРЫ)</span>
+              <button class="btn-link" id="btn-back-online-choice">← НАЗАД</button>
+            </div>
+            <input type="text" id="room-code-input" class="player-input code-input w-full" maxlength="4" placeholder="0000" inputmode="numeric" />
+          </div>
+          <button class="btn btn-primary btn-lg w-full" id="btn-join-room">ПОДКЛЮЧИТЬСЯ</button>
+        </div>
+
+        <!-- Шаг 2Б: Лобби ожидания -->
+        <div id="online-lobby" class="hidden">
+          <div class="room-banner">
+            <div>
+              <span class="turn-label">КОД КОМНАТЫ</span>
+              <strong id="lobby-room-code" class="room-code-display">----</strong>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-copy-link">📋 ССЫЛКА</button>
+          </div>
+
+          <div class="players-section">
+            <div class="section-label"><span>ИГРОКИ В ЛОББИ (<span id="lobby-count">1</span>/8)</span></div>
+            <div id="lobby-players-list" class="players-list"></div>
+          </div>
+
+          <button class="btn btn-primary btn-lg w-full" id="btn-start-online">ЗАПУСТИТЬ ИГРУ</button>
+          <p id="lobby-wait-text" class="dice-hint text-center hidden">Ждём, когда создатель комнаты нажмёт старт...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: Правила -->
   <div class="modal-backdrop" id="modal-rules">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2>Правила игры «Яхта»</h2>
+        <h2 class="modal-display-title">ПРАВИЛА «ЯХТЫ»</h2>
         <button class="icon-btn" id="btn-close-rules">✕</button>
       </div>
       <div class="tabs">
-        <button class="tab-btn active" data-tab="tab-basics">Суть игры</button>
-        <button class="tab-btn" data-tab="tab-combos">Комбинации</button>
-        <button class="tab-btn" data-tab="tab-bonuses">Бонусы</button>
+        <button class="tab-btn active" data-tab="tab-basics">СУТЬ ИГРЫ</button>
+        <button class="tab-btn" data-tab="tab-combos">КОМБИНАЦИИ</button>
+        <button class="tab-btn" data-tab="tab-bonuses">БОНУСЫ</button>
       </div>
       <div class="modal-body">
         <div class="tab-content active" id="tab-basics">
           <ul class="rules-list">
-            <li><strong>Главная задача:</strong> собирать покерные комбинации из 5 кубиков и набрать больше всех очков за <strong>13 раундов</strong>.</li>
+            <li><strong>Главная задача:</strong> собирать комбинации из 5 кубиков и набрать больше всех очков за <strong>13 раундов</strong>.</li>
             <li><strong>Как проходит ход:</strong> у вас есть до <strong>3 бросков</strong> за ход.</li>
-            <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на удачные кубики, чтобы оставить их, а остальные перебросить.</li>
-            <li><strong>Запись в таблицу:</strong> после любого броска (максимум после 3-го) нужно выбрать <strong>одну пустую строчку</strong>. Если подходящей комбинации нет, придётся записать <strong>0</strong> в любую свободную клетку.</li>
+            <li><strong>Заморозка (Холд):</strong> после 1-го и 2-го броска кликните на нужные кубики, чтобы зафиксировать их, а остальные перебросить.</li>
+            <li><strong>Запись в таблицу:</strong> выберите <strong>одну пустую строчку</strong>. Если комбинации нет, придётся записать <strong>0</strong> в любую свободную клетку.</li>
           </ul>
         </div>
         <div class="tab-content" id="tab-combos">
@@ -163,21 +193,22 @@
         </div>
         <div class="tab-content" id="tab-bonuses">
           <ul class="rules-list">
-            <li><strong>Бонус +35 очков:</strong> если в верхней секции (Единицы–Шестёрки) вы наберёте <strong>63 очка или больше</strong> (в среднем по 3 кубика каждого номинала), игра автоматически добавит <strong>+35 очков</strong>!</li>
-            <li><strong>Повторная «Яхта» (+100 очков):</strong> если вы уже записали 50 очков в «Яхту» и вам снова выпали 5 одинаковых костей — вы получаете <strong>бонус +100 очков</strong> и можете записать бросок в любую пустую клетку!</li>
+            <li><strong>Бонус +35 очков:</strong> наберите в верхней секции (Единицы–Шестёрки) <strong>63 очка или больше</strong> — игра автоматически добавит <strong>+35 очков</strong>!</li>
+            <li><strong>Повторная «Яхта» (+100 очков):</strong> если в графе «Яхта» уже записаны 50 очков и вам снова выпали 5 одинаковых костей — получите <strong>бонус +100 очков</strong> и запишите бросок в любую пустую клетку!</li>
           </ul>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- МОДАЛЬНОЕ ОКНО: Итоги игры -->
   <div class="modal-backdrop" id="modal-gameover">
     <div class="modal-card text-center">
-      <h2>🏆 Партия завершена!</h2>
+      <h2 class="modal-display-title">🏆 ИТОГИ ПАРТИИ</h2>
       <div id="leaderboard" class="leaderboard"></div>
       <div class="modal-actions">
-        <button class="btn btn-primary w-full" id="btn-play-again">Сыграть ещё раз</button>
-        <button class="btn btn-secondary w-full" id="btn-to-menu">В главное меню</button>
+        <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
+        <button class="btn btn-secondary w-full" id="btn-to-menu">В ГЛАВНОЕ МЕНЮ</button>
       </div>
     </div>
   </div>
