@@ -4,14 +4,6 @@
   const gHost = ['fonts', 'googleapis', 'com'].join('.');
   fontLink.href = 'https://' + gHost + '/css2?family=Days+One&family=Fira+Sans+Condensed:wght@400;700;800&display=swap';
   document.head.appendChild(fontLink);
-
-  if (typeof Peer === 'undefined') {
-    const s = document.createElement('script');
-    const host = ['cdn', 'jsdelivr', 'net'].join('.');
-    const path = ['npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
-    s.src = 'https://' + host + '/' + path;
-    document.head.appendChild(s);
-  }
 })();
 
 const THEMES = ['dark', 'light'];
@@ -85,14 +77,12 @@ const state = {
 };
 
 const net = {
-  peer: null,
   isHost: false,
   roomCode: '',
   myId: '',
   myName: '',
-  conns: new Array(),
-  hostConn: null,
-  lobbyMembers: new Array()
+  lobbyMembers: new Array(),
+  lastToastId: ''
 };
 
 function isMyTurn() {
@@ -259,65 +249,124 @@ function checkSpecialCombos() {
   state.highlightedIndices = new Array();
 }
 
-function broadcastState(animate = false, toastMsg = '') {
-  if (!net.isHost) return;
-  const payload = {
-    type: 'SYNC',
+const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
+let syncTimer = null;
+let lastSyncHash = '';
+
+async function dbRequest(path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== null) opts.body = JSON.stringify(body);
+  const res = await fetch(`${DB_URL}/rooms/${path}.json`, opts);
+  if (!res.ok) throw new Error('DB error');
+  return res.json();
+}
+
+function stopSyncLoop() {
+  if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+}
+
+function startSyncLoop() {
+  stopSyncLoop();
+  syncTimer = setInterval(pollRoomState, 900);
+}
+
+async function pollRoomState() {
+  if (!net.roomCode) return;
+  try {
+    const room = await dbRequest(net.roomCode);
+    if (!room) {
+      stopSyncLoop();
+      showToast('Комната была закрыта');
+      setTimeout(() => location.reload(), 1600);
+      return;
+    }
+
+    const members = room.members ? Object.values(room.members) : new Array();
+    members.sort((a, b) => a.joinedAt - b.joinedAt);
+
+    if (room.status === 'lobby') {
+      const lobbyHash = JSON.stringify(members);
+      if (lobbyHash !== lastSyncHash) {
+        lastSyncHash = lobbyHash;
+        net.lobbyMembers = members;
+        renderLobby();
+      }
+    } else if (room.status === 'playing' && room.gameState) {
+      const gs = room.gameState;
+      const hash = JSON.stringify({
+        p: gs.players,
+        c: gs.currentPlayerIndex,
+        r: gs.round,
+        d: gs.dice,
+        h: gs.held,
+        l: gs.rollsLeft,
+        t: gs.hasRolledThisTurn,
+        ts: gs.updatedAt
+      });
+      if (hash !== lastSyncHash) {
+        const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
+        lastSyncHash = hash;
+        Object.assign(state, {
+          players: gs.players,
+          currentPlayerIndex: gs.currentPlayerIndex,
+          round: gs.round,
+          dice: gs.dice,
+          held: gs.held,
+          rollsLeft: gs.rollsLeft,
+          hasRolledThisTurn: gs.hasRolledThisTurn,
+          mode: 'online'
+        });
+
+        if (isFirstOpen) {
+          document.getElementById('modal-mode-setup').classList.remove('active');
+          document.getElementById('screen-setup').classList.remove('active');
+          document.getElementById('screen-game').classList.add('active');
+        }
+        if (gs.animate && !isMyTurn()) sound.roll();
+        checkSpecialCombos();
+        renderAll(Boolean(gs.animate && !isMyTurn()));
+        if (gs.toastMsg && gs.toastId !== net.lastToastId) {
+          net.lastToastId = gs.toastId;
+          showToast(gs.toastMsg);
+        }
+        if (state.round > 13) endGame();
+      }
+    }
+  } catch (e) {
+    // тихий повтор на следующем тике
+  }
+}
+
+async function broadcastState(animate = false, toastMsg = '') {
+  if (state.mode !== 'online' || !net.roomCode) return;
+  const toastId = toastMsg ? `${Date.now()}-${Math.random()}` : (net.lastToastId || '');
+  if (toastMsg) net.lastToastId = toastId;
+
+  const gameState = {
+    players: state.players,
+    currentPlayerIndex: state.currentPlayerIndex,
+    round: state.round,
+    dice: state.dice,
+    held: state.held,
+    rollsLeft: state.rollsLeft,
+    hasRolledThisTurn: state.hasRolledThisTurn,
     animate,
     toastMsg,
-    gameState: {
-      players: state.players,
-      currentPlayerIndex: state.currentPlayerIndex,
-      round: state.round,
-      dice: state.dice,
-      held: state.held,
-      rollsLeft: state.rollsLeft,
-      hasRolledThisTurn: state.hasRolledThisTurn
-    }
+    toastId,
+    updatedAt: Date.now()
   };
-  net.conns.forEach(c => { if (c.open) c.send(payload); });
+  lastSyncHash = JSON.stringify({
+    p: gameState.players,
+    c: gameState.currentPlayerIndex,
+    r: gameState.round,
+    d: gameState.dice,
+    h: gameState.held,
+    l: gameState.rollsLeft,
+    t: gameState.hasRolledThisTurn,
+    ts: gameState.updatedAt
+  });
+  await dbRequest(`${net.roomCode}/gameState`, 'PUT', gameState);
 }
-
-function sendClientAction(action, extra = {}) {
-  if (net.hostConn && net.hostConn.open) {
-    net.hostConn.send({ type: 'ACTION', action, ...extra });
-  }
-}
-
-function applySyncedState(data) {
-  Object.assign(state, data.gameState);
-  state.mode = 'online';
-  document.getElementById('modal-mode-setup').classList.remove('active');
-  document.getElementById('screen-setup').classList.remove('active');
-  document.getElementById('screen-game').classList.add('active');
-  if (data.animate) sound.roll();
-  checkSpecialCombos();
-  renderAll(data.animate);
-  if (data.toastMsg) showToast(data.toastMsg);
-  if (state.round > 13) endGame();
-}
-
-
-const PEER_CONFIG = {
-  debug: 1,
-  config: {
-    iceServers: [
-      { urls: 'stun:' + ['stun', 'yandex', 'ru:3478'].join('.') },
-      { urls: 'stun:' + ['stun', 'l', 'google', 'com:19302'].join('.') },
-      { urls: 'stun:' + ['stun', 'cloudflare', 'com:3478'].join('.') },
-      {
-        urls: 'turn:' + ['openrelay', 'metered', 'ca:80'].join('.'),
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:' + ['openrelay', 'metered', 'ca:443'].join('.'),
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ]
-  }
-};
 
 function renderLobby() {
   document.getElementById('online-choice-step').classList.add('hidden');
@@ -352,118 +401,76 @@ function renderLobby() {
   }
 }
 
-function syncLobby() {
-  if (!net.isHost) return;
-  renderLobby();
-  net.conns.forEach(c => {
-    if (c.open) c.send({ type: 'LOBBY', members: net.lobbyMembers, code: net.roomCode });
-  });
-}
-
-function createOnlineRoom() {
-  if (typeof Peer === 'undefined') { showToast('Ошибка сети: PeerJS не загружен'); return; }
+async function createOnlineRoom() {
   const nameInput = document.getElementById('online-my-name').value.trim();
   net.myName = nameInput || 'Игрок 1';
   net.isHost = true;
+  net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   net.roomCode = String(Math.floor(1000 + Math.random() * 9000));
-  net.conns = new Array();
+  lastSyncHash = '';
 
   const btn = document.getElementById('btn-choose-create');
   btn.disabled = true;
   btn.textContent = 'СОЗДАЁМ КОМНАТУ...';
 
-  net.peer = new Peer(`yacht-room-${net.roomCode}`, PEER_CONFIG);
-  net.peer.on('open', (id) => {
-    net.myId = id;
-    net.lobbyMembers = [{ peerId: id, name: net.myName }];
-    btn.disabled = false;
-    btn.textContent = '✨ СОЗДАТЬ КОМНАТУ';
+  try {
+    const hostMember = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
+    await dbRequest(net.roomCode, 'PUT', {
+      status: 'lobby',
+      createdAt: Date.now(),
+      members: { [net.myId]: hostMember }
+    });
+    net.lobbyMembers = [hostMember];
     renderLobby();
-  });
-
-  net.peer.on('connection', (conn) => {
-    conn.on('data', (msg) => {
-      if (msg.type === 'JOIN') {
-        if (net.lobbyMembers.length >= 8) { conn.send({ type: 'FULL' }); return; }
-        net.conns.push(conn);
-        net.lobbyMembers.push({ peerId: conn.peer, name: msg.name || `Гость ${net.lobbyMembers.length + 1}` });
-        syncLobby();
-      } else if (msg.type === 'ACTION') {
-        const activePlayer = state.players[state.currentPlayerIndex];
-        if (!activePlayer || activePlayer.peerId !== conn.peer) return;
-        if (msg.action === 'ROLL') handleRollAction(true, true);
-        if (msg.action === 'HOLD') toggleHold(msg.index, true);
-        if (msg.action === 'SCORE') selectCategory(msg.categoryId, true);
-      }
-    });
-    conn.on('close', () => {
-      net.conns = net.conns.filter(c => c !== conn);
-      net.lobbyMembers = net.lobbyMembers.filter(m => m.peerId !== conn.peer);
-      syncLobby();
-    });
-  });
-
-  net.peer.on('error', (err) => {
+    startSyncLoop();
+  } catch (e) {
+    showToast('Не удалось подключиться к серверу, проверьте интернет');
+  } finally {
     btn.disabled = false;
     btn.textContent = '✨ СОЗДАТЬ КОМНАТУ';
-    showToast(`Ошибка сети (${err.type || 'сбой'}), попробуйте снова`);
-  });
+  }
 }
 
-
-function joinOnlineRoom() {
-  if (typeof Peer === 'undefined') { showToast('Ошибка сети: PeerJS не загружен'); return; }
+async function joinOnlineRoom() {
   const code = document.getElementById('room-code-input').value.trim();
   if (code.length !== 4) { showToast('Введите 4-значный код комнаты'); return; }
 
   const nameInput = document.getElementById('online-my-name').value.trim();
   net.myName = nameInput || 'Гость';
   net.isHost = false;
+  net.myId = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   net.roomCode = code;
+  lastSyncHash = '';
 
   const btn = document.getElementById('btn-join-room');
   btn.disabled = true;
   btn.textContent = 'ПОДКЛЮЧЕНИЕ...';
 
-  net.peer = new Peer(PEER_CONFIG);
-  net.peer.on('open', (id) => {
-    net.myId = id;
-    const conn = net.peer.connect(`yacht-room-${code}`, { reliable: true });
-    net.hostConn = conn;
-
-    const failTimer = setTimeout(() => {
-      if (!conn.open) {
-        btn.disabled = false;
-        btn.textContent = 'ПОДКЛЮЧИТЬСЯ';
-        showToast('Не удалось пробить сеть. Попробуйте сменить Wi-Fi/мобильный интернет');
-      }
-    }, 10000);
-
-    conn.on('open', () => {
-      clearTimeout(failTimer);
-      btn.disabled = false;
-      btn.textContent = 'ПОДКЛЮЧИТЬСЯ';
-      conn.send({ type: 'JOIN', name: net.myName });
-    });
-    conn.on('data', (msg) => {
-      if (msg.type === 'LOBBY') { net.lobbyMembers = msg.members; renderLobby(); }
-      if (msg.type === 'SYNC') applySyncedState(msg);
-      if (msg.type === 'FULL') showToast('Комната уже заполнена (максимум 8 игроков)');
-    });
-    conn.on('close', () => {
-      showToast('Создатель комнаты отключился');
-      setTimeout(() => location.reload(), 1800);
-    });
-  });
-
-  net.peer.on('error', (err) => {
+  try {
+    const room = await dbRequest(code);
+    if (!room) {
+      showToast('Комната с таким кодом не найдена');
+      return;
+    }
+    const existing = room.members ? Object.values(room.members) : new Array();
+    if (existing.length >= 8) {
+      showToast('Комната уже заполнена (максимум 8 игроков)');
+      return;
+    }
+    const me = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
+    await dbRequest(`${code}/members/${net.myId}`, 'PUT', me);
+    net.lobbyMembers = [...existing, me].sort((a, b) => a.joinedAt - b.joinedAt);
+    renderLobby();
+    startSyncLoop();
+  } catch (e) {
+    showToast('Ошибка подключения к комнате');
+  } finally {
     btn.disabled = false;
     btn.textContent = 'ПОДКЛЮЧИТЬСЯ';
-    showToast(err.type === 'peer-unavailable' ? 'Комната с таким кодом не найдена' : 'Ошибка подключения');
-  });
+  }
 }
 
-function startOnlineGame() {
+async function startOnlineGame() {
   if (!net.isHost || net.lobbyMembers.length < 2) return;
   state.mode = 'online';
   state.players = net.lobbyMembers.map(m => ({
@@ -482,7 +489,8 @@ function startOnlineGame() {
   const firstMsg = `Первым ходит ${state.players.at(0).name}!`;
   renderAll();
   showToast(firstMsg);
-  broadcastState(false, firstMsg);
+  await dbRequest(`${net.roomCode}/status`, 'PUT', 'playing');
+  await broadcastState(false, firstMsg);
 }
 
 function renderVisualRules() {
@@ -519,7 +527,6 @@ function renderVisualRules() {
     box.appendChild(card);
   });
 }
-
 
 function renderPlayersSetup() {
   document.getElementById('player-count').textContent = state.playerNames.length;
@@ -574,9 +581,8 @@ function startGame() {
   showToast(`Первым ходит ${state.players.at(0).name}!`);
 }
 
-function handleRollAction(animate = true, fromRemote = false) {
-  if (state.mode === 'online' && !net.isHost) { sendClientAction('ROLL'); return; }
-  if ((!fromRemote && !isMyTurn()) || state.rollsLeft <= 0) return;
+function handleRollAction(animate = true) {
+  if (!isMyTurn() || state.rollsLeft <= 0) return;
 
   sound.roll();
   state.rollsLeft--;
@@ -603,9 +609,9 @@ function shiftDieValue(index, delta) {
   renderDice(false);
   renderScoreTable();
 }
-function toggleHold(index, fromRemote = false) {
-  if (state.mode === 'online' && !net.isHost) { sendClientAction('HOLD', { index }); return; }
-  if ((!fromRemote && !isMyTurn()) || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
+
+function toggleHold(index) {
+  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
 
   sound.hold();
   state.held[index] = !state.held[index];
@@ -614,9 +620,8 @@ function toggleHold(index, fromRemote = false) {
   if (state.mode === 'online') broadcastState(false, '');
 }
 
-function selectCategory(categoryId, fromRemote = false) {
-  if (state.mode === 'online' && !net.isHost) { sendClientAction('SCORE', { categoryId }); return; }
-  if ((!fromRemote && !isMyTurn()) || !state.hasRolledThisTurn) return;
+function selectCategory(categoryId) {
+  if (!isMyTurn() || !state.hasRolledThisTurn) return;
 
   const player = state.players[state.currentPlayerIndex];
   if (typeof player.scores[categoryId] === 'number') return;
@@ -721,6 +726,7 @@ function renderDice(animate = false) {
     container.appendChild(slot);
   });
 }
+
 function updateRollControls() {
   const p = state.players[state.currentPlayerIndex];
   const isPhys = state.mode === 'physical';
@@ -890,7 +896,10 @@ function bindEvents() {
   document.querySelectorAll('.mode-tile').forEach(tile => {
     tile.addEventListener('click', () => openModeSetup(tile.dataset.mode));
   });
-  document.getElementById('btn-close-setup').addEventListener('click', () => document.getElementById('modal-mode-setup').classList.remove('active'));
+  document.getElementById('btn-close-setup').addEventListener('click', () => {
+    stopSyncLoop();
+    document.getElementById('modal-mode-setup').classList.remove('active');
+  });
   document.getElementById('btn-add-player').addEventListener('click', () => {
     if (state.playerNames.length >= 8) { showToast('Максимум 8 игроков'); return; }
     state.playerNames.push(`Игрок ${state.playerNames.length + 1}`);
@@ -911,8 +920,9 @@ function bindEvents() {
   document.getElementById('btn-join-room').addEventListener('click', joinOnlineRoom);
   document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
   document.getElementById('btn-copy-link').addEventListener('click', () => {
-    navigator.clipboard?.writeText(net.roomCode);
-    showToast(`Код ${net.roomCode} скопирован!`);
+    const shareUrl = `${location.origin}${location.pathname}?room=${net.roomCode}`;
+    navigator.clipboard?.writeText(shareUrl);
+    showToast(`Ссылка на комнату ${net.roomCode} скопирована!`);
   });
 
   document.getElementById('btn-theme').addEventListener('click', () => applyTheme(state.themeIndex + 1));
@@ -926,30 +936,43 @@ function bindEvents() {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
-    });
-  });
-
-  document.getElementById('btn-home').addEventListener('click', () => {
-    document.getElementById('screen-game').classList.remove('active');
-    document.getElementById('screen-setup').classList.add('active');
-  });
-  document.getElementById('btn-play-again').addEventListener('click', () => {
-    document.getElementById('modal-gameover').classList.remove('active');
-    startGame();
-  });
-  document.getElementById('btn-to-menu').addEventListener('click', () => {
-    document.getElementById('modal-gameover').classList.remove('active');
-    document.getElementById('screen-game').classList.remove('active');
-    document.getElementById('screen-setup').classList.add('active');
-  });
+document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+btn.classList.add('active');
+document.getElementById(btn.dataset.tab).classList.add('active');
+});
+});
+document.getElementById('btn-home').addEventListener('click', () => {
+stopSyncLoop();
+document.getElementById('screen-game').classList.remove('active');
+document.getElementById('screen-setup').classList.add('active');
+});
+document.getElementById('btn-play-again').addEventListener('click', () => {
+document.getElementById('modal-gameover').classList.remove('active');
+if (state.mode === 'online') {
+if (net.isHost) startOnlineGame();
+else showToast('Ждём перезапуска от хоста');
+} else {
+startGame();
 }
-
+});
+document.getElementById('btn-to-menu').addEventListener('click', () => {
+stopSyncLoop();
+document.getElementById('modal-gameover').classList.remove('active');
+document.getElementById('screen-game').classList.remove('active');
+document.getElementById('screen-setup').classList.add('active');
+});
+}
 document.addEventListener('DOMContentLoaded', () => {
-  applyTheme(0);
-  renderVisualRules();
-  bindEvents();
-  setMobileModeIndex(0);
+applyTheme(0);
+renderVisualRules();
+bindEvents();
+setMobileModeIndex(0);
+const params = new URLSearchParams(location.search);
+const autoRoom = params.get('room');
+if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+openModeSetup('online');
+document.getElementById('online-choice-step').classList.add('hidden');
+document.getElementById('online-join-step').classList.remove('hidden');
+document.getElementById('room-code-input').value = autoRoom;
+}
 });
