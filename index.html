@@ -10,6 +10,7 @@
 <body>
   <div id="toast-layer" class="toast-layer"></div>
   <div id="confetti-layer" class="confetti-layer"></div>
+  <div id="reactions-layer" class="reactions-layer"></div>
 
   <div class="app-shell">
     <header class="topbar">
@@ -28,10 +29,9 @@
     <main id="screen-setup" class="screen active">
       <div class="hero-header">
         <h1 class="hero-title">ВЫБЕРИ РЕЖИМ ИГРЫ</h1>
-        <p class="hero-subtitle">2–8 игроков</p>
+        <p class="hero-subtitle">от 2 до 8 игроков</p>
       </div>
 
-      <!-- Мобильный переключатель вкладок (Segmented Control) -->
       <div class="mobile-segmented" id="mobile-segmented">
         <div class="seg-thumb" id="seg-thumb"></div>
         <button type="button" class="seg-btn active" data-index="0">ОДИН ЭКРАН</button>
@@ -39,7 +39,6 @@
         <button type="button" class="seg-btn" data-index="2">МУЛЬТИПЛЕЕР</button>
       </div>
 
-      <!-- 3 большие карточки в ряд на ПК / плавная смена на мобилке -->
       <div class="modes-carousel" id="modes-carousel">
         <button class="mode-tile mob-active" data-mode="virtual">
           <div class="tile-badge">ОДИН ЭКРАН</div>
@@ -80,10 +79,18 @@
           </div>
 
           <div class="dice-arena">
-            <button type="button" class="roll-pill-btn can-roll" id="btn-roll">
-              <span class="roll-pill-icon">🎲</span>
-              <span id="roll-status-badge">БРОСОК 0 ИЗ 3 • НАЖМИ</span>
-            </button>
+            <div class="arena-top-row">
+              <button type="button" class="roll-pill-btn can-roll" id="btn-roll">
+                <span class="roll-pill-icon">🎲</span>
+                <span id="roll-status-badge">БРОСОК 0 ИЗ 3 • НАЖМИ</span>
+              </button>
+              <button type="button" class="reaction-trigger-btn" id="btn-reactions-toggle" title="Отправить эмоцию">😊</button>
+            </div>
+
+            <!-- Попап выбора эмодзи (4 + 4 + 2) -->
+            <div class="reactions-popover hidden" id="reactions-popover">
+              <div class="reactions-grid" id="reactions-grid"></div>
+            </div>
 
             <div id="dice-container" class="dice-container"></div>
             <p class="dice-hint" id="dice-hint">Нажмите на плашку броска выше, чтобы начать</p>
@@ -107,7 +114,6 @@
         <button class="icon-btn" id="btn-close-setup">✕</button>
       </div>
 
-      <!-- Локальные режимы -->
       <div id="local-setup-box">
         <div class="players-section">
           <div class="section-label">
@@ -119,7 +125,6 @@
         <button class="btn btn-primary btn-lg w-full" id="btn-start-game">НАЧАТЬ ПАРТИЮ</button>
       </div>
 
-      <!-- Онлайн-режим (пошаговый) -->
       <div id="online-setup-box" class="hidden">
         <div id="online-choice-step">
           <div class="players-section">
@@ -210,6 +215,3 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
-</body>
-</html>
