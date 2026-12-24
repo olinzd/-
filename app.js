@@ -61,7 +61,6 @@ class SoundEngine {
 }
 
 const sound = new SoundEngine();
-
 const state = {
   themeIndex: 0,
   mode: 'virtual',
@@ -147,7 +146,6 @@ function getComboIndices(categoryId, dice) {
   if (categoryId === 'chance') return '0,1,2,3,4'.split(',').map(Number);
   return res;
 }
-
 function calculateScore(categoryId, dice) {
   const counts = new Array(7).fill(0);
   let sum = 0;
@@ -219,7 +217,6 @@ function launchConfetti() {
     setTimeout(() => p.remove(), 3800);
   }
 }
-
 function checkSpecialCombos() {
   if (!state.hasRolledThisTurn) return;
   const priority = [
@@ -289,6 +286,26 @@ function applySyncedState(data) {
   if (state.round > 13) endGame();
 }
 
+const PEER_CONFIG = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: 'stun:' + ['stun', 'yandex', 'ru:3478'].join('.') },
+      { urls: 'stun:' + ['stun', 'l', 'google', 'com:19302'].join('.') },
+      { urls: 'stun:' + ['stun', 'cloudflare', 'com:3478'].join('.') },
+      {
+        urls: 'turn:' + ['openrelay', 'metered', 'ca:80'].join('.'),
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:' + ['openrelay', 'metered', 'ca:443'].join('.'),
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
+    ]
+  }
+};
 
 function renderLobby() {
   document.getElementById('online-entry').classList.add('hidden');
@@ -329,27 +346,6 @@ function syncLobby() {
     if (c.open) c.send({ type: 'LOBBY', members: net.lobbyMembers, code: net.roomCode });
   });
 }
-
-const PEER_CONFIG = {
-  debug: 1,
-  config: {
-    iceServers: [
-      { urls: 'stun:stun.yandex.ru:3478' },
-      { urls: ['stun', 'https://google.com'].join(':') },
-      { urls: ['stun', 'https://cloudflare.com'].join(':') },
-      {
-        urls: ['turn', 'openrelay.metered.ca:80'].join(':'),
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: ['turn', 'openrelay.metered.ca:443'].join(':'),
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ]
-  }
-};
 
 function createOnlineRoom() {
   if (typeof Peer === 'undefined') { showToast('Ошибка сети: PeerJS не загружен'); return; }
@@ -508,7 +504,6 @@ function renderVisualRules() {
     box.appendChild(card);
   });
 }
-
 
 function renderPlayersSetup() {
   document.getElementById('player-count').textContent = state.playerNames.length;
@@ -813,6 +808,7 @@ function renderScoreTable() {
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
   table.appendChild(tbody);
 }
+
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   const canPick = isMyTurn();
