@@ -1,3 +1,15 @@
+(function loadPeerLibrary() {
+  if (typeof Peer !== 'undefined') return;
+  const s = document.createElement('script');
+  s.src = 'https://' + 'https://unpkg.com' + 'peerjs@1.5.4/dist/peerjs.min.js';
+  s.onerror = () => {
+    const fallback = document.createElement('script');
+    fallback.src = 'https://' + 'cdn.jsdelivr.net/npm/' + 'peerjs@1.5.4/dist/peerjs.min.js';
+    document.head.appendChild(fallback);
+  };
+  document.head.appendChild(s);
+})();
+
 const THEMES = ['dark', 'light'];
 
 const CATEGORIES = [
