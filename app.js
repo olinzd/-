@@ -306,16 +306,23 @@ async function pollRoomState() {
       if (hash !== lastSyncHash) {
         const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
         lastSyncHash = hash;
+        const safePlayers = (gs.players || []).map(p => ({
+          ...p,
+          scores: p.scores || {},
+          yahtzeeBonus: p.yahtzeeBonus || 0
+        }));
+
         Object.assign(state, {
-          players: gs.players,
-          currentPlayerIndex: gs.currentPlayerIndex,
-          round: gs.round,
-          dice: gs.dice,
-          held: gs.held,
-          rollsLeft: gs.rollsLeft,
-          hasRolledThisTurn: gs.hasRolledThisTurn,
+          players: safePlayers,
+          currentPlayerIndex: gs.currentPlayerIndex || 0,
+          round: gs.round || 1,
+          dice: gs.dice || '1,2,3,4,5'.split(',').map(Number),
+          held: gs.held || [false, false, false, false, false],
+          rollsLeft: typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3,
+          hasRolledThisTurn: Boolean(gs.hasRolledThisTurn),
           mode: 'online'
         });
+
 
         if (isFirstOpen) {
           document.getElementById('modal-mode-setup').classList.remove('active');
