@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ЯХТА — Игра в кости</title>
+  <title>Яхта</title>
   <link rel="stylesheet" href="themes.css" />
   <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
@@ -46,24 +47,63 @@
               <span>Скролл выпавших костей, холд и автоподсчёт</span>
             </div>
           </button>
-          <button class="mode-card disabled" data-mode="online">
+          <button class="mode-card" data-mode="online">
             <span class="mode-emoji">🌐</span>
             <div class="mode-info">
-              <strong>Онлайн-комната <span class="badge">Скоро</span></strong>
-              <span>Игра по коду со своих телефонов</span>
+              <strong>Онлайн-комната</strong>
+              <span>Игра по коду или ссылке со своих телефонов</span>
             </div>
           </button>
         </div>
 
-        <div class="players-section">
-          <div class="section-label">
-            <span>Игроки (<span id="player-count">2</span>/8)</span>
-            <button class="btn-link" id="btn-add-player">+ Добавить игрока</button>
+        <!-- Настройка локальных режимов -->
+        <div id="local-setup-box">
+          <div class="players-section">
+            <div class="section-label">
+              <span>Игроки (<span id="player-count">2</span>/8)</span>
+              <button class="btn-link" id="btn-add-player">+ Добавить игрока</button>
+            </div>
+            <div id="players-list" class="players-list"></div>
           </div>
-          <div id="players-list" class="players-list"></div>
+          <button class="btn btn-primary btn-lg w-full" id="btn-start-game">Начать игру</button>
         </div>
 
-        <button class="btn btn-primary btn-lg w-full" id="btn-start-game">Начать игру</button>
+        <!-- Настройка онлайн-лобби -->
+        <div id="online-setup-box" class="hidden">
+          <div id="online-entry">
+            <div class="players-section">
+              <div class="section-label"><span>Ваше имя в игре</span></div>
+              <input type="text" id="online-my-name" class="player-input w-full" maxlength="16" placeholder="Введите ваше имя" />
+            </div>
+
+            <button class="btn btn-primary btn-lg w-full" id="btn-create-room">Создать комнату</button>
+
+            <div class="divider-text"><span>или войти в готовую</span></div>
+
+            <div class="join-row">
+              <input type="text" id="room-code-input" class="player-input code-input" maxlength="4" placeholder="Код (4 цифры)" />
+              <button class="btn btn-secondary" id="btn-join-room">Войти</button>
+            </div>
+          </div>
+
+          <div id="online-lobby" class="hidden">
+            <div class="room-banner">
+              <div>
+                <span class="turn-label">Код комнаты:</span>
+                <strong id="lobby-room-code" class="room-code-display">----</strong>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-copy-link">📋 Ссылка</button>
+            </div>
+
+            <div class="players-section">
+              <div class="section-label"><span>Участники в комнате (<span id="lobby-count">1</span>/8)</span></div>
+              <div id="lobby-players-list" class="players-list"></div>
+            </div>
+
+            <button class="btn btn-primary btn-lg w-full" id="btn-start-online">Начать партию</button>
+            <p id="lobby-wait-text" class="dice-hint text-center hidden">Ожидаем, когда создатель комнаты запустит игру...</p>
+          </div>
+        </div>
       </div>
     </main>
 
