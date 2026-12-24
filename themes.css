@@ -1,10 +1,3 @@
-/* =========================================================
-   СИСТЕМА ТЕМ ОФОРМЛЕНИЯ
-   Чтобы добавить новую тему, скопируйте любой блок [data-theme="..."],
-   дайте ему новое имя и добавьте его в список THEMES в app.js
-   ========================================================= */
-
-/* Светлая тема: "Тёплый алебастр" (не режет глаза белым) */
 :root,
 [data-theme="light"] {
   --bg-app: #F2F0EA;
@@ -12,53 +5,42 @@
   --bg-elevated: #FFFFFF;
   --bg-subtle: #E6E3DA;
   --bg-hover: #ECE9E0;
-
   --text-primary: #1E2025;
   --text-secondary: #5C606B;
   --text-muted: #8C909C;
-
   --border-color: #DCD8CE;
   --border-strong: #C5C0B4;
-
   --accent-primary: #2B59FF;
   --accent-primary-hover: #1E46D9;
   --accent-text: #FFFFFF;
-
-  --success-bg: rgba(22, 163, 74, 0.12);
+  --success-bg: rgba(22, 163, 74, 0.14);
   --success-text: #15803D;
   --hold-ring: #D97706;
-  --hold-bg: rgba(217, 119, 6, 0.12);
-
+  --hold-bg: rgba(217, 119, 6, 0.14);
   --dice-bg: #FFFFFF;
   --dice-pip: #1E2025;
   --dice-shadow: 0 6px 14px rgba(30, 32, 37, 0.08), inset 0 -2px 0 rgba(0, 0, 0, 0.06);
   --card-shadow: 0 10px 30px rgba(30, 32, 37, 0.06);
 }
 
-/* Тёмная тема: "Графитовый сланец" (мягкий угольный, не глухой чёрный) */
 [data-theme="dark"] {
   --bg-app: #15171C;
   --bg-surface: #1D2027;
   --bg-elevated: #252932;
   --bg-subtle: #2C313C;
   --bg-hover: #323845;
-
   --text-primary: #F1F3F7;
   --text-secondary: #9CA3B2;
   --text-muted: #687082;
-
   --border-color: #2D323E;
   --border-strong: #3E4554;
-
   --accent-primary: #4F7BFF;
   --accent-primary-hover: #698FFF;
   --accent-text: #FFFFFF;
-
   --success-bg: rgba(52, 211, 153, 0.14);
   --success-text: #34D399;
   --hold-ring: #F59E0B;
   --hold-bg: rgba(245, 158, 11, 0.16);
-
   --dice-bg: #2A2F3A;
   --dice-pip: #F4F6FA;
   --dice-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
