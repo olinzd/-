@@ -156,7 +156,6 @@ function launchConfetti() {
     setTimeout(() => p.remove(), 3800);
   }
 }
-
 function spawnReactionBubble(reactionId, authorName, colorObj) {
   const item = REACTIONS.find(r => r.id === reactionId);
   if (!item) return;
@@ -191,6 +190,7 @@ function spawnReactionBubble(reactionId, authorName, colorObj) {
   layer.appendChild(bubble);
   setTimeout(() => bubble.remove(), 2900);
 }
+
 function triggerReaction(reactionId) {
   if (state.reactionCooldown) return;
   state.reactionCooldown = true;
@@ -226,7 +226,6 @@ function triggerReaction(reactionId) {
     }).catch(() => {});
   }
 }
-
 function checkSpecialCombos() {
   if (!state.hasRolledThisTurn) return;
   const activePlayer = state.players[state.currentPlayerIndex];
@@ -383,7 +382,6 @@ function handleRollAction(animate = true) {
   renderAll(animate);
   if (state.mode === 'online') broadcastState(animate, '');
 }
-
 function shiftDieValue(index, delta) {
   if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
   sound.tick();
@@ -439,6 +437,7 @@ function selectCategory(categoryId) {
   showToast(nextMsg);
   if (state.mode === 'online') broadcastState(false, nextMsg);
 }
+
 function endGame() {
   sound.win();
   renderScoreTable();
@@ -468,7 +467,6 @@ function endGame() {
       : 'СЫГРАТЬ ЕЩЁ РАЗ';
   }
 }
-
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
   container.innerHTML = '';
@@ -644,7 +642,6 @@ function createRow(cellsData, rowClass = '') {
 function renderScoreTable() {
   const table = document.getElementById('score-table');
   const wrapper = table.parentElement;
-  table.innerHTML = '';
 
   const count = state.players.length;
   const isMobile = window.innerWidth <= 960;
@@ -652,36 +649,40 @@ function renderScoreTable() {
     wrapper.classList.toggle('no-hscroll', isMobile && count <= 4);
   }
 
-  const colgroup = document.createElement('colgroup');
-  const labelCol = document.createElement('col');
-  labelCol.style.width = isMobile ? '108px' : '195px';
-  colgroup.appendChild(labelCol);
+  let colgroup = table.querySelector('colgroup');
+  if (!colgroup || colgroup.children.length !== count + 1) {
+    table.innerHTML = '';
+    colgroup = document.createElement('colgroup');
+    for (let i = 0; i < count + 1; i++) {
+      colgroup.appendChild(document.createElement('col'));
+    }
+    table.appendChild(colgroup);
+  }
+
+  const cols = colgroup.children;
+  cols[0].style.width = isMobile ? '108px' : '195px';
 
   if (!isMobile) {
     const pct = (100 / Math.max(1, count)).toFixed(2) + '%';
-    state.players.forEach(() => {
-      const c = document.createElement('col');
-      c.style.width = pct;
-      colgroup.appendChild(c);
-    });
+    for (let i = 0; i < count; i++) cols[i + 1].style.width = pct;
   } else if (count <= 4) {
     const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
     const weights = state.players.map((_, idx) => (idx === activeIdx ? 1.65 : 0.85));
     const sumW = weights.reduce((a, b) => a + b, 0);
-    weights.forEach(w => {
-      const c = document.createElement('col');
-      c.style.width = ((w / sumW) * 100).toFixed(2) + '%';
-      colgroup.appendChild(c);
+    weights.forEach((w, i) => {
+      cols[i + 1].style.width = ((w / sumW) * 100).toFixed(2) + '%';
     });
   } else {
     const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
-    state.players.forEach((_, idx) => {
-      const c = document.createElement('col');
-      c.style.width = idx === activeIdx ? '104px' : '56px';
-      colgroup.appendChild(c);
-    });
+    for (let i = 0; i < count; i++) {
+      cols[i + 1].style.width = i === activeIdx ? '104px' : '56px';
+    }
   }
-  table.appendChild(colgroup);
+
+  const oldThead = table.querySelector('thead');
+  const oldTbody = table.querySelector('tbody');
+  if (oldThead) oldThead.remove();
+  if (oldTbody) oldTbody.remove();
 
   const thead = document.createElement('thead');
   const headCells = [{ tag: 'th', text: 'Комбинация' }];
@@ -727,6 +728,7 @@ function renderScoreTable() {
   tbody.appendChild(createRow(grandCells, 'row-grand-total'));
   table.appendChild(tbody);
 }
+
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   state.players.forEach((p, idx) => {
@@ -942,23 +944,26 @@ function bindEvents() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initSettings();
-renderVisualRules();
-renderReactionsGrid();
-bindEvents();
-setMobileModeIndex(0);
-const urlQuery = new URLSearchParams(location.search);
-const autoRoom = urlQuery.get('room');
-let savedSession = null;
-try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
-if (savedSession && savedSession.code && savedSession.name) {
-openModeSetup('online');
-document.getElementById('online-my-name').value = savedSession.name;
-document.getElementById('room-code-input').value = savedSession.code;
-joinOnlineRoom(savedSession.code, savedSession.name);
-} else if (autoRoom && /^\d{4}$/.test(autoRoom)) {
-openModeSetup('online');
-document.getElementById('online-choice-step').classList.add('hidden');
-document.getElementById('online-join-step').classList.remove('hidden');
-document.getElementById('room-code-input').value = autoRoom;
-}
+  renderVisualRules();
+  renderReactionsGrid();
+  bindEvents();
+  setMobileModeIndex(0);
+
+  const searchStr = window.location.search;
+  const matchRoom = searchStr.match(/[?&]room=(\d{4})/);
+  const autoRoom = matchRoom ? matchRoom[1] : null;
+  let savedSession = null;
+  try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
+
+  if (savedSession && savedSession.code && savedSession.name) {
+    openModeSetup('online');
+    document.getElementById('online-my-name').value = savedSession.name;
+    document.getElementById('room-code-input').value = savedSession.code;
+    joinOnlineRoom(savedSession.code, savedSession.name);
+  } else if (autoRoom) {
+    openModeSetup('online');
+    document.getElementById('online-choice-step').classList.add('hidden');
+    document.getElementById('online-join-step').classList.remove('hidden');
+    document.getElementById('room-code-input').value = autoRoom;
+  }
 });
