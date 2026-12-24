@@ -54,7 +54,7 @@ const CATEGORIES = [
   { id: 'fourKind', name: 'Каре', section: 'lower', desc: 'От 4 одинаковых (сумма всех 5 костей)', sample: '3,3,3,3,6', active: '0,1,2,3' },
   { id: 'fullHouse', name: 'Фулл-хаус', section: 'lower', desc: '3 одинаковых + 2 одинаковых (25 очк.)', sample: '5,5,5,2,2', active: '0,1,2,3,4' },
   { id: 'smallStraight', name: 'Малый стрит', section: 'lower', desc: '4 числа подряд (30 очк.)', sample: '1,2,3,4,6', active: '0,1,2,3' },
-  { id: 'largeStraight', name: 'Большой стрит', section: 'lower', desc: '5 числа подряд (40 очк.)', sample: '2,3,4,5,6', active: '0,1,2,3,4' },
+  { id: 'largeStraight', name: 'Большой стрит', section: 'lower', desc: '5 чисел подряд (40 очк.)', sample: '2,3,4,5,6', active: '0,1,2,3,4' },
   { id: 'yahtzee', name: 'ЯХТА (5 одинаковых)', section: 'lower', desc: 'Все 5 кубиков одинаковые (50 очк.)', sample: '6,6,6,6,6', active: '0,1,2,3,4' },
   { id: 'chance', name: 'Шанс', section: 'lower', desc: 'Любые кости (сумма всех 5 костей)', sample: '6,5,4,4,2', active: '0,1,2,3,4' }
 ];
@@ -67,34 +67,51 @@ const PIP_MAP = {
   5: '0,2,4,6,8'.split(',').map(Number),
   6: '0,2,3,5,6,8'.split(',').map(Number)
 };
-
 class SoundEngine {
   constructor() {
     this.enabled = true;
     this.volume = 0.85;
     this.haptics = true;
     this.ctx = null;
+    this.masterGain = null;
     this.missingFiles = new Set();
-    this.iosSwitch = null;
+    this.audioBuffers = new Map();
+    this.iosLabel = null;
   }
   initIosHaptic() {
-    if (this.iosSwitch || !document.body) return;
+    if (this.iosLabel || !document.body) return;
     const label = document.createElement('label');
-    label.style.cssText = 'position:fixed;left:-9999px;opacity:0;pointer-events:none;';
+    label.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.01;overflow:hidden;z-index:-1;';
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.setAttribute('switch', '');
     label.appendChild(input);
     document.body.appendChild(label);
-    this.iosSwitch = label;
+    this.iosLabel = label;
   }
   unlock() {
     this.initIosHaptic();
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.enabled ? this.volume : 0;
+        this.masterGain.connect(this.ctx.destination);
+      }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.enabled ? this.volume : 0;
+    }
+  }
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, val));
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.enabled ? this.volume : 0;
+    }
   }
   vibrate(pattern) {
     if (!this.haptics) return;
@@ -102,52 +119,65 @@ class SoundEngine {
       try { navigator.vibrate(pattern); return; } catch (e) {}
     }
     this.initIosHaptic();
-    if (this.iosSwitch) {
-      try { this.iosSwitch.click(); } catch (e) {}
+    if (this.iosLabel) {
+      try { this.iosLabel.click(); } catch (e) {}
     }
   }
-  playTone(freq, type, duration, baseVol = 0.14) {
+  playTone(freq, type, duration, baseVol = 0.16) {
     if (!this.enabled || this.volume <= 0) return;
     this.unlock();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    const vol = Math.max(0.002, baseVol * this.volume);
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(vol, now);
+    gain.gain.setValueAtTime(baseVol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + duration);
   }
-  playCue(key, filePath, fallbackFn) {
+  async playCue(key, filePath, fallbackFn) {
     if (!this.enabled || this.volume <= 0) return;
     this.unlock();
-    if (!filePath || this.missingFiles.has(filePath)) { fallbackFn(); return; }
-    const audio = new Audio(filePath);
-    audio.volume = this.volume;
-    audio.play().catch(() => {
+    if (!filePath || this.missingFiles.has(filePath) || !this.ctx || !this.masterGain) {
+      fallbackFn();
+      return;
+    }
+    try {
+      let buffer = this.audioBuffers.get(filePath);
+      if (!buffer) {
+        const res = await fetch(filePath);
+        if (!res.ok) throw new Error('404');
+        const arr = await res.arrayBuffer();
+        buffer = await this.ctx.decodeAudioData(arr);
+        this.audioBuffers.set(filePath, buffer);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(this.masterGain);
+      src.start(0);
+    } catch (e) {
       this.missingFiles.add(filePath);
       fallbackFn();
-    });
+    }
   }
-  roll() { this.vibrate([20, 30, 20]); this.playCue('roll', GAME_SOUND_FILES.roll, () => { for (let i = 0; i < 4; i++) setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.12), i * 55); }); }
-  tick() { this.vibrate(10); this.playCue('tick', GAME_SOUND_FILES.tick, () => this.playTone(360, 'sine', 0.04, 0.08)); }
-  hold() { this.vibrate(15); this.playCue('hold', GAME_SOUND_FILES.hold, () => this.playTone(520, 'sine', 0.08, 0.1)); }
-  score() { this.vibrate(25); this.playCue('score', GAME_SOUND_FILES.score, () => { this.playTone(440, 'sine', 0.1, 0.12); setTimeout(() => this.playTone(660, 'sine', 0.16, 0.12), 80); }); }
-  combo() { this.vibrate([30, 40, 30]); this.playCue('combo', GAME_SOUND_FILES.combo, () => '523,659,784'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'sine', 0.18, 0.13), idx * 70))); }
-  yahtzee() { this.vibrate([50, 40, 50, 40, 80]); this.playCue('yahtzee', GAME_SOUND_FILES.yahtzee, () => '523,659,784,1046,1318'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.3, 0.16), idx * 95))); }
-  win() { this.vibrate([40, 50, 90]); this.playCue('win', GAME_SOUND_FILES.win, () => '523,659,784,1046'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.14), idx * 120))); }
-  myTurn() { this.vibrate([35, 50, 35]); this.playCue('myturn', GAME_SOUND_FILES.myturn, () => { this.playTone(587, 'sine', 0.12, 0.14); setTimeout(() => this.playTone(880, 'sine', 0.22, 0.14), 100); }); }
+  roll() { this.vibrate([20, 30, 20]); this.playCue('roll', GAME_SOUND_FILES.roll, () => { for (let i = 0; i < 4; i++) setTimeout(() => this.playTone(180 + Math.random() * 140, 'triangle', 0.06, 0.14), i * 55); }); }
+  tick() { this.vibrate(10); this.playCue('tick', GAME_SOUND_FILES.tick, () => this.playTone(360, 'sine', 0.04, 0.1)); }
+  hold() { this.vibrate(15); this.playCue('hold', GAME_SOUND_FILES.hold, () => this.playTone(520, 'sine', 0.08, 0.12)); }
+  score() { this.vibrate(25); this.playCue('score', GAME_SOUND_FILES.score, () => { this.playTone(440, 'sine', 0.1, 0.14); setTimeout(() => this.playTone(660, 'sine', 0.16, 0.14), 80); }); }
+  combo() { this.vibrate([30, 40, 30]); this.playCue('combo', GAME_SOUND_FILES.combo, () => '523,659,784'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'sine', 0.18, 0.15), idx * 70))); }
+  yahtzee() { this.vibrate([50, 40, 50, 40, 80]); this.playCue('yahtzee', GAME_SOUND_FILES.yahtzee, () => '523,659,784,1046,1318'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.3, 0.18), idx * 95))); }
+  win() { this.vibrate([40, 50, 90]); this.playCue('win', GAME_SOUND_FILES.win, () => '523,659,784,1046'.split(',').map(Number).forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.16), idx * 120))); }
+  myTurn() { this.vibrate([35, 50, 35]); this.playCue('myturn', GAME_SOUND_FILES.myturn, () => { this.playTone(587, 'sine', 0.12, 0.16); setTimeout(() => this.playTone(880, 'sine', 0.22, 0.16), 100); }); }
 }
 
 SoundEngine.prototype.reaction = function(id) {
   const item = REACTIONS.find(r => r.id === id);
   if (!item) return;
-  this.playCue(`react_${id}`, item.file, () => {
+  this.playCue('react_' + id, item.file, () => {
     switch (id) {
       case 'laugh': '520,460,410,350'.split(',').map(Number).forEach((f, i) => setTimeout(() => this.playTone(f, 'sine', 0.09, 0.14), i * 85)); break;
       case 'angry': this.playTone(150, 'sawtooth', 0.22, 0.14); setTimeout(() => this.playTone(95, 'sawtooth', 0.28, 0.14), 140); break;
