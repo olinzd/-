@@ -330,6 +330,27 @@ function syncLobby() {
   });
 }
 
+const PEER_CONFIG = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.yandex.ru:3478' },
+      { urls: 'stun:https://google.com' },
+      { urls: 'stun:https://cloudflare.com' },
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
+    ]
+  }
+};
+
 function createOnlineRoom() {
   if (typeof Peer === 'undefined') { showToast('Ошибка сети: PeerJS не загружен'); return; }
   const nameInput = document.getElementById('online-my-name').value.trim();
@@ -342,7 +363,7 @@ function createOnlineRoom() {
   btn.disabled = true;
   btn.textContent = 'Создаём комнату...';
 
-  net.peer = new Peer(`yacht-room-${net.roomCode}`);
+  net.peer = new Peer(`yacht-room-${net.roomCode}`, PEER_CONFIG);
   net.peer.on('open', (id) => {
     net.myId = id;
     net.lobbyMembers = [{ peerId: id, name: net.myName }];
@@ -373,13 +394,12 @@ function createOnlineRoom() {
     });
   });
 
-  net.peer.on('error', () => {
+  net.peer.on('error', (err) => {
     btn.disabled = false;
     btn.textContent = 'Создать комнату';
-    showToast('Не удалось создать комнату, попробуйте ещё раз');
+    showToast(`Ошибка сети (${err.type || 'сбой'}), попробуйте снова`);
   });
 }
-
 
 function joinOnlineRoom() {
   if (typeof Peer === 'undefined') { showToast('Ошибка сети: PeerJS не загружен'); return; }
@@ -393,14 +413,24 @@ function joinOnlineRoom() {
 
   const btn = document.getElementById('btn-join-room');
   btn.disabled = true;
-  btn.textContent = 'Вход...';
+  btn.textContent = 'Подключение...';
 
-  net.peer = new Peer();
+  net.peer = new Peer(PEER_CONFIG);
   net.peer.on('open', (id) => {
     net.myId = id;
-    const conn = net.peer.connect(`yacht-room-${code}`);
+    const conn = net.peer.connect(`yacht-room-${code}`, { reliable: true });
     net.hostConn = conn;
+
+    const failTimer = setTimeout(() => {
+      if (!conn.open) {
+        btn.disabled = false;
+        btn.textContent = 'Войти';
+        showToast('Не удалось пробить сеть. Попробуйте сменить Wi-Fi/мобильный интернет');
+      }
+    }, 10000);
+
     conn.on('open', () => {
+      clearTimeout(failTimer);
       btn.disabled = false;
       btn.textContent = 'Войти';
       conn.send({ type: 'JOIN', name: net.myName });
@@ -414,6 +444,12 @@ function joinOnlineRoom() {
       showToast('Создатель комнаты отключился');
       setTimeout(() => location.reload(), 1800);
     });
+  });
+
+  net.peer.on('error', (err) => {
+    btn.disabled = false;
+    btn.textContent = 'Войти';
+    showToast(err.type === 'peer-unavailable' ? 'Комната с таким кодом не найдена' : 'Ошибка подключения');
   });
 }
 
