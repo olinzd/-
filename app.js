@@ -250,9 +250,8 @@ function checkSpecialCombos() {
 }
 
 const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
-let syncTimer = null;
+let roomStream = null;
 let lastSyncHash = '';
-
 async function dbRequest(path, method = 'GET', body = null) {
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
   if (body !== null) opts.body = JSON.stringify(body);
@@ -260,88 +259,110 @@ async function dbRequest(path, method = 'GET', body = null) {
   if (!res.ok) throw new Error('DB error');
   return res.json();
 }
-
 function stopSyncLoop() {
-  if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+  if (roomStream) {
+    roomStream.close();
+    roomStream = null;
+  }
+}
+
+function handleRoomSnapshot(room) {
+  if (!room) {
+    stopSyncLoop();
+    showToast('Комната была закрыта');
+    setTimeout(() => location.reload(), 1600);
+    return;
+  }
+
+  const members = room.members ? Object.values(room.members) : new Array();
+  members.sort((a, b) => a.joinedAt - b.joinedAt);
+
+  if (room.status === 'lobby') {
+    const lobbyHash = JSON.stringify(members);
+    if (lobbyHash !== lastSyncHash) {
+      lastSyncHash = lobbyHash;
+      net.lobbyMembers = members;
+      renderLobby();
+    }
+  } else if (room.status === 'playing' && room.gameState) {
+    const gs = room.gameState;
+    const hash = JSON.stringify({
+      p: gs.players,
+      c: gs.currentPlayerIndex,
+      r: gs.round,
+      d: gs.dice,
+      h: gs.held,
+      l: gs.rollsLeft,
+      t: gs.hasRolledThisTurn,
+      ts: gs.updatedAt
+    });
+    if (hash !== lastSyncHash) {
+      const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
+      lastSyncHash = hash;
+      const safePlayers = (gs.players || []).map(p => ({
+        ...p,
+        scores: p.scores || {},
+        yahtzeeBonus: p.yahtzeeBonus || 0
+      }));
+
+      Object.assign(state, {
+        players: safePlayers,
+        currentPlayerIndex: gs.currentPlayerIndex || 0,
+        round: gs.round || 1,
+        dice: gs.dice || '1,2,3,4,5'.split(',').map(Number),
+        held: gs.held || [false, false, false, false, false],
+        rollsLeft: typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3,
+        hasRolledThisTurn: Boolean(gs.hasRolledThisTurn),
+        mode: 'online'
+      });
+
+      if (isFirstOpen) {
+        document.getElementById('modal-mode-setup').classList.remove('active');
+        document.getElementById('screen-setup').classList.remove('active');
+        document.getElementById('screen-game').classList.add('active');
+      }
+      if (gs.animate && !isMyTurn()) sound.roll();
+      checkSpecialCombos();
+      renderAll(Boolean(gs.animate && !isMyTurn()));
+      if (gs.toastMsg && gs.toastId !== net.lastToastId) {
+        net.lastToastId = gs.toastId;
+        showToast(gs.toastMsg);
+      }
+      if (state.round > 13) endGame();
+    }
+  }
 }
 
 function startSyncLoop() {
   stopSyncLoop();
-  syncTimer = setInterval(pollRoomState, 900);
-}
-
-async function pollRoomState() {
   if (!net.roomCode) return;
-  try {
-    const room = await dbRequest(net.roomCode);
-    if (!room) {
-      stopSyncLoop();
-      showToast('Комната была закрыта');
-      setTimeout(() => location.reload(), 1600);
-      return;
-    }
 
-    const members = room.members ? Object.values(room.members) : new Array();
-    members.sort((a, b) => a.joinedAt - b.joinedAt);
+  let currentRoom = null;
+  roomStream = new EventSource(`${DB_URL}/rooms/${net.roomCode}.json`);
 
-    if (room.status === 'lobby') {
-      const lobbyHash = JSON.stringify(members);
-      if (lobbyHash !== lastSyncHash) {
-        lastSyncHash = lobbyHash;
-        net.lobbyMembers = members;
-        renderLobby();
-      }
-    } else if (room.status === 'playing' && room.gameState) {
-      const gs = room.gameState;
-      const hash = JSON.stringify({
-        p: gs.players,
-        c: gs.currentPlayerIndex,
-        r: gs.round,
-        d: gs.dice,
-        h: gs.held,
-        l: gs.rollsLeft,
-        t: gs.hasRolledThisTurn,
-        ts: gs.updatedAt
-      });
-      if (hash !== lastSyncHash) {
-        const isFirstOpen = !document.getElementById('screen-game').classList.contains('active');
-        lastSyncHash = hash;
-        const safePlayers = (gs.players || []).map(p => ({
-          ...p,
-          scores: p.scores || {},
-          yahtzeeBonus: p.yahtzeeBonus || 0
-        }));
-
-        Object.assign(state, {
-          players: safePlayers,
-          currentPlayerIndex: gs.currentPlayerIndex || 0,
-          round: gs.round || 1,
-          dice: gs.dice || '1,2,3,4,5'.split(',').map(Number),
-          held: gs.held || [false, false, false, false, false],
-          rollsLeft: typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3,
-          hasRolledThisTurn: Boolean(gs.hasRolledThisTurn),
-          mode: 'online'
-        });
-
-
-        if (isFirstOpen) {
-          document.getElementById('modal-mode-setup').classList.remove('active');
-          document.getElementById('screen-setup').classList.remove('active');
-          document.getElementById('screen-game').classList.add('active');
+  const applyPatch = (raw) => {
+    try {
+      const msg = JSON.parse(raw);
+      if (!msg) return;
+      if (msg.path === '/') {
+        currentRoom = msg.data;
+      } else if (currentRoom && typeof msg.path === 'string') {
+        const parts = msg.path.split('/').filter(Boolean);
+        let target = currentRoom;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!target[parts[i]]) target[parts[i]] = {};
+          target = target[parts[i]];
         }
-        if (gs.animate && !isMyTurn()) sound.roll();
-        checkSpecialCombos();
-        renderAll(Boolean(gs.animate && !isMyTurn()));
-        if (gs.toastMsg && gs.toastId !== net.lastToastId) {
-          net.lastToastId = gs.toastId;
-          showToast(gs.toastMsg);
-        }
-        if (state.round > 13) endGame();
+        const lastKey = parts[parts.length - 1];
+        if (msg.data === null) delete target[lastKey];
+        else target[lastKey] = msg.data;
       }
-    }
-  } catch (e) {
-    // тихий повтор на следующем тике
-  }
+      handleRoomSnapshot(currentRoom);
+    } catch (e) {}
+  };
+
+  roomStream.addEventListener('put', (e) => applyPatch(e.data));
+  roomStream.addEventListener('patch', (e) => applyPatch(e.data));
 }
 
 async function broadcastState(animate = false, toastMsg = '') {
