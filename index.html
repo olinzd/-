@@ -3,10 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Яхта</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <title>ЯХТА — Игра в кости</title>
   <link rel="stylesheet" href="themes.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -27,15 +24,24 @@
       </div>
     </header>
 
-    <!-- ЭКРАН 1: Главное меню (3 большие карточки в ряд / слайдер на мобилке) -->
+    <!-- ЭКРАН 1: Главное меню -->
     <main id="screen-setup" class="screen active">
       <div class="hero-header">
         <h1 class="hero-title">ВЫБЕРИ РЕЖИМ ИГРЫ</h1>
         <p class="hero-subtitle">13 раундов азарта, комбинаций и удачи для 2–8 игроков</p>
       </div>
 
+      <!-- Мобильный переключатель вкладок (Segmented Control) -->
+      <div class="mobile-segmented" id="mobile-segmented">
+        <div class="seg-thumb" id="seg-thumb"></div>
+        <button type="button" class="seg-btn active" data-index="0">ОДИН ЭКРАН</button>
+        <button type="button" class="seg-btn" data-index="1">ЖИВАЯ ИГРА</button>
+        <button type="button" class="seg-btn" data-index="2">МУЛЬТИПЛЕЕР</button>
+      </div>
+
+      <!-- 3 большие карточки в ряд на ПК / плавная смена на мобилке -->
       <div class="modes-carousel" id="modes-carousel">
-        <button class="mode-tile" data-mode="virtual">
+        <button class="mode-tile mob-active" data-mode="virtual">
           <div class="tile-badge">ОДИН ЭКРАН</div>
           <div class="tile-emoji">🎲</div>
           <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
@@ -58,12 +64,6 @@
           <p class="tile-desc">Создайте лобби или введите код, чтобы играть с друзьями со своих телефонов.</p>
           <span class="tile-cta">ПОДКЛЮЧИТЬСЯ →</span>
         </button>
-      </div>
-
-      <div class="carousel-dots" id="carousel-dots">
-        <span class="dot active"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
       </div>
     </main>
 
@@ -107,7 +107,7 @@
         <button class="icon-btn" id="btn-close-setup">✕</button>
       </div>
 
-      <!-- Контент для локальных режимов -->
+      <!-- Локальные режимы -->
       <div id="local-setup-box">
         <div class="players-section">
           <div class="section-label">
@@ -119,9 +119,8 @@
         <button class="btn btn-primary btn-lg w-full" id="btn-start-game">НАЧАТЬ ПАРТИЮ</button>
       </div>
 
-      <!-- Контент для онлайн-режима (пошаговый!) -->
+      <!-- Онлайн-режим (пошаговый) -->
       <div id="online-setup-box" class="hidden">
-        <!-- Шаг 1: Выбор действия (Создать или Войти) -->
         <div id="online-choice-step">
           <div class="players-section">
             <div class="section-label"><span>ВАШЕ ИМЯ В ИГРЕ</span></div>
@@ -133,7 +132,6 @@
           </div>
         </div>
 
-        <!-- Шаг 2А: Ввод кода для входа -->
         <div id="online-join-step" class="hidden">
           <div class="players-section">
             <div class="section-label">
@@ -145,7 +143,6 @@
           <button class="btn btn-primary btn-lg w-full" id="btn-join-room">ПОДКЛЮЧИТЬСЯ</button>
         </div>
 
-        <!-- Шаг 2Б: Лобби ожидания -->
         <div id="online-lobby" class="hidden">
           <div class="room-banner">
             <div>
