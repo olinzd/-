@@ -14,7 +14,8 @@ const state = {
   highlightedIndices: new Array(),
   lastAnnouncedKey: '',
   reactionCooldown: false,
-  lastScoredCell: ''
+  lastScoredCell: '',
+  prevTotals: {}
 };
 
 function assignRandomColors(count) {
@@ -357,6 +358,7 @@ function startGame() {
   state.currentPlayerIndex = 0;
   state.round = 1;
   state.lastScoredCell = '';
+  state.prevTotals = {};
   resetTurn();
 
   document.getElementById('modal-mode-setup').classList.remove('active');
@@ -579,7 +581,6 @@ function updateRollControls() {
     }
   }
 }
-
 const SVG_NS = 'http://' + ['www.w3.org', '2000', 'svg'].join('/');
 
 function createRow(cellsData, rowClass = '') {
@@ -718,17 +719,64 @@ function renderScoreTable() {
 
   const yBonusCells = [{ text: 'Бонус Яхта (+100)' }];
   const grandCells = [{ text: 'ИТОГО' }];
+  const animQueue = new Array();
+
   state.players.forEach((p, idx) => {
     const t = getPlayerTotals(p);
     const colCls = (idx === state.currentPlayerIndex && state.round <= 13) ? 'active-col-cell' : '';
+    const pKey = p.peerId || ('p_' + idx);
+    const oldVal = typeof state.prevTotals[pKey] === 'number' ? state.prevTotals[pKey] : t.grandTotal;
+    const diff = t.grandTotal - oldVal;
+    state.prevTotals[pKey] = t.grandTotal;
+
     yBonusCells.push({ text: p.yahtzeeBonus > 0 ? '+' + p.yahtzeeBonus : '0', className: colCls });
     grandCells.push({ text: String(t.grandTotal), className: colCls });
+
+    if (diff > 0) {
+      animQueue.push({ pIdx: idx, from: oldVal, to: t.grandTotal, diff });
+    }
   });
   tbody.appendChild(createRow(yBonusCells, 'row-summary'));
-  tbody.appendChild(createRow(grandCells, 'row-grand-total'));
+  const grandTr = createRow(grandCells, 'row-grand-total');
+  tbody.appendChild(grandTr);
   table.appendChild(tbody);
-}
 
+  animQueue.forEach(item => {
+    const td = grandTr.children[item.pIdx + 1];
+    if (!td) return;
+    const isEpic = item.diff >= 25;
+    if (isEpic) sound.reaction('fire');
+
+    td.textContent = '';
+    const wrap = document.createElement('span');
+    wrap.className = 'score-counter-wrap';
+
+    if (isEpic) {
+      const fire = document.createElement('span');
+      fire.className = 'score-fire-bg';
+      fire.textContent = '🔥';
+      wrap.appendChild(fire);
+    }
+
+    const numSpan = document.createElement('span');
+    numSpan.className = 'score-counter-num ' + (isEpic ? 'ticking-epic' : 'ticking-normal');
+    numSpan.textContent = String(item.from);
+    wrap.appendChild(numSpan);
+    td.appendChild(wrap);
+
+    const duration = isEpic ? 780 : 420;
+    const startTime = performance.now();
+    const step = (now) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(item.from + (item.to - item.from) * eased);
+      numSpan.textContent = String(current);
+      if (progress < 1) requestAnimationFrame(step);
+      else numSpan.textContent = String(item.to);
+    };
+    requestAnimationFrame(step);
+  });
+}
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   state.players.forEach((p, idx) => {
