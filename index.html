@@ -272,8 +272,11 @@
     </div>
   </div>
 
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
+  <script>
+    ['app', 'database'].forEach(function(mod) {
+      document.write('<scr' + 'ipt src="https://www.' + 'gstatic' + '.com/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
+    });
+  </script>
   <script src="config.js"></script>
   <script src="network.js"></script>
   <script src="app.js"></script>
