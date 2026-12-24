@@ -137,10 +137,11 @@ function handleRoomSnapshot(room) {
     }
 
     const gs = room.gameState;
-    const isNewGameStart = Boolean(gs.gameId && gs.gameId !== net.lastGameId);
+    const currentGid = gs.gameId || 'default';
+    const isNewGameStart = currentGid !== net.lastGameId;
 
     if (isNewGameStart) {
-      net.lastGameId = gs.gameId;
+      net.lastGameId = currentGid;
       net.hasVotedRematch = false;
       net.lastSeq = 0;
       net.lastWasMyTurn = false;
@@ -154,8 +155,8 @@ function handleRoomSnapshot(room) {
     }
 
     const isFirstOpen = !isGameActive;
-    if (!isFirstOpen && !isNewGameStart && !isGameOverOpen && gs.senderId === net.myId) return;
-    if (!isFirstOpen && !isNewGameStart && !isGameOverOpen && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
+    if (!isFirstOpen && !isNewGameStart && gs.senderId === net.myId) return;
+    if (!isFirstOpen && !isNewGameStart && typeof gs.seq === 'number' && gs.seq <= (net.lastSeq || 0)) return;
     if (typeof gs.seq === 'number') net.lastSeq = gs.seq;
 
     const safePlayers = (gs.players || []).map((p, i) => ({
