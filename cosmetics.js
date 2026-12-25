@@ -1,9 +1,9 @@
 const RARITIES = {
-  base: { id: 'base', name: 'Базовая', color: '#3B82F6', weight: 70, compMoney: 40, compXp: 50 },
-  rare: { id: 'rare', name: 'Редкая', color: '#A855F7', weight: 20, compMoney: 80, compXp: 120 },
-  elite: { id: 'elite', name: 'Элитная', color: '#EC4899', weight: 7.5, compMoney: 150, compXp: 250 },
-  exceptional: { id: 'exceptional', name: 'Исключительная', color: '#EF4444', weight: 2.0, compMoney: 300, compXp: 500 },
-  legendary: { id: 'legendary', name: 'Легендарная', color: '#F59E0B', weight: 0.5, compMoney: 600, compXp: 1000 }
+  base: { id: 'base', name: 'Базовая', rank: 1, color: '#3B82F6', weight: 70, compMoney: 40, compXp: 50 },
+  rare: { id: 'rare', name: 'Редкая', rank: 2, color: '#A855F7', weight: 20, compMoney: 80, compXp: 120 },
+  elite: { id: 'elite', name: 'Элитная', rank: 3, color: '#EC4899', weight: 7.5, compMoney: 150, compXp: 250 },
+  exceptional: { id: 'exceptional', name: 'Исключительная', rank: 4, color: '#EF4444', weight: 2.0, compMoney: 300, compXp: 500 },
+  legendary: { id: 'legendary', name: 'Легендарная', rank: 5, color: '#F59E0B', weight: 0.5, compMoney: 600, compXp: 1000 }
 };
 
 const SPECIAL_VARIANTS = [
@@ -11,6 +11,12 @@ const SPECIAL_VARIANTS = [
   { id: 'shadow', name: 'Особая • Тень', badge: '✦ ТЕНЕВАЯ' },
   { id: 'rainbow', name: 'Особая • Радуга', badge: '✦ РАДУЖНАЯ' }
 ];
+
+const SLOT_PREFIX = {
+  diceSkin: 'Кости – ',
+  nickEffect: 'Эффект – ',
+  nickEmoji: 'Статус – '
+};
 
 const DEATH_HOOD_SVG = '<svg class="custom-death-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#1E293B" d="M12 2C7 2 4 6.5 4 12v8l3-2 2 2 3-2 3 2 2-2 3 2v-8c0-5.5-3-10-8-10z"/><circle cx="12" cy="11" r="4.5" fill="#F8FAFC"/><circle cx="10.4" cy="10.5" r="1.1" fill="#0F172A"/><circle cx="13.6" cy="10.5" r="1.1" fill="#0F172A"/><path fill="#0F172A" d="M10.5 13.5h3v1.2h-3z"/></svg>';
 
@@ -60,8 +66,74 @@ const COSMETIC_ITEMS = [
   { id: 'em_demon', slot: 'nickEmoji', rarity: 'legendary', name: 'Демон', preview: '😈', icon: '😈', desc: 'Хитрый демон' },
   { id: 'em_death', slot: 'nickEmoji', rarity: 'legendary', name: 'Смерть', preview: '💀', htmlIcon: DEATH_HOOD_SVG, desc: 'Череп в чёрном капюшоне' }
 ];
+
+function getFullItemTitle(item) {
+  if (!item) return '';
+  return (SLOT_PREFIX[item.slot] || '') + item.name;
+}
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
+let currentPickerSlot = 'diceSkin';
+let currentPickerSort = 'rarity';
+
+function playCaseSound(type) {
+  if (typeof sound !== 'undefined' && !sound.enabled) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!window._caseAudioCtx) window._caseAudioCtx = new Ctx();
+    const ctx = window._caseAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume();
+
+    const now = ctx.currentTime;
+    const masterVol = (typeof sound !== 'undefined' ? sound.volume : 0.8) * 0.35;
+
+    if (type === 'tick') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(780, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.035);
+      gain.gain.setValueAtTime(masterVol * 0.6, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } else if (type === 'drop_new') {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const t = now + idx * 0.065;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(masterVol, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.46);
+      });
+    } else if (type === 'drop_dup') {
+      const notes = [440, 554.37, 659.25];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + idx * 0.055;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(masterVol * 0.8, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.26);
+      });
+    }
+  } catch (e) {}
+}
 
 function getCosmeticById(itemId) {
   if (!itemId) return null;
@@ -138,7 +210,7 @@ function renderCasePreviewGrid() {
     card.style.borderColor = rar.color;
     card.innerHTML =
       '<div class="cpi-icon">' + (it.htmlIcon || it.preview) + '</div>' +
-      '<div class="cpi-name">' + it.name + '</div>' +
+      '<div class="cpi-name">' + getFullItemTitle(it) + '</div>' +
       '<div class="cpi-rar" style="color:' + rar.color + '">' + rar.name + '</div>';
     grid.appendChild(card);
   });
@@ -148,7 +220,7 @@ function renderCasePreviewGrid() {
   secretCard.innerHTML =
     '<div class="cpi-icon">❓</div>' +
     '<div class="cpi-name">Секретный предмет</div>' +
-    '<div class="cpi-rar" style="color:#F59E0B">Легендарная • 0.5%</div>';
+    '<div class="cpi-rar" style="color:#F59E0B">Легендарная</div>';
   grid.appendChild(secretCard);
 }
 
@@ -170,6 +242,20 @@ function openCaseModal() {
   renderCasePreviewGrid();
   modal.classList.add('active');
 }
+function spawnDissolveSparks(containerEl) {
+  if (!containerEl) return;
+  for (let i = 0; i < 18; i++) {
+    const spark = document.createElement('span');
+    spark.className = 'dissolve-spark';
+    const angle = (Math.PI * 2 * i) / 18;
+    const dist = 45 + Math.random() * 55;
+    spark.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+    spark.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px');
+    containerEl.appendChild(spark);
+    setTimeout(() => spark.remove(), 850);
+  }
+}
+
 async function spinStarterCase() {
   if (isCaseSpinning || !authState || !authState.user || !authState.profile) return;
   const p = authState.profile;
@@ -187,7 +273,6 @@ async function spinStarterCase() {
   if (spinBtn) spinBtn.disabled = true;
   if (closeBtn) closeBtn.disabled = true;
 
-  document.getElementById('case-preview-stage')?.classList.add('hidden');
   document.getElementById('case-result-box')?.classList.add('hidden');
   const stage = document.getElementById('case-roulette-stage');
   const track = document.getElementById('case-roulette-track');
@@ -212,12 +297,12 @@ async function spinStarterCase() {
     card.style.borderColor = rar.color;
     card.innerHTML =
       '<div class="rc-icon">' + (isSecret ? '❓' : (drop.item.htmlIcon || drop.item.preview)) + '</div>' +
-      '<div class="rc-name">' + (isSecret ? '???' : drop.item.name) + '</div>' +
+      '<div class="rc-name">' + (isSecret ? 'Секретный предмет' : getFullItemTitle(drop.item)) + '</div>' +
       '<div class="rc-badge" style="color:' + rar.color + '">' + (drop.isSpecial && !isSecret ? '✦ ОСОБАЯ' : rar.name) + '</div>';
     track.appendChild(card);
   }
 
-  const cardWidth = 128;
+  const cardWidth = 136;
   const viewportW = stage.clientWidth || 320;
   const jitter = Math.floor(Math.random() * 54) - 27;
   const targetX = -(winIndex * cardWidth - (viewportW / 2) + (cardWidth / 2) + jitter);
@@ -234,7 +319,7 @@ async function spinStarterCase() {
     const curIdx = Math.floor(Math.abs(curX) / cardWidth);
     if (curIdx !== lastTickIdx) {
       lastTickIdx = curIdx;
-      if (typeof sound !== 'undefined') sound.tick();
+      playCaseSound('tick');
     }
     if (progress < 1) requestAnimationFrame(tickSoundLoop);
   }
@@ -256,14 +341,14 @@ async function spinStarterCase() {
       compXp = rar.compXp * mult;
       p.money = (p.money || 0) + compMoney;
       p.xp = (p.xp || 0) + compXp;
-      if (typeof sound !== 'undefined') sound.score();
+      playCaseSound('drop_dup');
     } else {
       const nextOwned = [...owned, winDrop.invKey];
       p.ownedItems = nextOwned;
       if (winDrop.isSpecial && winDrop.specialVariant) {
         p.specialVariants = Object.assign({}, p.specialVariants, { [winDrop.item.id]: winDrop.specialVariant });
       }
-      if (typeof sound !== 'undefined') sound.win();
+      playCaseSound('drop_new');
       if (winDrop.item.rarity === 'legendary' || winDrop.item.rarity === 'exceptional') {
         if (typeof launchConfetti === 'function') launchConfetti();
       }
@@ -285,12 +370,13 @@ async function spinStarterCase() {
       resBox.className = 'case-result-box' + specClass + (isDuplicate ? ' is-duplicate' : '');
       resBox.innerHTML =
         '<div class="cr-icon">' + (winDrop.item.htmlIcon || winDrop.item.preview) + '</div>' +
-        '<div class="cr-title" style="color:' + rar.color + '">' + winDrop.item.name + (specObj ? (' (' + specObj.badge + ')') : '') + '</div>' +
+        '<div class="cr-title" style="color:' + rar.color + '">' + getFullItemTitle(winDrop.item) + (specObj ? (' (' + specObj.badge + ')') : '') + '</div>' +
         '<div class="cr-desc">' + winDrop.item.desc + '</div>' +
         (isDuplicate
           ? '<div class="cr-dup-banner">♻️ ДУБЛИКАТ РАСПЫЛЁН: <strong>+' + compMoney + ' $</strong> и <strong>+' + compXp + ' XP</strong></div>'
           : '<div class="cr-new-banner">✨ НОВЫЙ ПРЕДМЕТ ДОБАВЛЕН В ИНВЕНТАРЬ!</div>');
       resBox.classList.remove('hidden');
+      if (isDuplicate) spawnDissolveSparks(resBox);
     }
 
     isCaseSpinning = false;
@@ -301,46 +387,60 @@ async function spinStarterCase() {
     if (closeBtn) closeBtn.disabled = false;
   }, spinDuration + 180);
 }
-
-function openEquipPicker(slot) {
+function renderEquipPickerItems() {
   if (!authState || !authState.user || !authState.profile) return;
-  const picker = document.getElementById('hotbar-picker-popover');
   const grid = document.getElementById('hotbar-picker-grid');
-  const titleEl = document.getElementById('hotbar-picker-title');
-  if (!picker || !grid) return;
+  if (!grid) return;
 
-  const titles = { diceSkin: 'ВЫБЕРИТЕ СКИН КУБИКОВ', nickEffect: 'ВЫБЕРИТЕ ЭФФЕКТ НИКА', nickEmoji: 'ВЫБЕРИТЕ ЭМОДЗИ НИКА' };
-  if (titleEl) titleEl.textContent = titles[slot] || 'ИНВЕНТАРЬ';
-
+  const slot = currentPickerSlot;
   const p = authState.profile;
   const owned = getOwnedList(p);
   const equipped = p.equipped || {};
   const currentVal = equipped[slot] || (slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '');
 
-  grid.innerHTML = '';
-  const defaultId = slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '';
-  const defaultName = slot === 'diceSkin' ? 'Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без эмодзи';
+  document.querySelectorAll('.picker-sort-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.sort === currentPickerSort);
+  });
 
-  const entries = [{ invKey: defaultId, name: defaultName, preview: '◻️', rarity: 'base', isSpecial: false, variant: null }];
-  owned.forEach(invKey => {
+  const defaultId = slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '';
+  const defaultName = slot === 'diceSkin' ? 'Кости – Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без статуса';
+
+  const ownedEntries = [];
+  owned.forEach((invKey, orderIdx) => {
     const parsed = parseInventoryKey(invKey);
     const meta = getCosmeticById(parsed.baseId);
     if (meta && meta.slot === slot) {
-      entries.push({
+      const rarObj = RARITIES[meta.rarity] || RARITIES.base;
+      ownedEntries.push({
         invKey,
-        name: meta.name,
+        orderIdx,
+        rarityRank: rarObj.rank + (parsed.isSpecial ? 0.5 : 0),
+        name: getFullItemTitle(meta),
         preview: meta.htmlIcon || meta.preview,
-        rarity: meta.rarity,
+        rarityColor: rarObj.color,
         isSpecial: parsed.isSpecial,
         variant: parsed.isSpecial ? getProfileSpecialVariant(p, parsed.baseId) : null
       });
     }
   });
 
-  entries.forEach(ent => {
+  if (currentPickerSort === 'rarity') {
+    ownedEntries.sort((a, b) => b.rarityRank - a.rarityRank || b.orderIdx - a.orderIdx);
+  } else {
+    ownedEntries.sort((a, b) => b.orderIdx - a.orderIdx);
+  }
+
+  const allEntries = [
+    { invKey: defaultId, name: defaultName, preview: '◻️', rarityColor: 'var(--border-color)', isSpecial: false, variant: null },
+    ...ownedEntries
+  ];
+
+  grid.innerHTML = '';
+  allEntries.forEach(ent => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'picker-item-btn' + (ent.invKey === currentVal ? ' equipped' : '') + (ent.isSpecial ? (' special-' + ent.variant) : '');
+    btn.style.borderColor = ent.invKey === currentVal ? 'var(--accent-primary)' : ent.rarityColor;
     btn.innerHTML =
       '<span class="pi-icon">' + ent.preview + '</span>' +
       '<span class="pi-name">' + ent.name + (ent.isSpecial ? ' ✦' : '') + '</span>';
@@ -349,12 +449,24 @@ function openEquipPicker(slot) {
       await rtdb.ref('users/' + authState.user.uid + '/equipped/' + slot).set(ent.invKey).catch(() => {});
       updateHotbarLabels();
       if (typeof renderDice === 'function') renderDice(false);
-      picker.classList.add('hidden');
+      document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
       showToast('Экипировано: ' + ent.name);
     });
     grid.appendChild(btn);
   });
+}
 
+function openEquipPicker(slot) {
+  if (!authState || !authState.user || !authState.profile) return;
+  const picker = document.getElementById('hotbar-picker-popover');
+  const titleEl = document.getElementById('hotbar-picker-title');
+  if (!picker) return;
+
+  currentPickerSlot = slot;
+  const titles = { diceSkin: 'ИНВЕНТАРЬ: КОСТИ', nickEffect: 'ИНВЕНТАРЬ: ЭФФЕКТЫ', nickEmoji: 'ИНВЕНТАРЬ: СТАТУСЫ' };
+  if (titleEl) titleEl.textContent = titles[slot] || 'ИНВЕНТАРЬ';
+
+  renderEquipPickerItems();
   picker.classList.remove('hidden');
 }
 
@@ -372,7 +484,7 @@ function updateHotbarLabels() {
     if (!lbl) return;
     const val = map[slot];
     if (!val || val === 'classic' || val === 'default') {
-      lbl.textContent = slot === 'diceSkin' ? 'Классика' : slot === 'nickEffect' ? 'Нет' : 'Нет';
+      lbl.textContent = slot === 'diceSkin' ? 'Классика' : 'Нет';
       return;
     }
     const parsed = parseInventoryKey(val);
@@ -380,10 +492,21 @@ function updateHotbarLabels() {
     lbl.textContent = meta ? (meta.name + (parsed.isSpecial ? ' ✦' : '')) : 'Классика';
   });
 }
+
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-buy-case-1')?.addEventListener('click', openCaseModal);
   document.getElementById('btn-close-case')?.addEventListener('click', () => document.getElementById('modal-case')?.classList.remove('active'));
   document.getElementById('btn-spin-case')?.addEventListener('click', spinStarterCase);
   document.getElementById('btn-close-picker')?.addEventListener('click', () => document.getElementById('hotbar-picker-popover')?.classList.add('hidden'));
-  document.querySelectorAll('.hotbar-slot').forEach(btn => btn.addEventListener('click', () => openEquipPicker(btn.dataset.slot)));
+
+  document.querySelectorAll('.picker-sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentPickerSort = btn.dataset.sort;
+      renderEquipPickerItems();
+    });
+  });
+
+  document.querySelectorAll('.hotbar-slot').forEach(btn => {
+    btn.addEventListener('click', () => openEquipPicker(btn.dataset.slot));
+  });
 });
