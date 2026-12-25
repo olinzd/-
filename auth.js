@@ -15,6 +15,7 @@ const fbAuth = firebase.auth();
 const authState = {
   user: null,
   profile: null,
+  profileRef: null,
   rewardedGameId: '',
   editingNick: false
 };
@@ -115,40 +116,54 @@ function renderProfileUI() {
   document.getElementById('stat-wins').textContent = p.wins || 0;
   document.getElementById('stat-yahtzees').textContent = p.yahtzees || 0;
   document.getElementById('stat-record').textContent = p.highScore || 0;
-}
-async function loadOrCreateUserProfile(user) {
-  const ref = rtdb.ref('users/' + user.uid);
-  const snap = await ref.get();
-  let data = snap.val();
 
-  if (!data) {
-    const cleanDefault = (user.displayName || 'Игрок').trim().slice(0, 16) || 'Игрок';
-    data = {
-      uid: user.uid,
-      nickname: cleanDefault,
-      photoURL: user.photoURL || '',
-      xp: 0,
-      money: 0,
-      gamesPlayed: 0,
-      wins: 0,
-      yahtzees: 0,
-      highScore: 0,
-      inventory: {
-        diceSkins: ['classic'],
-        nickBgs: ['default'],
-        nickEmojis: ['']
-      },
-      equipped: {
-        diceSkin: 'classic',
-        nickBg: 'default',
-        nickEmoji: ''
-      },
-      createdAt: Date.now()
-    };
-    await ref.set(data);
+  if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
+  const spinBtn = document.getElementById('btn-spin-case');
+  if (spinBtn && typeof isCaseSpinning !== 'undefined' && !isCaseSpinning) {
+    spinBtn.disabled = (p.money || 0) < (typeof CASE_PRICE !== 'undefined' ? CASE_PRICE : 100);
   }
-  authState.profile = data;
-  renderProfileUI();
+}
+function subscribeUserProfile(user) {
+  if (authState.profileRef) {
+    authState.profileRef.off();
+    authState.profileRef = null;
+  }
+
+  const ref = rtdb.ref('users/' + user.uid);
+  authState.profileRef = ref;
+
+  ref.on('value', async (snap) => {
+    let data = snap.val();
+    if (!data) {
+      const cleanDefault = (user.displayName || 'Игрок').trim().slice(0, 16) || 'Игрок';
+      data = {
+        uid: user.uid,
+        nickname: cleanDefault,
+        photoURL: user.photoURL || '',
+        xp: 0,
+        money: 0,
+        gamesPlayed: 0,
+        wins: 0,
+        yahtzees: 0,
+        highScore: 0,
+        ownedItems: [],
+        specialVariants: {},
+        equipped: {
+          diceSkin: 'classic',
+          nickEffect: 'default',
+          nickEmoji: ''
+        },
+        createdAt: Date.now()
+      };
+      await ref.set(data);
+      return;
+    }
+    if (!data.equipped) {
+      data.equipped = { diceSkin: 'classic', nickEffect: 'default', nickEmoji: '' };
+    }
+    authState.profile = data;
+    renderProfileUI();
+  });
 }
 
 function toggleNicknameEdit(editing) {
@@ -171,10 +186,8 @@ async function saveProfileNickname() {
     showToast('Введите никнейм (до 16 символов)');
     return;
   }
-  authState.profile.nickname = raw;
   await rtdb.ref('users/' + authState.user.uid + '/nickname').set(raw);
   toggleNicknameEdit(false);
-  renderProfileUI();
   showToast('Никнейм сохранён: ' + raw);
 }
 
@@ -193,6 +206,10 @@ async function loginWithGoogle() {
 }
 
 async function logoutGoogle() {
+  if (authState.profileRef) {
+    authState.profileRef.off();
+    authState.profileRef = null;
+  }
   await fbAuth.signOut();
   authState.user = null;
   authState.profile = null;
@@ -223,24 +240,22 @@ async function grantOnlineMatchRewards(rankedPlayers) {
   const p = authState.profile;
   const prevLvl = calcLevelProgress(p.xp || 0).level;
 
-  p.xp = (p.xp || 0) + rewards.earnedXp;
-  p.money = (p.money || 0) + rewards.earnedMoney;
-  p.gamesPlayed = (p.gamesPlayed || 0) + 1;
-  if (me.rank === 1) p.wins = (p.wins || 0) + 1;
-  p.yahtzees = (p.yahtzees || 0) + yahtzeesHit;
-  if (me.total > (p.highScore || 0)) p.highScore = me.total;
+  const nextXp = (p.xp || 0) + rewards.earnedXp;
+  const nextMoney = (p.money || 0) + rewards.earnedMoney;
+  const nextGames = (p.gamesPlayed || 0) + 1;
+  const nextWins = (p.wins || 0) + (me.rank === 1 ? 1 : 0);
+  const nextYahtzees = (p.yahtzees || 0) + yahtzeesHit;
+  const nextHigh = me.total > (p.highScore || 0) ? me.total : (p.highScore || 0);
 
-  const newLvl = calcLevelProgress(p.xp).level;
+  const newLvl = calcLevelProgress(nextXp).level;
   await rtdb.ref('users/' + authState.user.uid).update({
-    xp: p.xp,
-    money: p.money,
-    gamesPlayed: p.gamesPlayed,
-    wins: p.wins,
-    yahtzees: p.yahtzees,
-    highScore: p.highScore
+    xp: nextXp,
+    money: nextMoney,
+    gamesPlayed: nextGames,
+    wins: nextWins,
+    yahtzees: nextYahtzees,
+    highScore: nextHigh
   }).catch(() => {});
-
-  renderProfileUI();
 
   if (box) {
     box.classList.remove('hidden');
@@ -253,11 +268,15 @@ async function grantOnlineMatchRewards(rankedPlayers) {
   }
 }
 
-fbAuth.onAuthStateChanged(async (user) => {
+fbAuth.onAuthStateChanged((user) => {
   authState.user = user || null;
   if (user) {
-    await loadOrCreateUserProfile(user);
+    subscribeUserProfile(user);
   } else {
+    if (authState.profileRef) {
+      authState.profileRef.off();
+      authState.profileRef = null;
+    }
     authState.profile = null;
     renderProfileUI();
   }
