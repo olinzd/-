@@ -205,63 +205,65 @@
         <button id="btn-close-profile" class="icon-btn">✕</button>
       </div>
 
-      <div class="profile-top-row">
-        <img id="profile-avatar" src="logo.svg" alt="Аватар" class="profile-avatar-img">
-        
-          <div id="profile-nick-view-row" class="profile-nick-display">
-            <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
-            <button id="btn-edit-nickname" type="button" class="icon-btn-mini" title="Изменить никнейм" aria-label="Изменить никнейм">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+      <div class="modal-body-stack">
+        <div class="profile-top-row">
+          <img id="profile-avatar" src="logo.svg" alt="Аватар" class="profile-avatar-img">
+          
+            <div id="profile-nick-view-row" class="profile-nick-display">
+              <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
+              <button id="btn-edit-nickname" type="button" class="icon-btn-mini" title="Изменить никнейм" aria-label="Изменить никнейм">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+              </button>
+            </div>
+            <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
+              <input id="profile-nickname-input" type="text" class="player-input" maxlength="16" placeholder="Новый никнейм">
+              <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
+            </div>
+            <span id="profile-money" class="profile-wallet-badge">0 $</span>
+          </div>
+        </div>
+
+        <div class="mc-xp-section">
+          <div class="mc-xp-header">
+            <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
+            <span id="profile-xp-label" class="mc-xp-text">0 / 200 XP</span>
+          </div>
+          <div class="mc-xp-bar">
+            <div id="profile-xp-fill" class="mc-xp-fill" style="width: 0%;"></div>
+            <div class="mc-xp-segments"></div>
+          </div>
+        </div>
+
+        <div class="profile-stats-grid">
+          <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">ИГР</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">ПОБЕД</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
+        </div>
+
+        <div class="hotbar-section">
+          <span class="field-label">КАСТОМИЗАЦИЯ (ИНВЕНТАРЬ)</span>
+          <div class="hotbar-grid">
+            <button type="button" class="hotbar-slot" data-slot="diceSkin">
+              <span class="hotbar-icon">🎲</span>
+              <span class="hotbar-name">Кубики</span>
+              <span class="hotbar-item-lbl">Классика</span>
+            </button>
+            <button type="button" class="hotbar-slot" data-slot="nickBg">
+              <span class="hotbar-icon">🖼️</span>
+              <span class="hotbar-name">Фон ника</span>
+              <span class="hotbar-item-lbl">Стандарт</span>
+            </button>
+            <button type="button" class="hotbar-slot" data-slot="nickEmoji">
+              <span class="hotbar-icon">✨</span>
+              <span class="hotbar-name">Эмодзи ника</span>
+              <span class="hotbar-item-lbl">Нет</span>
             </button>
           </div>
-          <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
-            <input id="profile-nickname-input" type="text" class="player-input" maxlength="16" placeholder="Новый никнейм">
-            <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
-          </div>
-          <span id="profile-money" class="profile-wallet-badge">0 $</span>
         </div>
-      </div>
 
-      <div class="mc-xp-section">
-        <div class="mc-xp-header">
-          <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
-          <span id="profile-xp-label" class="mc-xp-text">0 / 200 XP</span>
-        </div>
-        <div class="mc-xp-bar">
-          <div id="profile-xp-fill" class="mc-xp-fill" style="width: 0%;"></div>
-          <div class="mc-xp-segments"></div>
-        </div>
+        <button id="btn-google-logout" class="btn btn-secondary w-full">ВЫЙТИ ИЗ АККАУНТА</button>
       </div>
-
-      <div class="profile-stats-grid" style="margin: 14px 0;">
-        <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">ИГР</div></div>
-        <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">ПОБЕД</div></div>
-        <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
-        <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
-      </div>
-
-      <div class="hotbar-section">
-        <span class="field-label">КАСТОМИЗАЦИЯ (ИНВЕНТАРЬ)</span>
-        <div class="hotbar-grid">
-          <button type="button" class="hotbar-slot" data-slot="diceSkin">
-            <span class="hotbar-icon">🎲</span>
-            <span class="hotbar-name">Кубики</span>
-            <span class="hotbar-item-lbl">Классика</span>
-          </button>
-          <button type="button" class="hotbar-slot" data-slot="nickBg">
-            <span class="hotbar-icon">🖼️</span>
-            <span class="hotbar-name">Фон ника</span>
-            <span class="hotbar-item-lbl">Стандарт</span>
-          </button>
-          <button type="button" class="hotbar-slot" data-slot="nickEmoji">
-            <span class="hotbar-icon">✨</span>
-            <span class="hotbar-name">Эмодзи ника</span>
-            <span class="hotbar-item-lbl">Нет</span>
-          </button>
-        </div>
-      </div>
-
-      <button id="btn-google-logout" class="btn btn-secondary w-full" style="margin-top: 16px;">ВЫЙТИ ИЗ АККАУНТА</button>
     </div>
   </div>
   <div id="modal-settings" class="modal-backdrop">
