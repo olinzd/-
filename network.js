@@ -1,10 +1,3 @@
-const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
-
-if (!firebase.apps.length) {
-  firebase.initializeApp({ databaseURL: DB_URL });
-}
-const rtdb = firebase.database();
-
 const net = {
   isHost: false,
   roomCode: '',
@@ -23,6 +16,26 @@ const net = {
 
 let presenceRef = null;
 let broadcastTimer = null;
+
+function getMyResolvedName(fallbackInputId = 'online-my-name', defaultName = 'Игрок') {
+  if (typeof authState !== 'undefined' && authState.user && authState.profile && authState.profile.nickname) {
+    return authState.profile.nickname.trim().slice(0, 16);
+  }
+  const el = document.getElementById(fallbackInputId);
+  const val = el ? el.value.trim() : '';
+  return val || defaultName;
+}
+
+function getMyEquippedCosmetics() {
+  if (typeof authState !== 'undefined' && authState.profile && authState.profile.equipped) {
+    return {
+      diceSkin: authState.profile.equipped.diceSkin || 'classic',
+      nickBg: authState.profile.equipped.nickBg || 'default',
+      nickEmoji: authState.profile.equipped.nickEmoji || ''
+    };
+  }
+  return { diceSkin: 'classic', nickBg: 'default', nickEmoji: '' };
+}
 
 function saveSessionReconnect() {
   try {
@@ -169,6 +182,7 @@ function handleRoomSnapshot(room) {
       net.lastUpdateTs = 0;
       net.lastWasMyTurn = false;
       state.lastScoredCell = '';
+      state.prevTotals = {};
       document.getElementById('modal-gameover').classList.remove('active');
     } else if (isGameOverOpen || (gs.round || 1) > 13) {
       updateRematchUI(members, room.rematchVotes);
@@ -192,6 +206,7 @@ function handleRoomSnapshot(room) {
     const safePlayers = (gs.players || []).map((p, i) => ({
       ...p,
       color: p.color || PLAYER_COLORS[i % PLAYER_COLORS.length],
+      equipped: p.equipped || { diceSkin: 'classic', nickBg: 'default', nickEmoji: '' },
       scores: isNewGameStart ? {} : (p.scores || {}),
       yahtzeeBonus: isNewGameStart ? 0 : (p.yahtzeeBonus || 0)
     }));
@@ -278,7 +293,8 @@ function renderLobby() {
     const row = document.createElement('div');
     row.className = 'lobby-member';
     const nameSpan = document.createElement('span');
-    nameSpan.textContent = m.name + (m.peerId === net.myId ? ' (Вы)' : '');
+    const emojiPrefix = m.equipped && m.equipped.nickEmoji ? (m.equipped.nickEmoji + ' ') : '';
+    nameSpan.textContent = emojiPrefix + m.name + (m.peerId === net.myId ? ' (Вы)' : '');
     const roleSpan = document.createElement('span');
     roleSpan.className = 'badge';
     roleSpan.textContent = i === 0 ? 'Хост' : 'Гость';
@@ -299,8 +315,7 @@ function renderLobby() {
 }
 
 async function createOnlineRoom() {
-  const nameInput = document.getElementById('online-my-name').value.trim();
-  net.myName = nameInput || 'Игрок 1';
+  net.myName = getMyResolvedName('online-my-name', 'Игрок 1');
   net.isHost = true;
   net.myId = 'u_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
   net.roomCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -312,7 +327,13 @@ async function createOnlineRoom() {
   btn.textContent = 'СОЗДАЁМ КОМНАТУ...';
 
   try {
-    const hostMember = { peerId: net.myId, name: net.myName, joinedAt: Date.now() };
+    const hostMember = {
+      peerId: net.myId,
+      uid: (authState && authState.user) ? authState.user.uid : '',
+      name: net.myName,
+      equipped: getMyEquippedCosmetics(),
+      joinedAt: Date.now()
+    };
     await rtdb.ref('rooms/' + net.roomCode).set({
       status: 'lobby',
       createdAt: Date.now(),
@@ -333,8 +354,7 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
   const code = (forcedCode || document.getElementById('room-code-input').value).trim();
   if (code.length !== 4) { showToast('Введите 4-значный код комнаты'); return; }
 
-  const nameInput = (forcedName || document.getElementById('online-my-name').value).trim();
-  const cleanName = nameInput || 'Гость';
+  const cleanName = (forcedName || getMyResolvedName('online-my-name', 'Гость')).trim();
   net.myName = cleanName;
   net.roomCode = code;
   net.lastUpdateTs = 0;
@@ -370,7 +390,13 @@ async function joinOnlineRoom(forcedCode = null, forcedName = null) {
 
     net.isHost = false;
     net.myId = 'u_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-    const me = { peerId: net.myId, name: cleanName, joinedAt: Date.now() };
+    const me = {
+      peerId: net.myId,
+      uid: (authState && authState.user) ? authState.user.uid : '',
+      name: cleanName,
+      equipped: getMyEquippedCosmetics(),
+      joinedAt: Date.now()
+    };
     await rtdb.ref('rooms/' + code + '/members/' + net.myId).set(me);
     net.lobbyMembers = [...existing, me].sort((a, b) => a.joinedAt - b.joinedAt);
     saveSessionReconnect();
@@ -390,6 +416,8 @@ async function startOnlineGame() {
   state.players = net.lobbyMembers.map((m, i) => ({
     name: m.name,
     peerId: m.peerId,
+    uid: m.uid || '',
+    equipped: m.equipped || { diceSkin: 'classic', nickBg: 'default', nickEmoji: '' },
     color: colors[i],
     scores: {},
     yahtzeeBonus: 0
@@ -397,6 +425,7 @@ async function startOnlineGame() {
   state.currentPlayerIndex = 0;
   state.round = 1;
   state.lastScoredCell = '';
+  state.prevTotals = {};
   net.lastUpdateTs = 0;
   net.hasVotedRematch = false;
   net.lastWasMyTurn = false;
