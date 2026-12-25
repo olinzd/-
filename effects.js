@@ -1,79 +1,3 @@
-if (!window.SoundEngine) {
-  window.SoundEngine = class SoundEngine {
-    constructor() {
-      this.ctx = null;
-      this.enabled = true;
-      this.volume = 0.8;
-      this.haptics = true;
-    }
-
-    init() {
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) this.ctx = new AudioCtx();
-      }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-    }
-
-    setVolume(val) {
-      this.volume = Math.max(0, Math.min(1, val));
-    }
-
-    vibrate(pattern) {
-      if (this.haptics && navigator.vibrate) {
-        try { navigator.vibrate(pattern); } catch (e) {}
-      }
-    }
-
-    tone(freq, type, duration, delay = 0, volMult = 0.25) {
-      if (!this.enabled || this.volume <= 0) return;
-      try {
-        this.init();
-        if (!this.ctx) return;
-        const t0 = this.ctx.currentTime + delay;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.001, t0);
-        gain.gain.linearRampToValueAtTime(volMult * this.volume, t0 + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + duration + 0.02);
-      } catch (e) {}
-    }
-
-    roll() {
-      this.vibrate(new Array(18, 25, 18));
-      for (let i = 0; i < 4; i++) {
-        this.tone(180 + Math.random() * 160, 'triangle', 0.07, i * 0.055, 0.22);
-      }
-    }
-
-    hold() { this.vibrate(12); this.tone(520, 'sine', 0.08, 0, 0.2); }
-    tick() { this.vibrate(8); this.tone(680, 'triangle', 0.04, 0, 0.14); }
-    score() { this.vibrate(22); this.tone(440, 'sine', 0.12, 0, 0.24); this.tone(587.33, 'sine', 0.18, 0.07, 0.26); }
-    myTurn() { this.vibrate(new Array(25, 40, 25)); this.tone(523.25, 'sine', 0.14, 0, 0.22); this.tone(659.25, 'sine', 0.2, 0.1, 0.24); }
-    win() {
-      this.vibrate(new Array(40, 50, 40, 50, 80));
-      new Array(523.25, 659.25, 783.99, 1046.5).forEach((f, i) => this.tone(f, 'triangle', 0.35, i * 0.11, 0.28));
-    }
-    reaction(emoji) {
-      this.vibrate(14);
-      const map = { '😂': 620, '🔥': 480, '😱': 740, '👏': 560, '💀': 240, '👑': 680 };
-      const base = map[emoji] || 540;
-      this.tone(base, 'sine', 0.12, 0, 0.2);
-      this.tone(base * 1.25, 'sine', 0.16, 0.08, 0.22);
-    }
-  };
-}
-
-window.sound = window.sound || new window.SoundEngine();
-
 function showToast(msg) {
   const layer = document.getElementById('toast-layer');
   if (!layer || !msg) return;
@@ -98,6 +22,7 @@ function checkSpecialCombos() {
     const key = 'yahtzee_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
+      sound.yahtzee();
       launchConfetti();
       showToast('🎉 ЯХТА! 50 ОЧКОВ!');
     }
@@ -105,6 +30,11 @@ function checkSpecialCombos() {
   }
   if (calculateScore('largeStraight', state.dice) === 40) {
     state.highlightedIndices = new Array(0, 1, 2, 3, 4);
+    const key = 'ls_' + state.dice.join('');
+    if (state.lastAnnouncedKey !== key) {
+      state.lastAnnouncedKey = key;
+      sound.combo();
+    }
     return;
   }
   state.highlightedIndices = new Array();
@@ -157,11 +87,12 @@ function renderVisualRules() {
 
     const diceRow = document.createElement('div');
     diceRow.className = 'mini-dice-row';
-    const rawSample = typeof cat.sample === 'function' ? cat.sample() : cat.sample;
-    const sample = Array.isArray(rawSample) ? rawSample : new Array(1, 2, 3, 4, 5);
-    sample.forEach((val, idx) => {
+    const sampleArr = String(cat.sample || '1,2,3,4,5').split(',').map(Number);
+    const activeSet = new Set(String(cat.active || '').split(',').filter(Boolean).map(Number));
+
+    sampleArr.forEach((val, idx) => {
       const md = document.createElement('div');
-      md.className = 'mini-die' + (cat.dimFrom && idx >= cat.dimFrom ? ' dimmed' : '');
+      md.className = 'mini-die' + (activeSet.size > 0 && !activeSet.has(idx) ? ' dimmed' : '');
       const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : new Array();
       for (let c = 0; c < 9; c++) {
         const dot = document.createElement('span');
@@ -178,29 +109,34 @@ function renderVisualRules() {
 
 function renderReactionsGrid() {
   const grid = document.getElementById('reactions-grid');
-  if (!grid) return;
-  const emojis = new Array('😂', '🔥', '😱', '👏', '💀', '👑');
+  if (!grid || typeof REACTIONS === 'undefined') return;
   grid.innerHTML = '';
 
-  emojis.forEach(em => {
+  REACTIONS.forEach(item => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'reaction-choice-btn';
-    btn.textContent = em;
+    btn.textContent = item.emoji;
     btn.addEventListener('click', () => {
       if (state.reactionCooldown) return;
       state.reactionCooldown = true;
       document.getElementById('reactions-popover')?.classList.add('hidden');
-      if (typeof sendOnlineReaction === 'function') sendOnlineReaction(em);
+      if (typeof sendOnlineReaction === 'function') sendOnlineReaction(item.id);
       setTimeout(() => { state.reactionCooldown = false; }, 2200);
     });
     grid.appendChild(btn);
   });
 }
 
-function showFloatingReaction(emoji, senderName, colorHex, xPct = 50, yPct = 40) {
+function showFloatingReaction(reactionIdOrEmoji, senderName, colorHex, xPct = 50, yPct = 40) {
   const layer = document.getElementById('reactions-layer');
   if (!layer) return;
+
+  const found = (typeof REACTIONS !== 'undefined')
+    ? REACTIONS.find(r => r.id === reactionIdOrEmoji || r.emoji === reactionIdOrEmoji)
+    : null;
+  const displayEmoji = found ? found.emoji : reactionIdOrEmoji;
+  const soundId = found ? found.id : reactionIdOrEmoji;
 
   const bubble = document.createElement('div');
   bubble.className = 'reaction-bubble';
@@ -210,7 +146,7 @@ function showFloatingReaction(emoji, senderName, colorHex, xPct = 50, yPct = 40)
 
   const circle = document.createElement('div');
   circle.className = 'reaction-circle';
-  circle.textContent = emoji;
+  circle.textContent = displayEmoji;
 
   const tag = document.createElement('div');
   tag.className = 'reaction-sender-tag';
@@ -218,6 +154,6 @@ function showFloatingReaction(emoji, senderName, colorHex, xPct = 50, yPct = 40)
 
   bubble.append(circle, tag);
   layer.appendChild(bubble);
-  sound.reaction(emoji);
+  if (typeof sound !== 'undefined' && sound.reaction) sound.reaction(soundId);
   setTimeout(() => bubble.remove(), 2450);
 }
