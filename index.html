@@ -25,14 +25,14 @@
       <div class="topbar-actions">
         <button id="btn-rules" class="btn btn-secondary btn-sm" title="Правила игры">ПРАВИЛА</button>
         <button id="btn-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
+        <button id="btn-profile" class="btn btn-primary btn-sm profile-nav-btn" title="Профиль">ВОЙТИ</button>
       </div>
     </header>
 
-    <!-- ЭКРАН 1: Главный экран выбора режима -->
     <main id="screen-setup" class="screen active">
       <div class="hero-header">
         <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
-        <p class="hero-subtitle">от 2 до 8 игроков</p>
+        <p class="hero-subtitle">От 2 до 8 игроков</p>
       </div>
 
       <div class="mobile-segmented" id="mobile-segmented">
@@ -67,8 +67,25 @@
           <span class="tile-cta">ВОЙТИ →</span>
         </button>
       </div>
+
+      <section id="shop-section" class="shop-section hidden">
+        <div class="shop-header">
+          <h2 class="shop-title">МАГАЗИН</h2>
+          <span class="shop-balance-pill">БАЛАНС: <strong id="shop-balance-val">0 $</strong></span>
+        </div>
+        <div class="shop-grid">
+          <div class="case-card">
+            <div class="case-emoji">📦</div>
+            <div class="case-info">
+              <span class="tile-badge">КОЛЛЕКЦИЯ №1</span>
+              <h3 class="case-name">СТАРТОВЫЙ КЕЙС</h3>
+              <p class="case-desc">Скины кубиков, фоны ника и эмодзи-статусы</p>
+            </div>
+            <button id="btn-buy-case-1" class="btn btn-primary btn-sm" disabled>100 $ • СКОРО</button>
+          </div>
+        </div>
+      </section>
     </main>
-    <!-- ЭКРАН 2: Игровой стол -->
     <main id="screen-game" class="screen">
       <div class="game-layout">
         <section class="dice-panel">
@@ -102,16 +119,12 @@
           <div class="table-wrapper">
             <table id="score-table" class="score-table"></table>
           </div>
+          <div id="mobile-bottom-dock" class="mobile-bottom-dock"></div>
         </section>
-      </div>
-
-      <div style="margin-top: 16px; text-align: center;">
-        <button id="btn-home" class="btn btn-secondary btn-sm">← В ГЛАВНОЕ МЕНЮ</button>
       </div>
     </main>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Настройка игроков / Онлайн комната -->
   <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -172,7 +185,58 @@
       </div>
     </div>
   </div>
-  <!-- МОДАЛЬНОЕ ОКНО: Настройки -->
+  <div id="modal-profile" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-display-title">ПРОФИЛЬ</h2>
+        <button id="btn-close-profile" class="icon-btn">✕</button>
+      </div>
+
+      <div id="profile-guest-view" class="text-center">
+        <p class="dice-hint" style="margin-bottom: 18px;">Войдите через Google, чтобы копить уровень, XP и валюту $ в онлайн-играх, а также открывать кейсы и кастомизацию.</p>
+        <button id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
+      </div>
+
+      <div id="profile-user-view" class="hidden">
+        <div class="profile-hero">
+          <img id="profile-avatar" src="logo.svg" alt="Аватар" class="profile-avatar">
+          <div class="profile-meta">
+            <strong id="profile-name" class="profile-username">Игрок</strong>
+            <span id="profile-money" class="profile-money-badge">0 $</span>
+          </div>
+        </div>
+
+        <div class="xp-box">
+          <div class="xp-top">
+            <strong id="profile-level-label">УРОВЕНЬ 1</strong>
+            <span id="profile-xp-label">0 / 200 XP</span>
+          </div>
+          <div class="xp-bar-track">
+            <div id="profile-xp-fill" class="xp-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile"><span class="stat-val" id="stat-games">0</span><span class="stat-lbl">ИГР</span></div>
+          <div class="stat-tile"><span class="stat-val" id="stat-wins">0</span><span class="stat-lbl">ПОБЕД</span></div>
+          <div class="stat-tile"><span class="stat-val" id="stat-yahtzees">0</span><span class="stat-lbl">ЯХТ</span></div>
+          <div class="stat-tile"><span class="stat-val" id="stat-record">0</span><span class="stat-lbl">РЕКОРД</span></div>
+        </div>
+
+        <div class="custom-preview-box">
+          <span class="turn-label" style="margin-bottom: 8px;">КАСТОМИЗАЦИЯ (ИЗ КЕЙСОВ)</span>
+          <div class="custom-slots">
+            <div class="custom-slot">🎲 Скин кубиков: <strong>Классика</strong></div>
+            <div class="custom-slot">🎨 Фон ника: <strong>Стандарт</strong></div>
+            <div class="custom-slot">✨ Эмодзи ника: <strong>Нет</strong></div>
+          </div>
+        </div>
+
+        <button id="btn-google-logout" class="btn btn-secondary w-full" style="margin-top: 14px;">ВЫЙТИ ИЗ АККАУНТА</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -234,7 +298,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Правила и комбинации -->
   <div id="modal-rules" class="modal-backdrop">
     <div class="modal-card modal-wide">
       <div class="modal-header">
@@ -264,11 +327,11 @@
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: Итоги игры -->
   <div id="modal-gameover" class="modal-backdrop">
     <div class="modal-card text-center">
       <h2 class="modal-display-title">👑 ИТОГИ ПАРТИИ</h2>
       <div id="leaderboard" class="leaderboard"></div>
+      <div id="match-rewards-box" class="match-rewards-box hidden"></div>
       <div class="modal-actions">
         <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
         <button class="btn btn-secondary w-full" id="btn-to-menu">В ГЛАВНОЕ МЕНЮ</button>
@@ -277,12 +340,13 @@
   </div>
 
   <script>
-    ['app', 'database'].forEach(function(mod) {
+    ['app', 'auth', 'database'].forEach(function(mod) {
       document.write('<scr' + 'ipt src="https://www.' + 'gstatic' + '.com/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
     });
   </script>
   <script src="config.js"></script>
   <script src="rules.js"></script>
+  <script src="auth.js"></script>
   <script src="effects.js"></script>
   <script src="ui.js"></script>
   <script src="network.js"></script>
