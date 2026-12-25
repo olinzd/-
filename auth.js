@@ -54,8 +54,6 @@ function countPlayerYahtzees(player) {
 
 function renderProfileUI() {
   const navBtn = document.getElementById('btn-profile');
-  const guestView = document.getElementById('profile-guest-view');
-  const userView = document.getElementById('profile-user-view');
   const shopSection = document.getElementById('shop-section');
   const onlineNameWrap = document.getElementById('online-name-section');
 
@@ -63,14 +61,6 @@ function renderProfileUI() {
     if (navBtn) {
       navBtn.textContent = 'ВОЙТИ';
       navBtn.className = 'btn btn-primary btn-sm profile-nav-btn';
-    }
-    if (guestView) {
-      guestView.classList.remove('hidden');
-      guestView.style.display = 'block';
-    }
-    if (userView) {
-      userView.classList.add('hidden');
-      userView.style.display = 'none';
     }
     if (shopSection) {
       shopSection.classList.add('hidden');
@@ -90,14 +80,6 @@ function renderProfileUI() {
   if (navBtn) {
     navBtn.textContent = displayNick + ' • LVL ' + prog.level;
     navBtn.className = 'btn btn-secondary btn-sm profile-nav-btn';
-  }
-  if (guestView) {
-    guestView.classList.add('hidden');
-    guestView.style.display = 'none';
-  }
-  if (userView) {
-    userView.classList.remove('hidden');
-    userView.style.display = 'block';
   }
   if (shopSection) {
     shopSection.classList.remove('hidden');
@@ -201,6 +183,7 @@ async function loginWithGoogle() {
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
     await fbAuth.signInWithPopup(provider);
+    document.getElementById('modal-login')?.classList.remove('active');
     showToast('Вы вошли в аккаунт!');
   } catch (e) {
     if (e && e.code !== 'auth/popup-closed-by-user') {
@@ -215,7 +198,7 @@ async function logoutGoogle() {
   authState.profile = null;
   authState.editingNick = false;
   renderProfileUI();
-  document.getElementById('modal-profile').classList.remove('active');
+  document.getElementById('modal-profile')?.classList.remove('active');
   showToast('Вы вышли из аккаунта');
 }
 
