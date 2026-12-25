@@ -186,9 +186,9 @@
     </div>
   </div>
   <div id="modal-profile" class="modal-backdrop">
-    <div class="modal-card">
+    <div class="modal-card wide">
       <div class="modal-header">
-        <h2 class="modal-display-title">ПРОФИЛЬ</h2>
+        <h2>ПРОФИЛЬ</h2>
         <button id="btn-close-profile" class="icon-btn">✕</button>
       </div>
 
@@ -198,44 +198,63 @@
       </div>
 
       <div id="profile-user-view" class="hidden">
-        <div class="profile-hero">
-          <img id="profile-avatar" src="logo.svg" alt="Аватар" class="profile-avatar">
-          <div class="profile-meta">
-            <div class="profile-nick-row">
-              <input id="profile-nickname-input" type="text" class="player-input profile-nick-input" maxlength="16" placeholder="Ваш никнейм">
+        <div class="profile-top-row">
+          <img id="profile-avatar" src="logo.svg" alt="Аватар" class="profile-avatar-img">
+          
+            <div id="profile-nick-view-row" class="profile-nick-display">
+              <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
+              <button id="btn-edit-nickname" type="button" class="icon-btn-mini" title="Изменить никнейм" aria-label="Изменить никнейм">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+              </button>
+            </div>
+            <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
+              <input id="profile-nickname-input" type="text" class="player-input" maxlength="16" placeholder="Новый никнейм">
               <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
             </div>
-            <span id="profile-money" class="profile-money-badge">0 $</span>
+            <span id="profile-money" class="profile-wallet-badge">0 $</span>
           </div>
         </div>
 
-        <div class="xp-box">
-          <div class="xp-top">
-            <strong id="profile-level-label">УРОВЕНЬ 1</strong>
-            <span id="profile-xp-label">0 / 200 XP</span>
+        <div class="mc-xp-section">
+          <div class="mc-xp-header">
+            <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
+            <span id="profile-xp-label" class="mc-xp-text">0 / 200 XP</span>
           </div>
-          <div class="xp-bar-track">
-            <div id="profile-xp-fill" class="xp-bar-fill" style="width: 0%;"></div>
-          </div>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-tile"><span class="stat-val" id="stat-games">0</span><span class="stat-lbl">ИГР</span></div>
-          <div class="stat-tile"><span class="stat-val" id="stat-wins">0</span><span class="stat-lbl">ПОБЕД</span></div>
-          <div class="stat-tile"><span class="stat-val" id="stat-yahtzees">0</span><span class="stat-lbl">ЯХТ</span></div>
-          <div class="stat-tile"><span class="stat-val" id="stat-record">0</span><span class="stat-lbl">РЕКОРД</span></div>
-        </div>
-
-        <div class="custom-preview-box">
-          <span class="turn-label" style="margin-bottom: 8px;">КАСТОМИЗАЦИЯ (ИЗ КЕЙСОВ)</span>
-          <div class="custom-slots">
-            <div class="custom-slot">🎲 Скин кубиков: <strong>Классика</strong></div>
-            <div class="custom-slot">🎨 Фон ника: <strong>Стандарт</strong></div>
-            <div class="custom-slot">✨ Эмодзи ника: <strong>Нет</strong></div>
+          <div class="mc-xp-bar">
+            <div id="profile-xp-fill" class="mc-xp-fill" style="width: 0%;"></div>
+            <div class="mc-xp-segments"></div>
           </div>
         </div>
 
-        <button id="btn-google-logout" class="btn btn-secondary w-full" style="margin-top: 14px;">ВЫЙТИ ИЗ АККАУНТА</button>
+        <div class="profile-stats-grid" style="margin: 14px 0;">
+          <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">ИГР</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">ПОБЕД</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
+        </div>
+
+        <div class="hotbar-section">
+          <span class="field-label">КАСТОМИЗАЦИЯ (ИНВЕНТАРЬ)</span>
+          <div class="hotbar-grid">
+            <button type="button" class="hotbar-slot" data-slot="diceSkin">
+              <span class="hotbar-icon">🎲</span>
+              <span class="hotbar-name">Кубики</span>
+              <span class="hotbar-item-lbl">Классика</span>
+            </button>
+            <button type="button" class="hotbar-slot" data-slot="nickBg">
+              <span class="hotbar-icon">🖼️</span>
+              <span class="hotbar-name">Фон ника</span>
+              <span class="hotbar-item-lbl">Стандарт</span>
+            </button>
+            <button type="button" class="hotbar-slot" data-slot="nickEmoji">
+              <span class="hotbar-icon">✨</span>
+              <span class="hotbar-name">Эмодзи ника</span>
+              <span class="hotbar-item-lbl">Нет</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-google-logout" class="btn btn-secondary w-full" style="margin-top: 16px;">ВЫЙТИ ИЗ АККАУНТА</button>
       </div>
     </div>
   </div>
@@ -243,58 +262,56 @@
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 class="modal-display-title">НАСТРОЙКИ</h2>
+        <h2>НАСТРОЙКИ</h2>
         <button id="btn-close-settings" class="icon-btn">✕</button>
       </div>
 
-      <div class="settings-list">
+      <div class="modal-body-stack">
         <div class="setting-row">
-          <div class="setting-info">
-            <strong>Оформление</strong>
-            <span>Тема интерфейса</span>
+          <div>
+            <span class="setting-title">Тема оформления</span>
+            <span class="setting-desc">Светлая или тёмная</span>
           </div>
-          <div class="theme-switch-group">
+          <div class="theme-switcher-3">
             <button type="button" class="theme-opt-btn" data-theme-val="light">☀️ Светлая</button>
             <button type="button" class="theme-opt-btn" data-theme-val="dark">🌙 Тёмная</button>
           </div>
         </div>
 
-        <div class="setting-row setting-col">
-          <div class="setting-top">
-            <div class="setting-info">
-              <strong>Звуковые эффекты</strong>
-              <span>Броски, комбинации и реакции</span>
-            </div>
+        <div class="setting-row">
+          <div>
+            <span class="setting-title">Звуки</span>
+            <span class="setting-desc">Эффекты бросков и очков</span>
+          </div>
+          <div class="volume-control">
+            <input type="range" id="range-volume" min="0" max="100" value="80">
+            <span id="volume-percent-label" class="volume-percent">80%</span>
             <label class="switch">
               <input type="checkbox" id="toggle-sound" checked>
-              <span class="slider-round"></span>
+              <span class="slider"></span>
             </label>
-          </div>
-          <div class="setting-top" style="gap: 12px;">
-            <span style="font-size: 13px; color: var(--text-secondary);">Громкость: <strong id="volume-percent-label">80%</strong></span>
-            <input type="range" id="range-volume" class="volume-slider" min="0" max="100" value="80">
           </div>
         </div>
 
         <div class="setting-row">
-          <div class="setting-info">
-            <strong>Вибрация</strong>
-            <span>Тактильный отклик на телефоне</span>
+          <div>
+            <span class="setting-title">Вибрация</span>
+            <span class="setting-desc">Тактильный отклик на телефоне</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="toggle-haptics" checked>
-            <span class="slider-round"></span>
+            <span class="slider"></span>
           </label>
         </div>
 
         <div class="setting-row">
-          <div class="setting-info">
-            <strong>Подсказки очков</strong>
-            <span>Показывать возможные очки в таблице</span>
+          <div>
+            <span class="setting-title">Подсказки очков</span>
+            <span class="setting-desc">Показывать возможные очки в таблице</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="toggle-hints" checked>
-            <span class="slider-round"></span>
+            <span class="slider"></span>
           </label>
         </div>
       </div>
@@ -302,51 +319,47 @@
   </div>
 
   <div id="modal-rules" class="modal-backdrop">
-    <div class="modal-card modal-wide">
+    <div class="modal-card wide">
       <div class="modal-header">
-        <h2 class="modal-display-title">ПРАВИЛА И КОМБИНАЦИИ</h2>
+        <h2>ПРАВИЛА И КОМБИНАЦИИ</h2>
         <button id="btn-close-rules" class="icon-btn">✕</button>
       </div>
 
-      <div class="tabs">
+      <div class="rules-tabs">
         <button class="tab-btn active" data-tab="tab-combos">КОМБИНАЦИИ</button>
         <button class="tab-btn" data-tab="tab-how">КАК ИГРАТЬ</button>
       </div>
 
-      <div class="modal-body">
-        <div id="tab-combos" class="tab-content active">
-          <div id="visual-combos-list" class="visual-combos-list"></div>
-        </div>
+      <div id="tab-combos" class="tab-content active">
+        <div id="visual-combos-list" class="combos-visual-grid"></div>
+      </div>
 
-        <div id="tab-how" class="tab-content">
-          <ul class="rules-list">
-            <li><strong>1. Цель игры:</strong> набрать максимум очков за 13 раундов, заполнив все 13 строк своей таблицы.</li>
-            <li><strong>2. До 3 бросков за ход:</strong> после первого броска нажмите на удачные кубики, чтобы поставить их в «ХОЛД», и перебросьте остальные.</li>
-            <li><strong>3. Бонус верхней секции (+35):</strong> если сумма очков в строках от «Единиц» до «Шестёрок» составит 63 или больше, вы получите бонус +35 очков.</li>
-            <li><strong>4. Повторная Яхта (+100):</strong> если «Яхта» уже закрыта на 50 очков и вам снова выпали 5 одинаковых кубиков, вы получите бонус +100 очков и сможете записать комбинацию в любую свободную строку.</li>
-          </ul>
-        </div>
+      <div id="tab-how" class="tab-content">
+        <ul class="rules-list">
+          <li><strong>1. Цель игры:</strong> набрать максимум очков за 13 раундов, заполнив все 13 строк своей таблицы.</li>
+          <li><strong>2. До 3 бросков за ход:</strong> после первого броска нажмите на удачные кубики, чтобы поставить их в «ХОЛД», и перебросьте остальные.</li>
+          <li><strong>3. Бонус верхней секции (+35):</strong> если сумма очков в строках от «Единиц» до «Шестёрок» составит 63 или больше, вы получите бонус +35 очков.</li>
+          <li><strong>4. Повторная Яхта (+100):</strong> если «Яхта» уже закрыта на 50 очков и вам снова выпали 5 одинаковых кубиков, вы получите бонус +100 очков и сможете записать комбинацию в любую свободную строку.</li>
+        </ul>
       </div>
     </div>
   </div>
 
   <div id="modal-gameover" class="modal-backdrop">
     <div class="modal-card text-center">
-      <h2 class="modal-display-title">👑 ИТОГИ ПАРТИИ</h2>
+      <h2 style="font-family: 'Days One', sans-serif; margin-bottom: 14px;">👑 ИТОГИ ПАРТИИ</h2>
       <div id="leaderboard" class="leaderboard"></div>
       <div id="match-rewards-box" class="match-rewards-box hidden"></div>
-      <div class="modal-actions">
+      <div class="gameover-actions">
         <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
         <button class="btn btn-secondary w-full" id="btn-to-menu">В ГЛАВНОЕ МЕНЮ</button>
       </div>
     </div>
   </div>
 
-  <script>
-    ['app', 'auth', 'database'].forEach(function(mod) {
-      document.write('<scr' + 'ipt src="https://www.' + 'gstatic' + '.com/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
-    });
-  </script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
   <script src="config.js"></script>
   <script src="rules.js"></script>
   <script src="auth.js"></script>
