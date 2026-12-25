@@ -735,3 +735,170 @@ input:checked + .slider::before { transform: translateX(24px); }
   .modes-carousel { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .mode-tile { padding: 20px 18px; min-height: 290px; }
 }
+/* Интерактивный кубик и ник со статусом в шапке профиля */
+.profile-dice-preview {
+  width: 68px; height: 68px; flex-shrink: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 18px; background: var(--bg-app); border: 2px solid var(--border-strong);
+  padding: 6px; transition: transform 0.15s ease;
+}
+.profile-dice-preview:hover { transform: scale(1.06); }
+.profile-demo-die { width: 52px !important; height: 52px !important; max-width: 52px !important; margin: 0 !important; }
+
+.profile-nick-badge {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 10px; overflow: hidden; max-width: 100%;
+}
+.nick-status-emoji.inline-right { display: inline-flex; align-items: center; margin: 0; line-height: 1; }
+.status-svg-icon { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+/* Мини-кубик в превью кейса и в инвентаре */
+.mini-skin-die-wrap { display: inline-flex; align-items: center; justify-content: center; padding: 3px; border-radius: 11px; }
+.mini-skin-die {
+  width: 36px; height: 36px; border-radius: 9px; background: var(--dice-bg);
+  border: 2px solid var(--border-color); box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  padding: 5px; position: relative; overflow: hidden;
+}
+.md-pip { width: 6px; height: 6px; border-radius: 50%; background: var(--dice-pip); align-self: center; justify-self: center; position: relative; z-index: 3; }
+.md-pip.p1 { grid-area: 1 / 1; }
+.md-pip.p3 { grid-area: 1 / 3; }
+.md-pip.p5 { grid-area: 2 / 2; }
+.md-pip.p7 { grid-area: 3 / 1; }
+.md-pip.p9 { grid-area: 3 / 3; }
+
+.dice-skin-dice_diy .mini-skin-die { background: linear-gradient(135deg, #B45309, #78350F); border-color: #451A03; }
+.dice-skin-dice_diy .md-pip { background: #FEF3C7; }
+.dice-skin-dice_puzzle .mini-skin-die { background: conic-gradient(from 45deg, #EF4444 0 25%, #3B82F6 25% 50%, #FACC15 50% 75%, #22C55E 75% 100%); border-color: #0F172A; }
+.dice-skin-dice_puzzle .md-pip { background: #FFFFFF; box-shadow: 0 0 2px #000; }
+.dice-skin-dice_origami .mini-skin-die { background: linear-gradient(135deg, #F8FAFC 49%, #E2E8F0 51%); border: 2px dashed #94A3B8; border-radius: 5px; }
+.dice-skin-dice_origami .md-pip { background: #334155; }
+.dice-skin-dice_plush .mini-skin-die { background: #D97706; border: 2.5px dotted #FEF3C7; }
+.dice-skin-dice_plush .md-pip { background: #FFFBEB; }
+.dice-skin-dice_darkness .mini-skin-die { background: #09090B; border-color: #27272A; }
+.dice-skin-dice_darkness .md-pip { background: #A1A1AA; }
+.dice-skin-dice_alloy .mini-skin-die { background: linear-gradient(145deg, #94A3B8, #475569, #CBD5E1); border-color: #E2E8F0; }
+.dice-skin-dice_alloy .md-pip { background: #0F172A; }
+.dice-skin-dice_vice .mini-skin-die { background: linear-gradient(135deg, #EC4899, #06B6D4); border-color: #F472B6; }
+.dice-skin-dice_vice .md-pip { background: #FFFFFF; }
+.dice-skin-dice_dragster .mini-skin-die { background: repeating-linear-gradient(90deg, #DC2626 0 28%, #FFFFFF 28% 42%, #DC2626 42% 100%); border-color: #991B1B; }
+.dice-skin-dice_dragster .md-pip { background: #0F172A; }
+.dice-skin-dice_ice .mini-skin-die { background: linear-gradient(135deg, rgba(186,230,253,0.9), rgba(56,189,248,0.65)); border-color: #E0F2FE; }
+.dice-skin-dice_ice .md-pip { background: #0369A1; }
+.dice-skin-dice_crystal .mini-skin-die { background: linear-gradient(135deg, #E0F2FE, #A5F3FC, #C4B5FD); border-color: #FFFFFF; }
+.dice-skin-dice_crystal .md-pip { background: #312E81; }
+.dice-skin-dice_flame .mini-skin-die { background: radial-gradient(circle, #FACC15, #EA580C 60%, #7F1D1D); border-color: #F97316; }
+.dice-skin-dice_flame .md-pip { background: #FEF08A; }
+.dice-skin-dice_spark .mini-skin-die { background: #0F172A; border-color: #38BDF8; }
+.dice-skin-dice_spark .md-pip { background: #7DD3FC; }
+.dice-skin-dice_neon .mini-skin-die { background: #020617; border-color: #22D3EE; }
+.dice-skin-dice_neon .md-pip { background: #67E8F9; }
+.dice-skin-dice_smoke .mini-skin-die { background: rgba(30,41,59,0.85); border-color: #64748B; }
+.dice-skin-dice_smoke .md-pip { background: #FB923C; }
+.dice-skin-dice_gamecore .mini-skin-die { background: linear-gradient(135deg, #06B6D4, #A855F7); border-color: #67E8F9; }
+.dice-skin-dice_gamecore .md-pip { background: #ECFEFF; }
+.dice-skin-dice_concrete .mini-skin-die { background: radial-gradient(circle at 30% 30%, #475569, #1E293B); border-color: #334155; }
+.dice-skin-dice_concrete .md-pip { background: #CBD5E1; }
+.dice-skin-dice_python .mini-skin-die { background: repeating-linear-gradient(45deg, #F8FAFC 0 6px, #E2E8F0 6px 12px); border-color: #CBD5E1; }
+.dice-skin-dice_python .md-pip { background: #1E293B; }
+
+/* Разные цвета кубиков для скина "Головоломка" в игре и профиле */
+.dice-skin-dice_puzzle .die[data-puzzle-face="1"] { background: #EF4444 !important; border-color: #991B1B !important; }
+.dice-skin-dice_puzzle .die[data-puzzle-face="2"] { background: #3B82F6 !important; border-color: #1E40AF !important; }
+.dice-skin-dice_puzzle .die[data-puzzle-face="3"] { background: #FACC15 !important; border-color: #A16207 !important; }
+.dice-skin-dice_puzzle .die[data-puzzle-face="4"] { background: #22C55E !important; border-color: #15803D !important; }
+.dice-skin-dice_puzzle .die[data-puzzle-face="5"] { background: #F97316 !important; border-color: #9A3412 !important; }
+.dice-skin-dice_puzzle .die[data-puzzle-face="6"] { background: #F8FAFC !important; border-color: #64748B !important; }
+.dice-skin-dice_puzzle .die[data-puzzle-face="3"] .pip,
+.dice-skin-dice_puzzle .die[data-puzzle-face="6"] .pip { background: #0F172A !important; box-shadow: none !important; }
+
+/* Фотошоп-наложения (mix-blend-mode) для Особых подредкостей на кубиках */
+.die, .mini-skin-die { position: relative; overflow: hidden; }
+.die .pip { position: relative; z-index: 4; }
+
+.special-gold .die::before, .special-gold .mini-skin-die::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(125deg, rgba(250,204,21,0.55) 0%, rgba(255,255,255,0.85) 38%, rgba(245,158,11,0.65) 55%, rgba(254,240,138,0.45) 100%);
+  background-size: 220% 220%;
+  mix-blend-mode: overlay;
+  animation: goldBlendSweep 2.6s ease-in-out infinite;
+}
+.special-gold .die { box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), inset 0 0 12px rgba(254, 240, 138, 0.7) !important; border-color: #FACC15 !important; }
+
+.special-shadow .die::before, .special-shadow .mini-skin-die::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.45), rgba(9, 9, 11, 0.88) 78%);
+  mix-blend-mode: multiply;
+  animation: shadowPulse 3s ease-in-out infinite;
+}
+.special-shadow .die { box-shadow: 0 0 20px rgba(139, 92, 246, 0.85), inset 0 0 16px rgba(0, 0, 0, 0.9) !important; border-color: #8B5CF6 !important; }
+.special-shadow .die .pip, .special-shadow .mini-skin-die .md-pip {
+  background: #F5F3FF !important;
+  box-shadow: 0 0 7px #C4B5FD, 0 0 12px #8B5CF6 !important;
+}
+
+.special-rainbow .die::before, .special-rainbow .mini-skin-die::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(125deg, #F43F5E, #FACC15, #22C55E, #38BDF8, #A855F7, #F43F5E);
+  background-size: 300% 300%;
+  mix-blend-mode: color;
+  animation: rainbowBlendShift 3.5s linear infinite;
+}
+.special-rainbow .die { animation: rainbowGlowPulse 3.5s linear infinite; border-color: #F472B6 !important; }
+
+@keyframes goldBlendSweep {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes shadowPulse {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+@keyframes rainbowBlendShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+@keyframes rainbowGlowPulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(244, 63, 94, 0.75); }
+  33% { box-shadow: 0 0 16px rgba(34, 197, 94, 0.75); }
+  66% { box-shadow: 0 0 16px rgba(56, 189, 248, 0.75); }
+}
+/* Живые анимированные эффекты ника (без сплошной заливки фона) */
+.player-col, .dock-player-col, .profile-nick-badge { position: relative; overflow: hidden; }
+.fx-mini-badge {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--bg-app);
+  border: 1.5px solid var(--border-strong); display: inline-flex; align-items: center;
+  justify-content: center; font-size: 20px; position: relative; overflow: hidden;
+}
+
+.nick-fx-fx_xmas::after, .nick-fx-fx_wind::after, .nick-fx-fx_sakura::after,
+.nick-fx-fx_snow::after, .nick-fx-fx_flame::after, .nick-fx-fx_clouds::after,
+.nick-fx-fx_treasure::after, .nick-fx-fx_aurora::after, .nick-fx-fx_lightning::after,
+.nick-fx-fx_hearts::after {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  display: flex; align-items: center; justify-content: space-around;
+  font-size: 13px; opacity: 0.85;
+}
+
+.nick-fx-fx_xmas::after { content: '🎄 ✨ 🎁'; animation: fxTwinkle 1.8s ease-in-out infinite; }
+.nick-fx-fx_wind::after { content: '🍃 ～ 🍃'; animation: fxWindDrift 2.8s linear infinite; }
+.nick-fx-fx_sakura::after { content: '🌸 🌸 🌸'; animation: fxFallDown 3.2s linear infinite; }
+.nick-fx-fx_snow::after { content: '❄️ ❅ ❄️'; animation: fxFallDown 3.6s linear infinite; }
+.nick-fx-fx_flame::after { content: '🔥 🔥 🔥'; align-items: flex-end; animation: fxFlameFlicker 1.1s ease-in-out infinite alternate; }
+.nick-fx-fx_clouds::after { content: '⛈️ 💧 ⚡'; animation: fxStormFlash 2.2s ease-in-out infinite; }
+.nick-fx-fx_treasure::after { content: '🪙 💎 🪙'; animation: fxFallDown 3.8s linear infinite; }
+.nick-fx-fx_aurora::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(110deg, transparent 10%, rgba(16,185,129,0.25) 35%, rgba(56,189,248,0.28) 65%, transparent 90%);
+  background-size: 200% 100%; animation: fxAuroraWave 3.5s ease-in-out infinite;
+}
+.nick-fx-fx_lightning::after { content: '⚡ ⚡'; animation: fxStormFlash 1.4s ease-in-out infinite; }
+.nick-fx-fx_hearts::after { content: '💖 💕 💖'; animation: fxFloatHearts 2.8s ease-in-out infinite; }
+
+@keyframes fxTwinkle { 0%, 100% { opacity: 0.45; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes fxWindDrift { 0% { transform: translateX(-35%); opacity: 0; } 50% { opacity: 0.9; } 100% { transform: translateX(35%); opacity: 0; } }
+@keyframes fxFallDown { 0% { transform: translateY(-65%); opacity: 0; } 25% { opacity: 0.95; } 85% { opacity: 0.95; } 100% { transform: translateY(65%); opacity: 0; } }
+@keyframes fxFlameFlicker { 0% { transform: translateY(3px) scaleY(0.95); opacity: 0.7; } 100% { transform: translateY(-2px) scaleY(1.08); opacity: 1; } }
+@keyframes fxStormFlash { 0%, 100% { opacity: 0.5; filter: brightness(1); } 48% { opacity: 0.6; filter: brightness(1); } 50% { opacity: 1; filter: brightness(1.7); } 54% { opacity: 0.55; } }
+@keyframes fxAuroraWave { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes fxFloatHearts { 0% { transform: translateY(40%) scale(0.85); opacity: 0; } 50% { opacity: 0.95; } 100% { transform: translateY(-45%) scale(1.05); opacity: 0; } }
