@@ -26,16 +26,28 @@ function getMyResolvedName(fallbackInputId = 'online-my-name', defaultName = 'И
   return val || defaultName;
 }
 
-function getMyEquippedCosmetics() {
+function getMyOnlineEquipped() {
   if (typeof authState !== 'undefined' && authState.profile && authState.profile.equipped) {
+    const p = authState.profile;
+    const eq = p.equipped;
+    const vars = p.specialVariants || {};
+    const getVar = (key) => {
+      if (!key || !key.endsWith('__special')) return '';
+      const base = key.split('__')[0];
+      return vars[base] || '';
+    };
     return {
-      diceSkin: authState.profile.equipped.diceSkin || 'classic',
-      nickBg: authState.profile.equipped.nickBg || 'default',
-      nickEmoji: authState.profile.equipped.nickEmoji || ''
+      diceSkin: eq.diceSkin || 'classic',
+      diceVariant: getVar(eq.diceSkin),
+      nickEffect: eq.nickEffect || eq.nickBg || 'default',
+      fxVariant: getVar(eq.nickEffect || eq.nickBg),
+      nickEmoji: eq.nickEmoji || '',
+      emVariant: getVar(eq.nickEmoji)
     };
   }
-  return { diceSkin: 'classic', nickBg: 'default', nickEmoji: '' };
+  return { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
 }
+
 
 function saveSessionReconnect() {
   try {
