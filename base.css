@@ -36,7 +36,6 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 
 .app-shell { max-width: 1420px; margin: 0 auto; padding: 18px 28px; }
 
-/* Единая шапка ПК */
 .pc-topbar {
   display: flex; justify-content: space-between; align-items: center; gap: 14px;
   padding-bottom: 16px; margin-bottom: 22px; border-bottom: 2px solid var(--border-color);
