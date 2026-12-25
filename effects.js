@@ -157,7 +157,8 @@ function renderVisualRules() {
 
     const diceRow = document.createElement('div');
     diceRow.className = 'mini-dice-row';
-    const sample = cat.sample || new Array(1, 2, 3, 4, 5);
+    const rawSample = typeof cat.sample === 'function' ? cat.sample() : cat.sample;
+    const sample = Array.isArray(rawSample) ? rawSample : new Array(1, 2, 3, 4, 5);
     sample.forEach((val, idx) => {
       const md = document.createElement('div');
       md.className = 'mini-die' + (cat.dimFrom && idx >= cat.dimFrom ? ' dimmed' : '');
