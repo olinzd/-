@@ -52,6 +52,9 @@ function renderDice(animate = false) {
 
     const dieEl = document.createElement('div');
     dieEl.className = 'die';
+        if (vis.diceSkin === 'dice_puzzle') {
+      dieEl.dataset.puzzleFace = String((idx % 5) + 1);
+    }
     if (!state.hasRolledThisTurn) dieEl.classList.add('unrolled');
     if (state.held[idx]) dieEl.classList.add('held');
     if (animate && !state.held[idx] && !isPhys) dieEl.classList.add('rolling');
