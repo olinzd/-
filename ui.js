@@ -154,13 +154,11 @@ function createRow(cellsData, rowClass = '') {
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.classList.add('cell-cross-svg');
       if (cell.animateCross) svg.classList.add('animate-draw');
-      const l1 = document.createElementNS(SVG_NS, 'line');
-      l1.setAttribute('x1', '4'); l1.setAttribute('y1', '4'); l1.setAttribute('x2', '96'); l1.setAttribute('y2', '96');
-      l1.classList.add('line-1');
-      const l2 = document.createElementNS(SVG_NS, 'line');
-      l2.setAttribute('x1', '96'); l2.setAttribute('y1', '4'); l2.setAttribute('x2', '4'); l2.setAttribute('y2', '96');
-      l2.classList.add('line-2');
-      svg.append(l1, l2);
+      const slash = document.createElementNS(SVG_NS, 'line');
+      slash.setAttribute('x1', '12'); slash.setAttribute('y1', '88');
+      slash.setAttribute('x2', '88'); slash.setAttribute('y2', '12');
+      slash.classList.add('line-1');
+      svg.appendChild(slash);
       el.append(svg, valSpan);
     } else {
       el.textContent = cell.text;
