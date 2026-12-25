@@ -144,7 +144,7 @@
       </div>
 
       <div id="online-setup-box" class="hidden">
-        <div class="players-section">
+        <div id="online-name-section" class="players-section">
           <div class="section-label"><span>ВАШЕ ИМЯ В КОМНАТЕ</span></div>
           <input id="online-my-name" type="text" class="player-input w-full" maxlength="16" placeholder="Введите ваше имя">
         </div>
@@ -201,7 +201,10 @@
         <div class="profile-hero">
           <img id="profile-avatar" src="logo.svg" alt="Аватар" class="profile-avatar">
           <div class="profile-meta">
-            <strong id="profile-name" class="profile-username">Игрок</strong>
+            <div class="profile-nick-row">
+              <input id="profile-nickname-input" type="text" class="player-input profile-nick-input" maxlength="16" placeholder="Ваш никнейм">
+              <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
+            </div>
             <span id="profile-money" class="profile-money-badge">0 $</span>
           </div>
         </div>
