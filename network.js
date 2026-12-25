@@ -195,7 +195,6 @@ function subscribeToRoom(code) {
     }
   });
 }
-
 async function startOnlineGame() {
   if (!net.isHost || !net.roomCode) return;
   const roomRef = rtdb.ref('rooms/' + net.roomCode);
@@ -226,7 +225,7 @@ async function startOnlineGame() {
       players,
       currentPlayerIndex: 0,
       round: 1,
-      dice:,
+      dice: new Array(5).fill(1),
       held: [false, false, false, false, false],
       rollsLeft: 3,
       hasRolledThisTurn: false,
@@ -245,7 +244,7 @@ function applyIncomingGameState(gs) {
   state.players = gs.players || [];
   state.currentPlayerIndex = gs.currentPlayerIndex || 0;
   state.round = gs.round || 1;
-  state.dice = gs.dice ||;
+  state.dice = gs.dice || new Array(5).fill(1);
   state.held = gs.held || [false, false, false, false, false];
   state.rollsLeft = typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3;
   state.hasRolledThisTurn = Boolean(gs.hasRolledThisTurn);
