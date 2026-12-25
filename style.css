@@ -53,7 +53,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font-family: 'Fira Sans Condensed', sans-serif; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  font-family: 'Fira Sans Condensed', sans-serif; font-weight: 800; letter-spacing: 0.04em; text-transform: upper;
   border: 2px solid transparent; border-radius: 14px; cursor: pointer;
   transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.18s ease;
 }
@@ -127,15 +127,15 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 }
 .shop-balance-pill strong { color: var(--success-text); font-weight: 800; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.case-card {
+.-card {
   display: flex; align-items: center; gap: 14px; padding: 16px;
   border-radius: 18px; background: var(--bg-elevated); border: 2px solid var(--border-color);
 }
-.case-emoji { font-size: 42px; line-height: 1; flex-shrink: 0; }
-.case-info { flex: 1; min-width: 0; }
-.case-info .tile-badge { margin-bottom: 6px; padding: 3px 9px; font-size: 10px; }
-.case-name { font-family: 'Days One', sans-serif; font-size: 16px; margin-bottom: 4px; }
-.case-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.35; }
+.-emoji { font-size: 42px; line-height: 1; flex-shrink: 0; }
+.-info { flex: 1; min-width: 0; }
+.-info .tile-badge { margin-bottom: 6px; padding: 3px 9px; font-size: 10px; }
+.-name { font-family: 'Days One', sans-serif; font-size: 16px; margin-bottom: 4px; }
+.-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.35; }
 .game-layout { display: grid; grid-template-columns: 470px 1fr; gap: 24px; align-items: start; }
 .dice-panel {
   background: var(--bg-surface); border: 3px solid var(--border-color); border-radius: 26px;
@@ -160,7 +160,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 
 .roll-pill-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font-family: 'Fira Sans Condensed', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+  font-family: 'Fira Sans Condensed', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.05em; text-transform: upper;
   padding: 10px 20px; border-radius: 99px; border: 2px solid var(--border-strong);
   background: var(--bg-elevated); color: var(--text-secondary); cursor: default; transition: all 0.18s ease;
 }
@@ -242,11 +242,11 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .score-table th.offline-col { color: var(--text-muted) !important; opacity: 0.58; }
 .offline-tag {
   display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 6px;
-  font-size: 10px; font-weight: 800; text-transform: uppercase; background: var(--bg-subtle); color: var(--text-muted);
+  font-size: 10px; font-weight: 800; text-transform: upper; background: var(--bg-subtle); color: var(--text-muted);
 }
 .player-color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
 .nick-status-emoji { display: inline-block; font-style: normal; }
-.section-row td { background: var(--bg-app) !important; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); text-align: left; }
+.section-row td { background: var(--bg-app) !important; font-weight: 800; font-size: 12px; text-transform: upper; letter-spacing: 0.05em; color: var(--text-secondary); text-align: left; }
 .subtotal-row td { background: var(--bg-elevated) !important; font-weight: 800; }
 .total-row td { background: var(--bg-subtle) !important; font-family: 'Days One', sans-serif; font-size: 17px; border-bottom: none; }
 
@@ -336,7 +336,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .modal-header h2, .modal-display-title { font-family: 'Days One', sans-serif; font-size: 24px; }
 .modal-body-stack { display: flex; flex-direction: column; gap: 14px; }
-.field-label, .section-label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px; }
+.field-label, .section-label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; text-transform: upper; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px; }
 .players-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .player-row { display: flex; gap: 8px; }
 .player-input { flex: 1; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--border-color); background: var(--bg-elevated); color: var(--text-primary); font-family: 'Fira Sans Condensed', sans-serif; font-size: 16px; font-weight: 700; }
@@ -387,7 +387,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .profile-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .stat-box { padding: 12px 8px; border-radius: 14px; background: var(--bg-elevated); border: 2px solid var(--border-color); text-align: center; }
 .stat-val { font-family: 'Days One', sans-serif; font-size: 20px; color: var(--accent-primary); }
-.stat-lbl { font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; margin-top: 2px; }
+.stat-lbl { font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: upper; margin-top: 2px; }
 
 .hotbar-section { margin-top: 2px; }
 .hotbar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -399,7 +399,7 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 }
 .hotbar-slot:hover { border-color: var(--accent-primary); transform: translateY(-2px); }
 .hotbar-icon { font-size: 24px; line-height: 1; }
-.hotbar-name { font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; }
+.hotbar-name { font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: upper; }
 .hotbar-item-lbl { font-size: 13px; font-weight: 800; color: var(--text-primary); }
 
 .match-rewards-box {
@@ -493,7 +493,7 @@ input:checked + .slider::before { transform: translateX(24px); }
 
   .shop-section { margin-top: 20px; padding: 16px; border-radius: 20px; }
   .shop-header { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .case-card { flex-wrap: wrap; }
+  .-card { flex-wrap: wrap; }
 
   .game-layout { grid-template-columns: 1fr; gap: 12px; }
   .dice-panel {
@@ -552,7 +552,7 @@ input:checked + .slider::before { transform: translateX(24px); }
 /* Превью кейса, рулетка и результат */
 .case-preview-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 8px; max-height: 310px; overflow-y: auto; padding-right: 4px;
+  gap: 8px; max-height: 440px; overflow-y: auto; padding-right: 4px;
 }
 .case-preview-item {
   display: flex; flex-direction: column; align-items: center; text-align: center;
