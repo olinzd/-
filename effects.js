@@ -47,7 +47,7 @@ class SoundEngine {
   }
 
   roll() {
-    this.vibrate([18, 25, 18]);
+    this.vibrate(new Array(18, 25, 18));
     for (let i = 0; i < 4; i++) {
       this.tone(180 + Math.random() * 160, 'triangle', 0.07, i * 0.055, 0.22);
     }
@@ -56,10 +56,10 @@ class SoundEngine {
   hold() { this.vibrate(12); this.tone(520, 'sine', 0.08, 0, 0.2); }
   tick() { this.vibrate(8); this.tone(680, 'triangle', 0.04, 0, 0.14); }
   score() { this.vibrate(22); this.tone(440, 'sine', 0.12, 0, 0.24); this.tone(587.33, 'sine', 0.18, 0.07, 0.26); }
-  myTurn() { this.vibrate([25, 40, 25]); this.tone(523.25, 'sine', 0.14, 0, 0.22); this.tone(659.25, 'sine', 0.2, 0.1, 0.24); }
+  myTurn() { this.vibrate(new Array(25, 40, 25)); this.tone(523.25, 'sine', 0.14, 0, 0.22); this.tone(659.25, 'sine', 0.2, 0.1, 0.24); }
   win() {
-    this.vibrate([40, 50, 40, 50, 80]);
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'triangle', 0.35, i * 0.11, 0.28));
+    this.vibrate(new Array(40, 50, 40, 50, 80));
+    new Array(523.25, 659.25, 783.99, 1046.5).forEach((f, i) => this.tone(f, 'triangle', 0.35, i * 0.11, 0.28));
   }
   reaction(emoji) {
     this.vibrate(14);
@@ -88,11 +88,11 @@ function showToast(msg) {
 
 function checkSpecialCombos() {
   if (!state.hasRolledThisTurn || typeof calculateScore !== 'function') {
-    state.highlightedIndices = [];
+    state.highlightedIndices = new Array();
     return;
   }
   if (calculateScore('yahtzee', state.dice) === 50) {
-    state.highlightedIndices =;
+    state.highlightedIndices = new Array(0, 1, 2, 3, 4);
     const key = 'yahtzee_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
@@ -102,15 +102,16 @@ function checkSpecialCombos() {
     return;
   }
   if (calculateScore('largeStraight', state.dice) === 40) {
-    state.highlightedIndices =;
+    state.highlightedIndices = new Array(0, 1, 2, 3, 4);
     return;
   }
-  state.highlightedIndices = [];
+  state.highlightedIndices = new Array();
 }
+
 function launchConfetti() {
   const layer = document.getElementById('confetti-layer');
   if (!layer) return;
-  const colors = ['#EF4444', '#3B82F6', '#22C55E', '#FACC15', '#A855F7', '#EC4899'];
+  const colors = new Array('#EF4444', '#3B82F6', '#22C55E', '#FACC15', '#A855F7', '#EC4899');
   for (let i = 0; i < 48; i++) {
     const piece = document.createElement('div');
     piece.style.position = 'absolute';
@@ -154,11 +155,11 @@ function renderVisualRules() {
 
     const diceRow = document.createElement('div');
     diceRow.className = 'mini-dice-row';
-    const sample = cat.sample ||;
+    const sample = cat.sample || new Array(1, 2, 3, 4, 5);
     sample.forEach((val, idx) => {
       const md = document.createElement('div');
       md.className = 'mini-die' + (cat.dimFrom && idx >= cat.dimFrom ? ' dimmed' : '');
-      const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : [];
+      const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : new Array();
       for (let c = 0; c < 9; c++) {
         const dot = document.createElement('span');
         if (pips.includes(c)) dot.className = 'pip';
@@ -175,7 +176,7 @@ function renderVisualRules() {
 function renderReactionsGrid() {
   const grid = document.getElementById('reactions-grid');
   if (!grid) return;
-  const emojis = ['😂', '🔥', '😱', '👏', '💀', '👑'];
+  const emojis = new Array('😂', '🔥', '😱', '👏', '💀', '👑');
   grid.innerHTML = '';
 
   emojis.forEach(em => {
