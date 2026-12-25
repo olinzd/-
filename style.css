@@ -681,3 +681,8 @@ input:checked + .slider::before { transform: translateX(24px); }
 .nick-fx-fx_aurora { background: linear-gradient(120deg, rgba(16,185,129,0.28), rgba(59,130,246,0.28), rgba(168,85,247,0.28)) !important; }
 .nick-fx-fx_lightning { background: linear-gradient(135deg, rgba(30,58,138,0.4), rgba(56,189,248,0.32)) !important; }
 .nick-fx-fx_hearts { background: linear-gradient(135deg, rgba(244,63,94,0.28), rgba(236,72,153,0.22)) !important; }
+
+.custom-death-icon { vertical-align: -3px; display: inline-block; }
+.special-em-gold { filter: drop-shadow(0 0 6px #FACC15); }
+.special-em-shadow { filter: drop-shadow(0 0 6px #8B5CF6) brightness(0.85); }
+.special-em-rainbow { filter: drop-shadow(0 0 6px #EC4899) drop-shadow(0 0 6px #38BDF8); }
