@@ -149,17 +149,7 @@ function createRow(cellsData, rowClass = '') {
       const valSpan = document.createElement('span');
       valSpan.className = 'score-val';
       valSpan.textContent = cell.text;
-      const svg = document.createElementNS(SVG_NS, 'svg');
-      svg.setAttribute('viewBox', '0 0 100 100');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.classList.add('cell-cross-svg');
-      if (cell.animateCross) svg.classList.add('animate-draw');
-      const slash = document.createElementNS(SVG_NS, 'line');
-      slash.setAttribute('x1', '12'); slash.setAttribute('y1', '88');
-      slash.setAttribute('x2', '88'); slash.setAttribute('y2', '12');
-      slash.classList.add('line-1');
-      svg.appendChild(slash);
-      el.append(svg, valSpan);
+      el.appendChild(valSpan);
     } else {
       el.textContent = cell.text;
     }
@@ -196,9 +186,8 @@ function buildCategoryRow(cat) {
       if (isFresh) state.lastScoredCell = '';
       cells.push({
         text: String(val),
-        className: 'score-cell filled' + colCls,
-        hasCross: true,
-        animateCross: isFresh
+        className: 'score-cell filled' + (isFresh ? ' fresh-hatch' : '') + colCls,
+        hasCross: true
       });
     } else if (isActivePlayer && state.hasRolledThisTurn) {
       const pot = calculateScore(cat.id, state.dice);
@@ -220,7 +209,7 @@ function animateScoreCounter(targetEl, item) {
 
   targetEl.textContent = '';
   const wrap = document.createElement('span');
-  wrap.className = 'score-counter-wrap';
+  wrap.className = 'total-score-wrap tier-' + lvl + ' score-bump';
 
   if (hasFire) {
     const fire = document.createElement('span');
@@ -230,7 +219,7 @@ function animateScoreCounter(targetEl, item) {
   }
 
   const numSpan = document.createElement('span');
-  numSpan.className = 'score-counter-num ticking-lvl-' + lvl;
+  numSpan.className = 'total-score-num';
   numSpan.textContent = String(item.from);
   wrap.appendChild(numSpan);
   targetEl.appendChild(wrap);
@@ -243,7 +232,10 @@ function animateScoreCounter(targetEl, item) {
     const current = Math.round(item.from + (item.to - item.from) * eased);
     numSpan.textContent = String(current);
     if (progress < 1) requestAnimationFrame(step);
-    else numSpan.textContent = String(item.to);
+    else {
+      numSpan.textContent = String(item.to);
+      setTimeout(() => { wrap.className = 'total-score-wrap'; }, 350);
+    }
   };
   requestAnimationFrame(step);
 }
@@ -251,7 +243,7 @@ function animateScoreCounter(targetEl, item) {
 function renderMobileBottomDock(colWidths, animQueue) {
   const dock = document.getElementById('mobile-bottom-dock');
   if (!dock) return;
-  const isMobile = window.innerWidth <= 960;
+  const isMobile = window.innerWidth <= 820;
   if (!isMobile || state.players.length === 0) {
     dock.innerHTML = '';
     return;
@@ -314,7 +306,7 @@ function renderScoreTable() {
   const wrapper = table.parentElement;
 
   const count = state.players.length;
-  const isMobile = window.innerWidth <= 960;
+  const isMobile = window.innerWidth <= 820;
   if (wrapper) {
     wrapper.classList.toggle('no-hscroll', isMobile && count <= 4);
   }
@@ -330,7 +322,7 @@ function renderScoreTable() {
   }
 
   const cols = colgroup.children;
-  cols[0].style.width = isMobile ? '108px' : '195px';
+  cols[0].style.width = isMobile ? '108px' : '185px';
   const colWidths = new Array();
 
   if (!isMobile) {
@@ -371,7 +363,7 @@ function renderScoreTable() {
       const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
       const nickBg = (p.equipped && p.equipped.nickBg) ? p.equipped.nickBg : 'default';
       const nickEmoji = (p.equipped && p.equipped.nickEmoji) ? p.equipped.nickEmoji : '';
-      const cls = 'player-col nick-bg-' + nickBg + ' ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' player-offline' : '');
+      const cls = 'player-col nick-bg-' + nickBg + ' ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' offline-col' : '');
       headCells.push({ tag: 'th', text: p.name, colorHex: cHex, nickEmoji, isOffline, className: cls.trim() });
     });
     thead.appendChild(createRow(headCells));
@@ -381,7 +373,7 @@ function renderScoreTable() {
   const tbody = document.createElement('tbody');
   const spanAll = state.players.length + 1;
 
-  tbody.appendChild(createRow([{ text: 'Верхняя секция (Бонус +35 от 63 очк.)', colSpan: spanAll }], 'row-section-header'));
+  tbody.appendChild(createRow([{ text: 'Верхняя секция (Бонус +35 от 63 очк.)', colSpan: spanAll }], 'section-row'));
   CATEGORIES.filter(c => c.section === 'upper').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
 
   const upperCells = [{ text: 'Сумма верха' }];
@@ -392,10 +384,10 @@ function renderScoreTable() {
     upperCells.push({ text: t.upperSum + ' / 63', className: colCls });
     bonusCells.push({ text: t.bonus > 0 ? '+35' : '0', className: colCls });
   });
-  tbody.appendChild(createRow(upperCells, 'row-summary'));
-  tbody.appendChild(createRow(bonusCells, 'row-summary'));
+  tbody.appendChild(createRow(upperCells, 'subtotal-row'));
+  tbody.appendChild(createRow(bonusCells, 'subtotal-row'));
 
-  tbody.appendChild(createRow([{ text: 'Нижняя секция', colSpan: spanAll }], 'row-section-header'));
+  tbody.appendChild(createRow([{ text: 'Нижняя секция', colSpan: spanAll }], 'section-row'));
   CATEGORIES.filter(c => c.section === 'lower').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
 
   const yBonusCells = [{ text: 'Бонус Яхта (+100)' }];
@@ -417,10 +409,10 @@ function renderScoreTable() {
       animQueue.push({ pIdx: idx, from: oldVal, to: t.grandTotal, diff });
     }
   });
-  tbody.appendChild(createRow(yBonusCells, 'row-summary'));
+  tbody.appendChild(createRow(yBonusCells, 'subtotal-row'));
 
   if (!isMobile) {
-    const grandTr = createRow(grandCells, 'row-grand-total');
+    const grandTr = createRow(grandCells, 'total-row');
     tbody.appendChild(grandTr);
     table.appendChild(tbody);
     animQueue.forEach(item => animateScoreCounter(grandTr.children[item.pIdx + 1], item));
