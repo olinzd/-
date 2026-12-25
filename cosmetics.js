@@ -432,7 +432,7 @@ function renderProfileShowcase(animate = false) {
     } else {
       delete dieEl.dataset.puzzleFace;
     }
-    const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[profilePreviewFace]) ? PIP_MAP[profilePreviewFace] :;
+    const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[profilePreviewFace]) ? PIP_MAP[profilePreviewFace] : new Array(profilePreviewFace).fill(4);
     for (let c = 0; c < 9; c++) {
       const span = document.createElement('span');
       if (pips.includes(c)) span.className = 'pip';
