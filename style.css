@@ -686,3 +686,27 @@ input:checked + .slider::before { transform: translateX(24px); }
 .special-em-gold { filter: drop-shadow(0 0 6px #FACC15); }
 .special-em-shadow { filter: drop-shadow(0 0 6px #8B5CF6) brightness(0.85); }
 .special-em-rainbow { filter: drop-shadow(0 0 6px #EC4899) drop-shadow(0 0 6px #38BDF8); }
+
+.modal-card.xwide { max-width: 960px; }
+.roulette-card { flex: 0 0 128px; }
+.picker-sort-group { display: flex; align-items: center; gap: 6px; }
+.picker-sort-btn {
+  padding: 4px 9px; border-radius: 8px; border: 1.5px solid var(--border-color);
+  background: var(--bg-elevated); color: var(--text-secondary); font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.picker-sort-btn.active { background: var(--accent-primary); color: var(--accent-text); border-color: transparent; }
+.case-result-box.is-duplicate { animation: dupCardDissolve 0.65s ease; border-color: #F59E0B; }
+@keyframes dupCardDissolve {
+  0% { transform: scale(1.06); filter: brightness(1.8) saturate(1.5); }
+  40% { transform: scale(0.96); filter: brightness(1.3); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.dissolve-spark {
+  position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+  background: #FACC15; box-shadow: 0 0 8px #F59E0B; pointer-events: none;
+  animation: sparkFly 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes sparkFly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
+}
