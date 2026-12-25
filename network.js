@@ -1,3 +1,13 @@
+const net = {
+  roomRef: null,
+  roomCode: '',
+  myId: '',
+  isHost: false,
+  lastToast: '',
+  lastGameId: '',
+  lastWasMyTurn: false
+};
+
 const ROOM_TTL_MS = 30 * 60 * 1000;
 
 function getMyOnlineEquipped() {
