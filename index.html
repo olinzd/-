@@ -14,7 +14,9 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="themes.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="modals.css">
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
@@ -22,62 +24,39 @@
   <div id="reactions-layer" class="reactions-layer"></div>
 
   <div class="app-shell">
-    <header class="topbar">
-      <div class="brand" onclick="location.reload()">
+    <header id="pc-topbar" class="pc-topbar">
+      <div class="brand" data-nav-tab="play">
         <span class="brand-title">ЯХТА</span>
         <img src="logo.svg" alt="Логотип Яхта" class="brand-logo">
       </div>
+
+      <nav class="pc-nav-tabs">
+        <button type="button" class="pc-nav-btn" data-nav-tab="shop">МАГАЗИН</button>
+        <button type="button" class="pc-nav-btn active" data-nav-tab="play">ИГРАТЬ</button>
+        <button type="button" class="pc-nav-btn" data-nav-tab="profile">ПРОФИЛЬ</button>
+      </nav>
+
       <div class="topbar-actions">
-        <button id="btn-rules" class="btn btn-secondary btn-sm" title="Правила игры">ПРАВИЛА</button>
-        <button id="btn-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
-        <button id="btn-profile" class="btn btn-primary btn-sm profile-nav-btn" title="Профиль">ВОЙТИ</button>
+        <button id="btn-pc-profile" class="btn btn-primary btn-sm profile-nav-btn" data-nav-tab="profile">ВОЙТИ</button>
+        <button id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
     </header>
 
     <main id="screen-setup" class="screen active">
-      <div class="hero-header">
-        <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
-        <p class="hero-subtitle">От 2 до 8 игроков</p>
-      </div>
-
-      <div class="mobile-segmented" id="mobile-segmented">
-        <div class="seg-thumb" id="seg-thumb"></div>
-        <button class="seg-btn active" data-index="0">ВИРТУАЛЬНЫЕ</button>
-        <button class="seg-btn" data-index="1">ЖИВЫЕ</button>
-        <button class="seg-btn" data-index="2">ОНЛАЙН</button>
-      </div>
-
-      <div class="modes-carousel" id="modes-carousel">
-        <button class="mode-tile mob-active" data-mode="virtual">
-          <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
-          <span class="tile-emoji">🎲</span>
-          <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
-          <p class="tile-desc">Автоматический генератор бросков. Идеально для игры вдвоём или компанией на одном устройстве.</p>
-          <span class="tile-cta">ИГРАТЬ →</span>
-        </button>
-
-        <button class="mode-tile" data-mode="physical">
-          <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
-          <span class="tile-emoji">✋</span>
-          <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
-          <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте выпавшие значения и ведите автоматический подсчёт.</p>
-          <span class="tile-cta">ОТКРЫТЬ →</span>
-        </button>
-
-        <button class="mode-tile" data-mode="online">
-          <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
-          <span class="tile-emoji">🌐</span>
-          <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
-          <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с друзьями с разных телефонов.</p>
-          <span class="tile-cta">ВОЙТИ →</span>
-        </button>
-      </div>
-
-      <section id="shop-section" class="shop-section hidden" style="display: none;">
-        <div class="shop-header">
-          <h2 class="shop-title">МАГАЗИН</h2>
+      <section id="view-shop" class="hub-view">
+        <div class="mob-shop-header">
+          <button type="button" id="mob-shop-profile-btn" class="mob-shop-profile-chip" data-nav-tab="profile">
+            <span id="mob-shop-mini-die" class="mob-shop-die-slot">🎲</span>
+            <span id="mob-shop-nick" class="mob-shop-nick-txt">Войти</span>
+          </button>
           <span class="shop-balance-pill">БАЛАНС: <strong id="shop-balance-val">0 $</strong></span>
         </div>
+
+        <div class="shop-header pc-only-flex">
+          <h2 class="shop-title">МАГАЗИН</h2>
+          <span class="shop-balance-pill">БАЛАНС: <strong id="pc-shop-balance-val">0 $</strong></span>
+        </div>
+
         <div class="shop-grid">
           <div class="case-card">
             <div class="case-emoji">📦</div>
@@ -90,8 +69,130 @@
           </div>
         </div>
       </section>
+
+      <section id="view-play" class="hub-view active">
+        <div class="play-top-bar">
+          <div class="hero-header pc-only-block">
+            <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
+            <p class="hero-subtitle">От 2 до 8 игроков</p>
+          </div>
+          <button id="btn-rules" class="btn btn-secondary btn-sm play-rules-btn">📖 ПРАВИЛА</button>
+        </div>
+
+        <div class="modes-grid">
+          <button class="mode-tile" data-mode="virtual">
+            <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
+            <span class="tile-emoji">🎲</span>
+            <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
+            <p class="tile-desc">Автоматический генератор бросков. Идеально для игры компанией на одном устройстве.</p>
+            <span class="tile-cta">ИГРАТЬ →</span>
+          </button>
+
+          <button class="mode-tile" data-mode="physical">
+            <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
+            <span class="tile-emoji">✋</span>
+            <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
+            <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте значения и ведите автоматический подсчёт.</p>
+            <span class="tile-cta">ОТКРЫТЬ →</span>
+          </button>
+
+          <button class="mode-tile" data-mode="online">
+            <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
+            <span class="tile-emoji">🌐</span>
+            <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
+            <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с друзьями с разных телефонов.</p>
+            <span class="tile-cta">ВОЙТИ →</span>
+          </button>
+        </div>
+      </section>
+      <section id="view-profile" class="hub-view">
+        <div id="profile-guest-box" class="profile-card-box text-center">
+          <h2 class="modal-display-title" style="margin-bottom: 12px;">ВХОД В АККАУНТ</h2>
+          <p class="dice-hint" style="margin-bottom: 18px;">Войдите через Google, чтобы копить XP и $ в мультиплеере, а также получить доступ к кастомизации.</p>
+          <button id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
+        </div>
+
+        <div id="profile-auth-box" class="profile-card-box hidden">
+          <div class="profile-top-row">
+            <div id="profile-dice-preview" class="profile-dice-preview dice-skin-classic" title="Нажмите, чтобы бросить кубик">
+              <div class="die profile-demo-die" id="profile-demo-die"></div>
+            </div>
+            
+              <div id="profile-nick-view-row" class="profile-nick-display">
+                <span id="profile-nick-badge" class="profile-nick-badge">
+                  <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
+                </span>
+                <button id="btn-edit-nickname" type="button" class="icon-btn-mini" title="Изменить никнейм" aria-label="Изменить никнейм">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                </button>
+              </div>
+              <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
+                <input id="profile-nickname-input" type="text" class="player-input" maxlength="16" placeholder="Новый никнейм">
+                <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
+              </div>
+              <span id="profile-money" class="profile-wallet-badge">0 $</span>
+            </div>
+          </div>
+
+          <div class="mc-xp-section">
+            <div class="mc-xp-header">
+              <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
+              <span id="profile-xp-label" class="mc-xp-text">0 / 200 XP</span>
+            </div>
+            <div class="mc-xp-bar">
+              <div id="profile-xp-fill" class="mc-xp-fill" style="width: 0%;"></div>
+              <div class="mc-xp-segments"></div>
+            </div>
+          </div>
+
+          <div class="profile-stats-grid">
+            <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">ИГР</div></div>
+            <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">ПОБЕД</div></div>
+            <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
+            <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
+          </div>
+
+          <div class="hotbar-section" style="position: relative;">
+            <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
+              <div class="picker-header">
+                <span id="hotbar-picker-title" class="field-label" style="margin:0;">ИНВЕНТАРЬ</span>
+                <div class="picker-sort-group">
+                  <button type="button" class="picker-sort-btn active" data-sort="rarity">По шансу</button>
+                  <button type="button" class="picker-sort-btn" data-sort="newest">По новизне</button>
+                  <button type="button" id="btn-close-picker" class="icon-btn-mini">✕</button>
+                </div>
+              </div>
+              <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
+            </div>
+
+            <span class="field-label">КАСТОМИЗАЦИЯ</span>
+            <div class="hotbar-grid">
+              <button type="button" class="hotbar-slot" data-slot="diceSkin">
+                <span class="hotbar-icon">🎲</span>
+                <span class="hotbar-name">Кубики</span>
+                <span class="hotbar-item-lbl" id="hotbar-lbl-diceSkin">Классика</span>
+              </button>
+              <button type="button" class="hotbar-slot" data-slot="nickEffect">
+                <span class="hotbar-icon">✨</span>
+                <span class="hotbar-name">Эффект ника</span>
+                <span class="hotbar-item-lbl" id="hotbar-lbl-nickEffect">Нет</span>
+              </button>
+              <button type="button" class="hotbar-slot" data-slot="nickEmoji">
+                <span class="hotbar-icon">🏷️</span>
+                <span class="hotbar-name">Статус ника</span>
+                <span class="hotbar-item-lbl" id="hotbar-lbl-nickEmoji">Нет</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-mob-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
+          <button id="btn-google-logout" class="btn btn-secondary w-full">ВЫЙТИ ИЗ АККАУНТА</button>
+        </div>
+      </section>
     </main>
+    <!-- ИГРОВОЙ ЭКРАН -->
     <main id="screen-game" class="screen">
+      <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
         <section class="dice-panel">
           <div class="turn-banner">
@@ -130,6 +231,24 @@
     </main>
   </div>
 
+  <!-- Нижний iOS-слайдер навигации для телефона -->
+  <nav id="ios-bottom-nav" class="ios-bottom-nav" aria-label="Навигация">
+    <div id="ios-nav-pill" class="ios-nav-pill"></div>
+    <button type="button" class="ios-nav-item" data-nav-tab="shop" data-tab-idx="0">
+      <span class="ios-nav-ico">🛒</span>
+      <span class="ios-nav-lbl">Магазин</span>
+    </button>
+    <button type="button" class="ios-nav-item active" data-nav-tab="play" data-tab-idx="1">
+      <img src="logo.svg" alt="Играть" class="ios-nav-logo">
+      <span class="ios-nav-lbl">Играть</span>
+    </button>
+    <button type="button" class="ios-nav-item" data-nav-tab="profile" data-tab-idx="2">
+      <span class="ios-nav-ico">👤</span>
+      <span class="ios-nav-lbl">Профиль</span>
+    </button>
+  </nav>
+
+  <!-- МОДАЛКА: НАСТРОЙКА ПАРТИИ -->
   <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -190,126 +309,31 @@
       </div>
     </div>
   </div>
-  <div id="modal-login" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>ВХОД В АККАУНТ</h2>
-        <button id="btn-close-login" class="icon-btn">✕</button>
-      </div>
-      <div class="text-center">
-        <p class="dice-hint" style="margin-bottom: 18px;">Войдите через Google, чтобы копить XP и $ в мультиплеере, а также получить доступ к кастомизации.</p>
-        <button id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modal-profile" class="modal-backdrop">
-    <div class="modal-card wide">
-      <div class="modal-header">
-        <h2>ПРОФИЛЬ</h2>
-        <button id="btn-close-profile" class="icon-btn">✕</button>
-      </div>
-
-      <div class="modal-body-stack">
-                <div class="profile-top-row">
-          <div id="profile-dice-preview" class="profile-dice-preview dice-skin-classic" title="Нажмите, чтобы бросить кубик">
-            <div class="die profile-demo-die" id="profile-demo-die"></div>
-          </div>
-          
-            <div id="profile-nick-view-row" class="profile-nick-display">
-              <span id="profile-nick-badge" class="profile-nick-badge">
-                <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
-              </span>
-              <button id="btn-edit-nickname" type="button" class="icon-btn-mini" title="Изменить никнейм" aria-label="Изменить никнейм">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-              </button>
-            </div>
-            <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
-              <input id="profile-nickname-input" type="text" class="player-input" maxlength="16" placeholder="Новый никнейм">
-              <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
-            </div>
-            <span id="profile-money" class="profile-wallet-badge">0 $</span>
-          </div>
-        </div>
-
-
-        <div class="mc-xp-section">
-          <div class="mc-xp-header">
-            <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
-            <span id="profile-xp-label" class="mc-xp-text">0 / 200 XP</span>
-          </div>
-          <div class="mc-xp-bar">
-            <div id="profile-xp-fill" class="mc-xp-fill" style="width: 0%;"></div>
-            <div class="mc-xp-segments"></div>
-          </div>
-        </div>
-
-        <div class="profile-stats-grid">
-          <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">ИГР</div></div>
-          <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">ПОБЕД</div></div>
-          <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
-          <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
-        </div>
-
-        <div class="hotbar-section" style="position: relative;">
-          <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
-            <div class="picker-header">
-              <span id="hotbar-picker-title" class="field-label" style="margin:0;">ИНВЕНТАРЬ</span>
-              <div class="picker-sort-group">
-                <button type="button" class="picker-sort-btn active" data-sort="rarity">По редкости</button>
-                <button type="button" class="picker-sort-btn" data-sort="newest">По новизне</button>
-                <button type="button" id="btn-close-picker" class="icon-btn-mini">✕</button>
-              </div>
-            </div>
-            <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
-          </div>
-
-          <span class="field-label">КАСТОМИЗАЦИЯ</span>
-          <div class="hotbar-grid">
-            <button type="button" class="hotbar-slot" data-slot="diceSkin">
-              <span class="hotbar-icon">🎲</span>
-              <span class="hotbar-name">Кубики</span>
-              <span class="hotbar-item-lbl" id="hotbar-lbl-diceSkin">Классика</span>
-            </button>
-            <button type="button" class="hotbar-slot" data-slot="nickEffect">
-              <span class="hotbar-icon">✨</span>
-              <span class="hotbar-name">Эффект ника</span>
-              <span class="hotbar-item-lbl" id="hotbar-lbl-nickEffect">Нет</span>
-            </button>
-            <button type="button" class="hotbar-slot" data-slot="nickEmoji">
-              <span class="hotbar-icon">🏷️</span>
-              <span class="hotbar-name">Статус ника</span>
-              <span class="hotbar-item-lbl" id="hotbar-lbl-nickEmoji">Нет</span>
-            </button>
-          </div>
-        </div>
-
-        <button id="btn-google-logout" class="btn btn-secondary w-full">ВЫЙТИ ИЗ АККАУНТА</button>
-      </div>
-    </div>
-  </div>
-
+  <!-- МОДАЛКА: ДЕБЮТНЫЙ КЕЙС (с фиксированной кнопкой и оверлеем дропа) -->
   <div id="modal-case" class="modal-backdrop">
-    <div class="modal-card xwide">
+    <div class="modal-card xwide case-fixed-modal">
       <div class="modal-header">
         <h2>📦 ДЕБЮТНЫЙ КЕЙС</h2>
         <button id="btn-close-case" class="icon-btn">✕</button>
       </div>
 
-      <div id="case-roulette-stage" class="case-roulette-stage hidden" style="margin-bottom: 14px;">
+      <div id="case-roulette-stage" class="case-roulette-stage hidden">
         <div class="roulette-pointer">▼</div>
         <div id="case-roulette-track" class="case-roulette-track"></div>
       </div>
 
-      <div id="case-result-box" class="case-result-box hidden" style="margin-bottom: 14px;"></div>
-
-      <div id="case-preview-stage">
+      <div class="case-grid-viewport">
         <div id="case-preview-grid" class="case-preview-grid"></div>
+        <div id="case-result-overlay" class="case-result-overlay hidden">
+          <div id="case-result-box" class="case-result-box"></div>
+        </div>
       </div>
 
-      <button id="btn-spin-case" class="btn btn-primary btn-lg w-full" style="margin-top: 16px;">ОТКРЫТЬ ЗА 100 $</button>
+      <button id="btn-spin-case" class="btn btn-primary btn-lg w-full case-spin-footer-btn">ОТКРЫТЬ ЗА 100 $</button>
     </div>
   </div>
+
+  <!-- МОДАЛКА: НАСТРОЙКИ -->
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -369,6 +393,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА: ПРАВИЛА -->
   <div id="modal-rules" class="modal-backdrop">
     <div class="modal-card wide">
       <div class="modal-header">
@@ -396,6 +421,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА: ИТОГИ ПАРТИИ -->
   <div id="modal-gameover" class="modal-backdrop">
     <div class="modal-card text-center">
       <h2 style="font-family: 'Days One', sans-serif; margin-bottom: 14px;">👑 ИТОГИ ПАРТИИ</h2>
@@ -416,7 +442,8 @@
   <script src="config.js"></script>
   <script src="rules.js"></script>
   <script src="auth.js"></script>
-  <script src="cosmetics.js"></script>
+  <script src="cosmetics-data.js"></script>
+  <script src="cosmetics-ui.js"></script>
   <script src="effects.js"></script>
   <script src="ui.js"></script>
   <script src="network.js"></script>
