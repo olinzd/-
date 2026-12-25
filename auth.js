@@ -1,12 +1,12 @@
-const DB_URL = 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.');
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAyMCMRsJSjFqPvwxZyQM8aiPwfABXO75w',
+  authDomain: 'https://firebaseapp.com',
+  databaseURL: 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.'),
+  projectId: 'yacht-3187e'
+};
 
 if (!firebase.apps.length) {
-  firebase.initializeApp({
-    apiKey: ['AIzaSy', 'DummyKeyForAuthInit'].join(''),
-    authDomain: 'https://firebaseapp.com',
-    databaseURL: DB_URL,
-    projectId: 'yacht-3187e'
-  });
+  firebase.initializeApp(FIREBASE_CONFIG);
 }
 
 const rtdb = firebase.database();
@@ -15,7 +15,8 @@ const fbAuth = firebase.auth();
 const authState = {
   user: null,
   profile: null,
-  rewardedGameId: ''
+  rewardedGameId: '',
+  editingNick: false
 };
 
 function getXpForNextLevel(level) {
@@ -40,11 +41,8 @@ function calculateOnlineRewards(score, rank, playerCount) {
 
   const cleanScore = Math.max(0, Math.floor(score || 0));
   const evenScore = cleanScore % 2 === 0 ? cleanScore : cleanScore - 1;
-  const baseXp = evenScore / 2;
-  const earnedXp = Math.round(baseXp * rankMult * playerMult);
-
-  const baseMoney = Math.floor(cleanScore / 25);
-  const earnedMoney = Math.round(baseMoney * rankMult * playerMult);
+  const earnedXp = Math.round((evenScore / 2) * rankMult * playerMult);
+  const earnedMoney = Math.round(Math.floor(cleanScore / 25) * rankMult * playerMult);
 
   return { earnedXp, earnedMoney, playerMult, rankMult };
 }
@@ -92,7 +90,9 @@ function renderProfileUI() {
   const avatar = document.getElementById('profile-avatar');
   if (avatar) avatar.src = authState.user.photoURL || 'logo.svg';
 
+  const nickText = document.getElementById('profile-nickname-text');
   const nickInput = document.getElementById('profile-nickname-input');
+  if (nickText) nickText.textContent = displayNick;
   if (nickInput && document.activeElement !== nickInput) nickInput.value = displayNick;
 
   const moneyBadge = document.getElementById('profile-money');
@@ -145,6 +145,18 @@ async function loadOrCreateUserProfile(user) {
   renderProfileUI();
 }
 
+function toggleNicknameEdit(editing) {
+  authState.editingNick = editing;
+  const viewRow = document.getElementById('profile-nick-view-row');
+  const editRow = document.getElementById('profile-nick-edit-row');
+  if (viewRow) viewRow.classList.toggle('hidden', editing);
+  if (editRow) editRow.classList.toggle('hidden', !editing);
+  if (editing) {
+    const input = document.getElementById('profile-nickname-input');
+    if (input) { input.focus(); input.select(); }
+  }
+}
+
 async function saveProfileNickname() {
   if (!authState.user || !authState.profile) return;
   const input = document.getElementById('profile-nickname-input');
@@ -155,20 +167,24 @@ async function saveProfileNickname() {
   }
   authState.profile.nickname = raw;
   await rtdb.ref('users/' + authState.user.uid + '/nickname').set(raw);
+  toggleNicknameEdit(false);
   renderProfileUI();
   showToast('Никнейм сохранён: ' + raw);
 }
 
 async function loginWithGoogle() {
+  if (FIREBASE_CONFIG.apiKey.includes('ВСТАВЬ_СЮДА')) {
+    showToast('Укажите Web API Key из Firebase в файле auth.js');
+    return;
+  }
   const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   try {
     await fbAuth.signInWithPopup(provider);
     showToast('Вы вошли в аккаунт!');
   } catch (e) {
-    if (e && e.code === 'auth/popup-blocked') {
-      await fbAuth.signInWithRedirect(provider);
-    } else {
-      showToast('Не удалось войти через Google');
+    if (e && e.code !== 'auth/popup-closed-by-user') {
+      showToast('Ошибка входа: ' + (e.message || e.code));
     }
   }
 }
@@ -177,6 +193,7 @@ async function logoutGoogle() {
   await fbAuth.signOut();
   authState.user = null;
   authState.profile = null;
+  authState.editingNick = false;
   renderProfileUI();
   document.getElementById('modal-profile').classList.remove('active');
   showToast('Вы вышли из аккаунта');
@@ -224,13 +241,12 @@ async function grantOnlineMatchRewards(rankedPlayers) {
 
   if (box) {
     box.classList.remove('hidden');
-    const lvlUpHtml = newLvl > prevLvl ? '<div class="reward-lvlup">🎉 НОВЫЙ УРОВЕНЬ: ' + newLvl + '!</div>' : '';
+    const lvlUpHtml = newLvl > prevLvl ? '<div class="match-rewards-title">🎉 НОВЫЙ УРОВЕНЬ: ' + newLvl + '!</div>' : '';
     box.innerHTML =
-      '<div class="reward-title">НАГРАДА ЗА ОНЛАЙН-ПАРТИЮ (МЕСТО #' + me.rank + ')</div>' +
-      '<div class="reward-pills">' +
-        '<span class="reward-pill xp">+' + rewards.earnedXp + ' XP</span>' +
-        '<span class="reward-pill money">+' + rewards.earnedMoney + ' $</span>' +
-      '</div>' + lvlUpHtml;
+      '<div class="match-rewards-title">НАГРАДА ЗА ПАРТИЮ (МЕСТО #' + me.rank + ')</div>' +
+      '<div class="match-rewards-row"><span>Опыт:</span><strong>+' + rewards.earnedXp + ' XP</strong></div>' +
+      '<div class="match-rewards-row"><span>Валюта:</span><strong>+' + rewards.earnedMoney + ' $</strong></div>' +
+      lvlUpHtml;
   }
 }
 
