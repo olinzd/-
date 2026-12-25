@@ -1,6 +1,6 @@
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAyMCMRsJSjFqPvwxZyQM8aiPwfABXO75w',
-  authDomain: 'https://firebaseapp.com',
+  authDomain: ['yacht-3187e', 'firebaseapp', 'com'].join('.'),
   databaseURL: 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.'),
   projectId: 'yacht-3187e'
 };
