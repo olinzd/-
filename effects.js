@@ -53,35 +53,14 @@ class SoundEngine {
     }
   }
 
-  hold() {
-    this.vibrate(12);
-    this.tone(520, 'sine', 0.08, 0, 0.2);
-  }
-
-  tick() {
-    this.vibrate(8);
-    this.tone(680, 'triangle', 0.04, 0, 0.14);
-  }
-
-  score() {
-    this.vibrate(22);
-    this.tone(440, 'sine', 0.12, 0, 0.24);
-    this.tone(587.33, 'sine', 0.18, 0.07, 0.26);
-  }
-
-  myTurn() {
-    this.vibrate([25, 40, 25]);
-    this.tone(523.25, 'sine', 0.14, 0, 0.22);
-    this.tone(659.25, 'sine', 0.2, 0.1, 0.24);
-  }
-
+  hold() { this.vibrate(12); this.tone(520, 'sine', 0.08, 0, 0.2); }
+  tick() { this.vibrate(8); this.tone(680, 'triangle', 0.04, 0, 0.14); }
+  score() { this.vibrate(22); this.tone(440, 'sine', 0.12, 0, 0.24); this.tone(587.33, 'sine', 0.18, 0.07, 0.26); }
+  myTurn() { this.vibrate([25, 40, 25]); this.tone(523.25, 'sine', 0.14, 0, 0.22); this.tone(659.25, 'sine', 0.2, 0.1, 0.24); }
   win() {
     this.vibrate([40, 50, 40, 50, 80]);
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      this.tone(f, 'triangle', 0.35, i * 0.11, 0.28);
-    });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'triangle', 0.35, i * 0.11, 0.28));
   }
-
   reaction(emoji) {
     this.vibrate(14);
     const map = { '😂': 620, '🔥': 480, '😱': 740, '👏': 560, '💀': 240, '👑': 680 };
@@ -92,7 +71,6 @@ class SoundEngine {
 }
 
 const sound = new SoundEngine();
-
 function showToast(msg) {
   const layer = document.getElementById('toast-layer');
   if (!layer || !msg) return;
@@ -128,6 +106,7 @@ function checkSpecialCombos() {
   }
   state.highlightedIndices = new Array();
 }
+
 function launchConfetti() {
   const layer = document.getElementById('confetti-layer');
   if (!layer) return;
@@ -155,7 +134,6 @@ function launchConfetti() {
     setTimeout(() => piece.remove(), 2600);
   }
 }
-
 function renderVisualRules() {
   const list = document.getElementById('visual-combos-list');
   if (!list || typeof CATEGORIES === 'undefined') return;
