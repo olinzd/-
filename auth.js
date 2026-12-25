@@ -54,23 +54,28 @@ function countPlayerYahtzees(player) {
 }
 
 function renderProfileUI() {
-  const navBtn = document.getElementById('btn-profile');
-  const shopSection = document.getElementById('shop-section');
+  const pcNavBtn = document.getElementById('btn-pc-profile');
+  const guestBox = document.getElementById('profile-guest-box');
+  const authBox = document.getElementById('profile-auth-box');
   const onlineNameWrap = document.getElementById('online-name-section');
 
   if (!authState.user || !authState.profile) {
-    if (navBtn) {
-      navBtn.textContent = 'ВОЙТИ';
-      navBtn.className = 'btn btn-primary btn-sm profile-nav-btn';
+    if (pcNavBtn) {
+      pcNavBtn.textContent = 'ВОЙТИ';
+      pcNavBtn.className = 'btn btn-primary btn-sm profile-nav-btn';
     }
-    if (shopSection) {
-      shopSection.classList.add('hidden');
-      shopSection.style.display = 'none';
-    }
-    if (onlineNameWrap) {
-      onlineNameWrap.classList.remove('hidden');
-      onlineNameWrap.style.display = 'block';
-    }
+    guestBox?.classList.remove('hidden');
+    authBox?.classList.add('hidden');
+    onlineNameWrap?.classList.remove('hidden');
+
+    const mobDie = document.getElementById('mob-shop-mini-die');
+    const mobNick = document.getElementById('mob-shop-nick');
+    if (mobDie) mobDie.textContent = '🎲';
+    if (mobNick) mobNick.textContent = 'Войти';
+    const b1 = document.getElementById('shop-balance-val');
+    const b2 = document.getElementById('pc-shop-balance-val');
+    if (b1) b1.textContent = '0 $';
+    if (b2) b2.textContent = '0 $';
     return;
   }
 
@@ -78,24 +83,19 @@ function renderProfileUI() {
   const prog = calcLevelProgress(p.xp || 0);
   const displayNick = p.nickname || authState.user.displayName || 'Игрок';
 
-  if (navBtn) {
-    navBtn.textContent = displayNick + ' • LVL ' + prog.level;
-    navBtn.className = 'btn btn-secondary btn-sm profile-nav-btn';
+  if (pcNavBtn) {
+    pcNavBtn.textContent = displayNick + ' • LVL ' + prog.level;
+    pcNavBtn.className = 'btn btn-secondary btn-sm profile-nav-btn';
   }
-  if (shopSection) {
-    shopSection.classList.remove('hidden');
-    shopSection.style.display = 'block';
-  }
-  if (onlineNameWrap) {
-    onlineNameWrap.classList.add('hidden');
-    onlineNameWrap.style.display = 'none';
-  }
+  guestBox?.classList.add('hidden');
+  authBox?.classList.remove('hidden');
+  onlineNameWrap?.classList.add('hidden');
 
-  const shopBal = document.getElementById('shop-balance-val');
-  if (shopBal) shopBal.textContent = (p.money || 0) + ' $';
-
-  const avatar = document.getElementById('profile-avatar');
-  if (avatar) avatar.src = authState.user.photoURL || 'logo.svg';
+  const balStr = (p.money || 0) + ' $';
+  const shopBal1 = document.getElementById('shop-balance-val');
+  const shopBal2 = document.getElementById('pc-shop-balance-val');
+  if (shopBal1) shopBal1.textContent = balStr;
+  if (shopBal2) shopBal2.textContent = balStr;
 
   const nickText = document.getElementById('profile-nickname-text');
   const nickInput = document.getElementById('profile-nickname-input');
@@ -103,7 +103,7 @@ function renderProfileUI() {
   if (nickInput && document.activeElement !== nickInput) nickInput.value = displayNick;
 
   const moneyBadge = document.getElementById('profile-money');
-  if (moneyBadge) moneyBadge.textContent = (p.money || 0) + ' $';
+  if (moneyBadge) moneyBadge.textContent = balStr;
 
   const lvlLbl = document.getElementById('profile-level-label');
   const xpLbl = document.getElementById('profile-xp-label');
@@ -196,7 +196,6 @@ async function loginWithGoogle() {
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
     await fbAuth.signInWithPopup(provider);
-    document.getElementById('modal-login')?.classList.remove('active');
     showToast('Вы вошли в аккаунт!');
   } catch (e) {
     if (e && e.code !== 'auth/popup-closed-by-user') {
@@ -215,7 +214,6 @@ async function logoutGoogle() {
   authState.profile = null;
   authState.editingNick = false;
   renderProfileUI();
-  document.getElementById('modal-profile')?.classList.remove('active');
   showToast('Вы вышли из аккаунта');
 }
 
