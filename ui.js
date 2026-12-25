@@ -1,17 +1,41 @@
 const SVG_NS = 'http://' + ['www.w3.org', '2000', 'svg'].join('/');
 
+function resolveEquippedVisuals(player) {
+  const eq = (player && player.equipped) ? player.equipped : {};
+  const dRaw = eq.diceSkin || 'classic';
+  const dParts = dRaw.split('__');
+  const diceSkin = dParts[0];
+  const diceSpec = dParts[1] === 'special' ? (eq.diceVariant || 'gold') : '';
+
+  const fRaw = eq.nickEffect || eq.nickBg || 'default';
+  const fParts = fRaw.split('__');
+  const nickEffect = fParts[0];
+  const fxSpec = fParts[1] === 'special' ? (eq.fxVariant || 'gold') : '';
+
+  const eRaw = eq.nickEmoji || '';
+  const eParts = eRaw.split('__');
+  const emBaseId = eParts[0];
+  const emSpec = eParts[1] === 'special' ? (eq.emVariant || 'gold') : '';
+
+  let emojiHtml = '';
+  if (emBaseId && typeof getCosmeticById === 'function') {
+    const meta = getCosmeticById(emBaseId);
+    if (meta) emojiHtml = meta.htmlIcon || meta.preview || '';
+  } else if (emBaseId) {
+    emojiHtml = emBaseId;
+  }
+
+  return { diceSkin, diceSpec, nickEffect, fxSpec, emojiHtml, emSpec };
+}
+
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
   container.innerHTML = '';
   const isPhys = state.mode === 'physical';
 
   const activePlayer = state.players[state.currentPlayerIndex];
-  const skinId = (activePlayer && activePlayer.equipped && activePlayer.equipped.diceSkin)
-    ? activePlayer.equipped.diceSkin
-    : ((typeof authState !== 'undefined' && authState.profile && authState.profile.equipped)
-      ? (authState.profile.equipped.diceSkin || 'classic')
-      : 'classic');
-  container.className = 'dice-container dice-skin-' + skinId;
+  const vis = resolveEquippedVisuals(activePlayer);
+  container.className = 'dice-container dice-skin-' + vis.diceSkin + (vis.diceSpec ? (' special-' + vis.diceSpec) : '');
 
   state.dice.forEach((value, idx) => {
     const slot = document.createElement('div');
@@ -70,8 +94,16 @@ function updateRollControls() {
   const rollNum = 3 - state.rollsLeft;
 
   const isPlayerOffline = isOnline && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
-  const emojiPrefix = (p.equipped && p.equipped.nickEmoji) ? (p.equipped.nickEmoji + ' ') : '';
-  document.getElementById('current-player-name').textContent = emojiPrefix + (isPlayerOffline ? (p.name + ' (не в сети)') : p.name);
+  const vis = resolveEquippedVisuals(p);
+  const nameEl = document.getElementById('current-player-name');
+  nameEl.innerHTML = '';
+  if (vis.emojiHtml) {
+    const emSpan = document.createElement('span');
+    emSpan.className = 'nick-status-emoji' + (vis.emSpec ? (' special-em-' + vis.emSpec) : '');
+    emSpan.innerHTML = vis.emojiHtml + ' ';
+    nameEl.appendChild(emSpan);
+  }
+  nameEl.appendChild(document.createTextNode(isPlayerOffline ? (p.name + ' (не в сети)') : p.name));
   document.getElementById('current-round').textContent = Math.min(state.round, 13);
 
   const btnRoll = document.getElementById('btn-roll');
@@ -132,10 +164,10 @@ function createRow(cellsData, rowClass = '') {
       dot.className = 'player-color-dot';
       dot.style.backgroundColor = cell.isOffline ? '#64748B' : cell.colorHex;
       el.appendChild(dot);
-      if (cell.nickEmoji) {
+      if (cell.emojiHtml) {
         const em = document.createElement('span');
-        em.className = 'nick-status-emoji';
-        em.textContent = cell.nickEmoji + ' ';
+        em.className = 'nick-status-emoji' + (cell.emSpec ? (' special-em-' + cell.emSpec) : '');
+        em.innerHTML = cell.emojiHtml + ' ';
         el.appendChild(em);
       }
       el.appendChild(document.createTextNode(cell.text));
@@ -264,11 +296,10 @@ function renderMobileBottomDock(colWidths, animQueue) {
     const isActive = idx === state.currentPlayerIndex && state.round <= 13;
     const isOffline = state.mode === 'online' && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
     const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
-    const nickBg = (p.equipped && p.equipped.nickBg) ? p.equipped.nickBg : 'default';
-    const nickEmoji = (p.equipped && p.equipped.nickEmoji) ? p.equipped.nickEmoji : '';
+    const vis = resolveEquippedVisuals(p);
 
     const col = document.createElement('div');
-    col.className = 'dock-player-col nick-bg-' + nickBg + (isActive ? ' active' : '') + (isOffline ? ' offline' : '');
+    col.className = 'dock-player-col nick-fx-' + vis.nickEffect + (vis.fxSpec ? (' special-' + vis.fxSpec) : '') + (isActive ? ' active' : '') + (isOffline ? ' offline' : '');
     if (colWidths[idx]) {
       col.style.flexBasis = colWidths[idx];
       col.style.width = colWidths[idx];
@@ -280,10 +311,10 @@ function renderMobileBottomDock(colWidths, animQueue) {
     dot.className = 'player-color-dot';
     dot.style.backgroundColor = isOffline ? '#64748B' : cHex;
     nameRow.appendChild(dot);
-    if (nickEmoji) {
+    if (vis.emojiHtml) {
       const em = document.createElement('span');
-      em.className = 'nick-status-emoji';
-      em.textContent = nickEmoji + ' ';
+      em.className = 'nick-status-emoji' + (vis.emSpec ? (' special-em-' + vis.emSpec) : '');
+      em.innerHTML = vis.emojiHtml + ' ';
       nameRow.appendChild(em);
     }
     nameRow.appendChild(document.createTextNode(p.name));
@@ -361,10 +392,9 @@ function renderScoreTable() {
       const isActive = idx === state.currentPlayerIndex && state.round <= 13;
       const isOffline = state.mode === 'online' && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
       const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
-      const nickBg = (p.equipped && p.equipped.nickBg) ? p.equipped.nickBg : 'default';
-      const nickEmoji = (p.equipped && p.equipped.nickEmoji) ? p.equipped.nickEmoji : '';
-      const cls = 'player-col nick-bg-' + nickBg + ' ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' offline-col' : '');
-      headCells.push({ tag: 'th', text: p.name, colorHex: cHex, nickEmoji, isOffline, className: cls.trim() });
+      const vis = resolveEquippedVisuals(p);
+      const cls = 'player-col nick-fx-' + vis.nickEffect + (vis.fxSpec ? (' special-' + vis.fxSpec) : '') + ' ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' offline-col' : '');
+      headCells.push({ tag: 'th', text: p.name, colorHex: cHex, emojiHtml: vis.emojiHtml, emSpec: vis.emSpec, isOffline, className: cls.trim() });
     });
     thead.appendChild(createRow(headCells));
     table.appendChild(thead);
