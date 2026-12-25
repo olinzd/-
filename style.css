@@ -508,10 +508,10 @@ input:checked + .slider::before { transform: translateX(24px); }
     display: flex; align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
     background: var(--bg-surface); border-top: 2.5px solid var(--border-strong);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.28);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .dock-lead {
-    width: 108px; min-width: 108px; max-width: 108px; padding: 8px 6px 8px 10px;
+    width: 108px; min-width: 108px; max-width: 108px;
+    padding: 10px 6px calc(18px + env(safe-area-inset-bottom, 0px)) 10px;
     display: flex; flex-direction: column; justify-content: center;
     border-right: 1px solid var(--border-color); background: var(--bg-elevated);
   }
@@ -519,7 +519,9 @@ input:checked + .slider::before { transform: translateX(24px); }
   .dock-lead-bot { font-family: 'Days One', sans-serif; font-size: 12px; color: var(--text-primary); margin-top: 2px; }
   .dock-players { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
   .dock-player-col {
-    flex-shrink: 0; padding: 7px 4px; text-align: center; border-right: 1px solid var(--border-color);
+    flex-shrink: 0;
+    padding: 10px 4px calc(18px + env(safe-area-inset-bottom, 0px));
+    text-align: center; border-right: 1px solid var(--border-color);
     transition: flex-basis 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
     display: flex; flex-direction: column; justify-content: center; overflow: hidden;
   }
@@ -529,6 +531,8 @@ input:checked + .slider::before { transform: translateX(24px); }
   .dock-player-name { font-size: 11px; font-weight: 800; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dock-player-col.active .dock-player-name { font-size: 13px; color: var(--accent-primary); }
   .dock-player-col:not(.active) .player-color-dot { width: 7px; height: 7px; margin-right: 3px; }
-  .dock-player-score { font-family: 'Days One', sans-serif; font-size: 16px; line-height: 1.2; margin-top: 2px; color: var(--text-primary); }
+  .dock-player-score { font-family: 'Days One', sans-serif; font-size: 16px; line-height: 1.2; margin-top: 3px; color: var(--text-primary); }
   .dock-player-col.active .dock-player-score { font-size: 18px; }
 }
+
+.hidden { display: none !important; }
