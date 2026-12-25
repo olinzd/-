@@ -36,10 +36,14 @@ function resetTurn() {
 
 function startGame() {
   const colors = assignRandomColors(state.playerNames.length);
+  const myEq = (typeof authState !== 'undefined' && authState.profile && authState.profile.equipped)
+    ? authState.profile.equipped
+    : { diceSkin: 'classic', nickEffect: 'default', nickEmoji: '' };
+
   state.players = state.playerNames.map((name, i) => ({
     name: name.trim() || 'Игрок ' + (i + 1),
     color: colors[i],
-    equipped: { diceSkin: 'classic', nickBg: 'default', nickEmoji: '' },
+    equipped: i === 0 ? Object.assign({}, myEq) : { diceSkin: 'classic', nickEffect: 'default', nickEmoji: '' },
     scores: {},
     yahtzeeBonus: 0
   }));
@@ -55,7 +59,6 @@ function startGame() {
   renderAll();
   showToast('Первым ходит ' + state.players.at(0).name + '!');
 }
-
 function handleRollAction(animate = true) {
   if (!isMyTurn() || state.rollsLeft <= 0) return;
 
@@ -94,6 +97,7 @@ function toggleHold(index) {
   updateRollControls();
   if (state.mode === 'online') broadcastState(false, '');
 }
+
 function selectCategory(categoryId) {
   if (!isMyTurn() || !state.hasRolledThisTurn) return;
 
@@ -127,7 +131,6 @@ function selectCategory(categoryId) {
   showToast(nextMsg);
   if (state.mode === 'online') broadcastState(false, nextMsg);
 }
-
 function endGame() {
   sound.win();
   renderScoreTable();
@@ -204,7 +207,6 @@ function setMobileModeIndex(idx) {
   tiles.forEach((t, i) => t.classList.toggle('mob-active', i === idx));
   if (thumb) thumb.style.transform = 'translateX(' + (idx * 100) + '%)';
 }
-
 function applyThemeName(themeName) {
   const theme = THEMES.includes(themeName) ? themeName : 'dark';
   state.themeIndex = THEMES.indexOf(theme);
@@ -245,6 +247,7 @@ function initSettings() {
     }
   } catch (e) { applyThemeName('dark'); }
 }
+
 function bindEvents() {
   const on = (id, ev, fn) => {
     const el = document.getElementById(id);
@@ -285,7 +288,6 @@ function bindEvents() {
       }
     });
   }
-
   on('btn-choose-create', 'click', () => typeof createOnlineRoom === 'function' && createOnlineRoom());
   on('btn-choose-join', 'click', () => {
     document.getElementById('online-choice-step')?.classList.add('hidden');
@@ -307,6 +309,8 @@ function bindEvents() {
     if (typeof authState !== 'undefined' && authState.user && authState.profile) {
       if (typeof toggleNicknameEdit === 'function') toggleNicknameEdit(false);
       if (typeof renderProfileUI === 'function') renderProfileUI();
+      if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
+      document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
       document.getElementById('modal-profile')?.classList.add('active');
     } else {
       document.getElementById('modal-login')?.classList.add('active');
@@ -318,6 +322,17 @@ function bindEvents() {
   on('btn-google-logout', 'click', () => typeof logoutGoogle === 'function' && logoutGoogle());
   on('btn-edit-nickname', 'click', () => typeof toggleNicknameEdit === 'function' && toggleNicknameEdit(true));
   on('btn-save-nickname', 'click', () => typeof saveProfileNickname === 'function' && saveProfileNickname());
+
+  on('btn-buy-case-1', 'click', () => typeof openCaseModal === 'function' && openCaseModal());
+  on('btn-close-case', 'click', () => document.getElementById('modal-case')?.classList.remove('active'));
+  on('btn-spin-case', 'click', () => typeof spinStarterCase === 'function' && spinStarterCase());
+  on('btn-close-picker', 'click', () => document.getElementById('hotbar-picker-popover')?.classList.add('hidden'));
+
+  document.querySelectorAll('.hotbar-slot').forEach(slotBtn => {
+    slotBtn.addEventListener('click', () => {
+      if (typeof openEquipPicker === 'function') openEquipPicker(slotBtn.dataset.slot);
+    });
+  });
 
   on('btn-settings', 'click', () => document.getElementById('modal-settings')?.classList.add('active'));
   on('btn-close-settings', 'click', () => document.getElementById('modal-settings')?.classList.remove('active'));
