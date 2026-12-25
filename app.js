@@ -245,7 +245,6 @@ function initSettings() {
     }
   } catch (e) { applyThemeName('dark'); }
 }
-
 function bindEvents() {
   document.querySelectorAll('.seg-btn').forEach(btn => {
     btn.addEventListener('click', () => setMobileModeIndex(Number(btn.dataset.index)));
@@ -300,6 +299,7 @@ function bindEvents() {
   const btnProfile = document.getElementById('btn-profile');
   if (btnProfile) {
     btnProfile.addEventListener('click', () => {
+      if (typeof toggleNicknameEdit === 'function') toggleNicknameEdit(false);
       if (typeof renderProfileUI === 'function') renderProfileUI();
       document.getElementById('modal-profile').classList.add('active');
     });
@@ -313,6 +313,9 @@ function bindEvents() {
 
   const btnGoogleLogout = document.getElementById('btn-google-logout');
   if (btnGoogleLogout) btnGoogleLogout.addEventListener('click', logoutGoogle);
+
+  const btnEditNick = document.getElementById('btn-edit-nickname');
+  if (btnEditNick) btnEditNick.addEventListener('click', () => toggleNicknameEdit(true));
 
   const btnSaveNick = document.getElementById('btn-save-nickname');
   if (btnSaveNick) btnSaveNick.addEventListener('click', saveProfileNickname);
