@@ -198,11 +198,16 @@ function openModeSetup(mode) {
 
 function setMobileModeIndex(idx) {
   const btns = document.querySelectorAll('.seg-btn');
+  const carousel = document.getElementById('modes-carousel');
   const tiles = document.querySelectorAll('.mode-tile');
   const thumb = document.getElementById('seg-thumb');
+
   btns.forEach((b, i) => b.classList.toggle('active', i === idx));
-  tiles.forEach((t, i) => t.classList.toggle('mob-active', i === idx));
   if (thumb) thumb.style.transform = 'translateX(' + (idx * 100) + '%)';
+
+  if (carousel && tiles[idx]) {
+    carousel.scrollTo({ left: tiles[idx].offsetLeft - carousel.offsetLeft, behavior: 'smooth' });
+  }
 }
 
 function applyThemeName(themeName) {
