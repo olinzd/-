@@ -82,6 +82,20 @@ const COSMETIC_ITEMS = [
   { id: 'em_demon', slot: 'nickEmoji', rarity: 'legendary', theme: 'inferno', name: 'Демон', desc: 'Хитрый демон' },
   { id: 'em_death', slot: 'nickEmoji', rarity: 'legendary', theme: 'storm', name: 'Смерть', desc: 'Череп в чёрном капюшоне' }
 ];
+const ICON_EXISTS_CACHE = {};
+
+function checkIconAvailable(path) {
+  if (path in ICON_EXISTS_CACHE) return ICON_EXISTS_CACHE[path];
+  ICON_EXISTS_CACHE[path] = false;
+  fetch(path, { method: 'HEAD' }).then(res => {
+    if (res.ok) {
+      ICON_EXISTS_CACHE[path] = true;
+      if (typeof renderProfileShowcase === 'function') renderProfileShowcase(false);
+    }
+  }).catch(() => {});
+  return false;
+}
+
 function getFullItemTitle(item) {
   if (!item) return '';
   return (SLOT_PREFIX[item.slot] || '') + item.name;
@@ -95,13 +109,18 @@ function getItemDropChance(item, isSpecial) {
 }
 
 function getStatusIconHtml(itemId) {
-  const fallback = (STATUS_SVGS[itemId] || '').replace(/"/g, '&quot;');
-  return '<img src="icons/' + itemId + '.svg" class="status-svg-icon" alt="" onerror="this.outerHTML=\'' + fallback + '\'">';
+  const path = 'icons/' + itemId + '.svg';
+  if (checkIconAvailable(path)) {
+    return '<img src="' + path + '" class="status-svg-icon" alt="">';
+  }
+  return STATUS_SVGS[itemId] || '';
 }
 
 function buildNickEffectLayerHtml(fxId, specialVariant, count = 9) {
   if (!fxId || fxId === 'default') return '';
-  const fallback = (EFFECT_PARTICLE_SVGS[fxId] || '').replace(/"/g, '&quot;');
+  const path = 'icons/' + fxId + '.svg';
+  const useImg = checkIconAvailable(path);
+  const fallback = EFFECT_PARTICLE_SVGS[fxId] || '';
   const specCls = specialVariant ? (' special-fx-' + specialVariant) : '';
   const presets = [
     { l: 8, d: 0.0, dur: 2.6, s: 0.85 }, { l: 21, d: 1.1, dur: 3.3, s: 1.05 },
@@ -114,8 +133,8 @@ function buildNickEffectLayerHtml(fxId, specialVariant, count = 9) {
   let html = '<span class="nick-fx-layer fx-type-' + fxId + specCls + '">';
   for (let i = 0; i < Math.min(count, presets.length); i++) {
     const p = presets[i];
-    const img = '<img src="icons/' + fxId + '.svg" class="fx-p-icon" alt="" onerror="this.outerHTML=\'' + fallback + '\'">';
-    html += '<span class="fx-particle" style="left:' + p.l + '%;animation-delay:-' + p.d + 's;animation-duration:' + p.dur + 's;--p-scale:' + p.s + '">' + img + '</span>';
+    const inner = useImg ? '<img src="' + path + '" class="fx-p-icon" alt="">' : fallback;
+    html += '<span class="fx-particle" style="left:' + p.l + '%;animation-delay:-' + p.d + 's;animation-duration:' + p.dur + 's;--p-scale:' + p.s + '">' + inner + '</span>';
   }
   return html + '</span>';
 }
