@@ -549,3 +549,135 @@ input:checked + .slider::before { transform: translateX(24px); }
 .dock-player-col.active .dock-player-score { font-size: 18px; }
 }
 .hidden { display: none !important; }
+/* Превью кейса, рулетка и результат */
+.case-preview-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px; max-height: 310px; overflow-y: auto; padding-right: 4px;
+}
+.case-preview-item {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 10px 6px; border-radius: 14px; background: var(--bg-elevated);
+  border: 2px solid var(--border-color); gap: 4px;
+}
+.cpi-icon { font-size: 26px; line-height: 1.1; }
+.cpi-name { font-size: 13px; font-weight: 800; line-height: 1.15; }
+.cpi-rar { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.secret-card { background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(180, 83, 9, 0.22)); }
+
+.case-roulette-stage {
+  position: relative; width: 100%; height: 146px; overflow: hidden;
+  border-radius: 18px; background: var(--bg-app); border: 2.5px solid var(--border-strong);
+  display: flex; align-items: center;
+}
+.roulette-pointer {
+  position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
+  color: #F59E0B; font-size: 18px; z-index: 10; text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+}
+.case-roulette-stage::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+  background: rgba(245, 158, 11, 0.65); z-index: 9; pointer-events: none;
+}
+.case-roulette-track { display: flex; gap: 8px; padding-left: 8px; will-change: transform; }
+.roulette-card {
+  flex: 0 0 120px; height: 118px; border-radius: 14px; background: var(--bg-elevated);
+  border: 2.5px solid var(--border-color); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 5px; padding: 8px; text-align: center;
+  position: relative; overflow: hidden;
+}
+.rc-icon { font-size: 32px; line-height: 1.1; }
+.rc-name { font-size: 12px; font-weight: 800; line-height: 1.1; }
+.rc-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; }
+
+.case-result-box {
+  margin-top: 14px; padding: 18px; border-radius: 18px; background: var(--bg-elevated);
+  border: 2.5px solid var(--accent-primary); text-align: center; position: relative; overflow: hidden;
+}
+.cr-icon { font-size: 46px; line-height: 1.1; margin-bottom: 6px; }
+.cr-title { font-family: 'Days One', sans-serif; font-size: 20px; margin-bottom: 4px; }
+.cr-desc { font-size: 14px; color: var(--text-secondary); margin-bottom: 10px; }
+.cr-new-banner { padding: 7px 12px; border-radius: 10px; background: var(--success-bg); color: var(--success-text); font-weight: 800; font-size: 13px; }
+.cr-dup-banner { padding: 8px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.16); color: #F59E0B; font-weight: 800; font-size: 13px; animation: dupDissolve 0.5s ease; }
+@keyframes dupDissolve { 0% { transform: scale(1.08); filter: brightness(1.5); } 100% { transform: scale(1); filter: brightness(1); } }
+
+/* Поповер выбора экипировки над хотбаром */
+.hotbar-picker-popover {
+  position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; z-index: 50;
+  background: var(--bg-surface); border: 2.5px solid var(--border-strong); border-radius: 18px;
+  padding: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); animation: fadeIn 0.15s ease;
+}
+.picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.hotbar-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 210px; overflow-y: auto; }
+.picker-item-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
+  border-radius: 12px; background: var(--bg-elevated); border: 2px solid var(--border-color);
+  color: var(--text-primary); cursor: pointer; position: relative; overflow: hidden;
+}
+.picker-item-btn.equipped { border-color: var(--accent-primary); background: var(--bg-subtle); }
+.pi-icon { font-size: 24px; line-height: 1.1; }
+.pi-name { font-size: 12px; font-weight: 800; text-align: center; line-height: 1.15; }
+
+/* Универсальные наложения для Особых версий (Золото / Тень / Радуга) */
+.special-gold {
+  box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.45), 0 0 14px rgba(245, 158, 11, 0.45) !important;
+  background-image: linear-gradient(125deg, rgba(254, 240, 138, 0.22) 0%, rgba(245, 158, 11, 0.12) 50%, rgba(254, 240, 138, 0.28) 100%) !important;
+}
+.special-shadow {
+  box-shadow: inset 0 0 22px rgba(88, 28, 135, 0.75), 0 0 16px rgba(139, 92, 246, 0.45) !important;
+  background-image: radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.28), rgba(9, 9, 11, 0.65) 75%) !important;
+}
+.special-rainbow {
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.45), 0 0 16px rgba(56, 189, 248, 0.45) !important;
+  background-image: linear-gradient(125deg, rgba(244,63,94,0.22), rgba(234,179,8,0.22), rgba(34,197,94,0.22), rgba(59,130,246,0.22), rgba(168,85,247,0.22)) !important;
+}
+/* Скины кубиков */
+.dice-skin-dice_diy .die { background: linear-gradient(135deg, #B45309, #78350F); border-color: #451A03; }
+.dice-skin-dice_diy .pip { background: #FEF3C7; }
+.dice-skin-dice_puzzle .die { background: conic-gradient(from 45deg, #EF4444 0 25%, #3B82F6 25% 50%, #FACC15 50% 75%, #22C55E 75% 100%); border-color: #0F172A; }
+.dice-skin-dice_puzzle .pip { background: #FFFFFF; box-shadow: 0 0 3px #000; }
+.dice-skin-dice_origami .die { background: linear-gradient(135deg, #F8FAFC 49%, #E2E8F0 51%); border: 2px dashed #94A3B8; border-radius: 6px; }
+.dice-skin-dice_origami .pip { background: #334155; }
+.dice-skin-dice_plush .die { background: #D97706; border: 3px dotted #FEF3C7; box-shadow: inset 0 0 10px rgba(120, 53, 15, 0.7); }
+.dice-skin-dice_plush .pip { background: #FFFBEB; }
+.dice-skin-dice_darkness .die { background: #09090B; border-color: #27272A; }
+.dice-skin-dice_darkness .pip { background: #A1A1AA; }
+.dice-skin-dice_alloy .die { background: linear-gradient(145deg, #94A3B8, #475569, #CBD5E1); border-color: #E2E8F0; }
+.dice-skin-dice_alloy .pip { background: #0F172A; }
+.dice-skin-dice_vice .die { background: linear-gradient(135deg, #EC4899, #06B6D4); border-color: #F472B6; box-shadow: 0 0 12px rgba(236, 72, 153, 0.45); }
+.dice-skin-dice_vice .pip { background: #FFFFFF; }
+.dice-skin-dice_dragster .die { background: repeating-linear-gradient(90deg, #DC2626 0 28%, #FFFFFF 28% 42%, #DC2626 42% 100%); border-color: #991B1B; }
+.dice-skin-dice_dragster .pip { background: #0F172A; }
+.dice-skin-dice_ice .die { background: linear-gradient(135deg, rgba(186, 230, 253, 0.85), rgba(56, 189, 248, 0.55)); border-color: #E0F2FE; box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); }
+.dice-skin-dice_ice .pip { background: #0369A1; }
+.dice-skin-dice_crystal .die { background: linear-gradient(135deg, #E0F2FE, #A5F3FC, #C4B5FD); border-color: #FFFFFF; box-shadow: 0 0 16px rgba(165, 243, 252, 0.7); }
+.dice-skin-dice_crystal .pip { background: #312E81; }
+.dice-skin-dice_flame .die { background: radial-gradient(circle, #FACC15, #EA580C 60%, #7F1D1D); border-color: #F97316; box-shadow: 0 0 16px rgba(234, 88, 12, 0.75); }
+.dice-skin-dice_flame .pip { background: #FEF08A; }
+.dice-skin-dice_spark .die { background: #0F172A; border-color: #38BDF8; box-shadow: 0 0 16px rgba(56, 189, 248, 0.8); }
+.dice-skin-dice_spark .pip { background: #7DD3FC; box-shadow: 0 0 6px #38BDF8; }
+.dice-skin-dice_neon .die { background: #020617; border: 2.5px solid #22D3EE; box-shadow: 0 0 18px rgba(34, 211, 238, 0.85), inset 0 0 10px rgba(34, 211, 238, 0.4); }
+.dice-skin-dice_neon .pip { background: #67E8F9; box-shadow: 0 0 8px #22D3EE; }
+.dice-skin-dice_smoke .die { background: rgba(30, 41, 59, 0.78); border-color: #64748B; box-shadow: 0 0 12px rgba(249, 115, 22, 0.45); }
+.dice-skin-dice_smoke .pip { background: #FB923C; }
+.dice-skin-dice_gamecore .die { background: linear-gradient(135deg, rgba(6, 182, 212, 0.85), rgba(168, 85, 247, 0.75)); border-color: #67E8F9; }
+.dice-skin-dice_gamecore .pip { background: #ECFEFF; }
+.dice-skin-dice_concrete .die { background: radial-gradient(circle at 30% 30%, #475569, #1E293B); border-color: #334155; }
+.dice-skin-dice_concrete .pip { background: #CBD5E1; }
+.dice-skin-dice_python .die { background: repeating-linear-gradient(45deg, #F8FAFC 0 8px, #E2E8F0 8px 16px); border-color: #CBD5E1; }
+.dice-skin-dice_python .pip { background: #1E293B; }
+
+/* Наложение Особых подредкостей на контейнер кубиков в игре */
+.dice-container.special-gold .die { box-shadow: 0 0 16px rgba(250, 204, 21, 0.75), inset 0 0 10px rgba(254, 240, 138, 0.5); border-color: #FACC15 !important; }
+.dice-container.special-shadow .die { box-shadow: 0 0 18px rgba(139, 92, 246, 0.8), inset 0 0 14px rgba(9, 9, 11, 0.85); border-color: #8B5CF6 !important; }
+.dice-container.special-rainbow .die { box-shadow: 0 0 18px rgba(236, 72, 153, 0.75), 0 0 18px rgba(56, 189, 248, 0.75); border-color: #F472B6 !important; }
+
+/* Эффекты ника в таблице и доке */
+.nick-fx-fx_xmas { background: linear-gradient(90deg, rgba(220,38,38,0.22), rgba(22,163,74,0.22)) !important; }
+.nick-fx-fx_wind { background: linear-gradient(90deg, rgba(186,230,253,0.18), transparent, rgba(186,230,253,0.18)) !important; }
+.nick-fx-fx_sakura { background: linear-gradient(135deg, rgba(244,114,182,0.24), rgba(251,207,232,0.12)) !important; }
+.nick-fx-fx_snow { background: linear-gradient(180deg, rgba(224,242,254,0.25), rgba(148,163,184,0.1)) !important; }
+.nick-fx-fx_flame { background: linear-gradient(0deg, rgba(234,88,12,0.32), rgba(250,204,21,0.12)) !important; }
+.nick-fx-fx_clouds { background: linear-gradient(180deg, rgba(51,65,85,0.45), rgba(56,189,248,0.18)) !important; }
+.nick-fx-fx_treasure { background: linear-gradient(135deg, rgba(234,179,8,0.28), rgba(16,185,129,0.2)) !important; }
+.nick-fx-fx_aurora { background: linear-gradient(120deg, rgba(16,185,129,0.28), rgba(59,130,246,0.28), rgba(168,85,247,0.28)) !important; }
+.nick-fx-fx_lightning { background: linear-gradient(135deg, rgba(30,58,138,0.4), rgba(56,189,248,0.32)) !important; }
+.nick-fx-fx_hearts { background: linear-gradient(135deg, rgba(244,63,94,0.28), rgba(236,72,153,0.22)) !important; }
