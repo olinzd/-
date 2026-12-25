@@ -21,7 +21,6 @@ const SLOT_PREFIX = {
 const DEATH_HOOD_SVG = '<svg class="custom-death-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#1E293B" d="M12 2C7 2 4 6.5 4 12v8l3-2 2 2 3-2 3 2 2-2 3 2v-8c0-5.5-3-10-8-10z"/><circle cx="12" cy="11" r="4.5" fill="#F8FAFC"/><circle cx="10.4" cy="10.5" r="1.1" fill="#0F172A"/><circle cx="13.6" cy="10.5" r="1.1" fill="#0F172A"/><path fill="#0F172A" d="M10.5 13.5h3v1.2h-3z"/></svg>';
 
 const COSMETIC_ITEMS = [
-  // Базовые (8)
   { id: 'dice_diy', slot: 'diceSkin', rarity: 'base', name: 'Самоделка', preview: '🪵', desc: 'Деревянные кубики' },
   { id: 'dice_puzzle', slot: 'diceSkin', rarity: 'base', name: 'Головоломка', preview: '🟥', desc: 'Яркий пластик в стиле кубика Рубика' },
   { id: 'dice_origami', slot: 'diceSkin', rarity: 'base', name: 'Оригами', preview: '📄', desc: 'Бумажные грани со сгибами' },
@@ -31,7 +30,6 @@ const COSMETIC_ITEMS = [
   { id: 'em_whitedie', slot: 'nickEmoji', rarity: 'base', name: 'Белая кость', preview: '🎲', icon: '🎲', desc: 'Классический значок кубика' },
   { id: 'em_plane', slot: 'nickEmoji', rarity: 'base', name: 'Бумажный самолёт', preview: '🛩️', icon: '🛩️', desc: 'Лёгкий бумажный самолётик' },
 
-  // Редкие (6)
   { id: 'dice_darkness', slot: 'diceSkin', rarity: 'rare', name: 'Темнота', preview: '🌑', desc: 'Почти чёрные угольные кости' },
   { id: 'dice_alloy', slot: 'diceSkin', rarity: 'rare', name: 'Сплав', preview: '⚙️', desc: 'Холодный металлический блеск' },
   { id: 'fx_sakura', slot: 'nickEffect', rarity: 'rare', name: 'Цветущая сакура', preview: '🌸', desc: 'Падающие розовые лепестки вишни' },
@@ -39,17 +37,14 @@ const COSMETIC_ITEMS = [
   { id: 'fx_flame', slot: 'nickEffect', rarity: 'rare', name: 'Пламя', preview: '🔥', desc: 'Языки пламени позади ника' },
   { id: 'em_clover', slot: 'nickEmoji', rarity: 'rare', name: 'Удача', preview: '🍀', icon: '🍀', desc: 'Четырёхлистный клевер' },
 
-  // Элитные (4)
   { id: 'dice_vice', slot: 'diceSkin', rarity: 'elite', name: 'Вайс', preview: '🌴', desc: 'Розово-бирюзовый неон заката' },
   { id: 'dice_dragster', slot: 'diceSkin', rarity: 'elite', name: 'Драгстер', preview: '🏎️', desc: 'Красно-белые гоночные полосы' },
   { id: 'fx_clouds', slot: 'nickEffect', rarity: 'elite', name: 'Тучи', preview: '⛈️', desc: 'Грозовые тучи, дождь и вспышки' },
   { id: 'em_bolt', slot: 'nickEmoji', rarity: 'elite', name: 'Разряд', preview: '⚡', icon: '⚡', desc: 'Электрическая молния' },
 
-  // Исключительные (2)
   { id: 'dice_ice', slot: 'diceSkin', rarity: 'exceptional', name: 'Лёд', preview: '🧊', desc: 'Полупрозрачный морозный лёд' },
   { id: 'fx_treasure', slot: 'nickEffect', rarity: 'exceptional', name: 'Сокровище', preview: '💰', desc: 'Медленно падающее золото и самоцветы' },
 
-  // Легендарные — скрыты в превью кейса за ? (15)
   { id: 'dice_crystal', slot: 'diceSkin', rarity: 'legendary', name: 'Кристалл', preview: '💎', desc: 'Алмазные переливающиеся грани' },
   { id: 'dice_flame', slot: 'diceSkin', rarity: 'legendary', name: 'Пламя', preview: '🔥', desc: 'Огненные пылающие кости' },
   { id: 'dice_spark', slot: 'diceSkin', rarity: 'legendary', name: 'Разряд', preview: '⚡', desc: 'Электрические дуги по граням' },
@@ -387,6 +382,7 @@ async function spinStarterCase() {
     if (closeBtn) closeBtn.disabled = false;
   }, spinDuration + 180);
 }
+
 function renderEquipPickerItems() {
   if (!authState || !authState.user || !authState.profile) return;
   const grid = document.getElementById('hotbar-picker-grid');
@@ -487,26 +483,23 @@ function updateHotbarLabels() {
       lbl.textContent = slot === 'diceSkin' ? 'Классика' : 'Нет';
       return;
     }
-    const parsed = parseInventoryKey(val);
-    const meta = getCosmeticById(parsed.baseId);
-    lbl.textContent = meta ? (meta.name + (parsed.isSpecial ? ' ✦' : '')) : 'Классика';
-  });
+const parsed = parseInventoryKey(val);
+const meta = getCosmeticById(parsed.baseId);
+lbl.textContent = meta ? (meta.name + (parsed.isSpecial ? ' ✦' : '')) : 'Классика';
+});
 }
-
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('btn-buy-case-1')?.addEventListener('click', openCaseModal);
-  document.getElementById('btn-close-case')?.addEventListener('click', () => document.getElementById('modal-case')?.classList.remove('active'));
-  document.getElementById('btn-spin-case')?.addEventListener('click', spinStarterCase);
-  document.getElementById('btn-close-picker')?.addEventListener('click', () => document.getElementById('hotbar-picker-popover')?.classList.add('hidden'));
-
-  document.querySelectorAll('.picker-sort-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentPickerSort = btn.dataset.sort;
-      renderEquipPickerItems();
-    });
-  });
-
-  document.querySelectorAll('.hotbar-slot').forEach(btn => {
-    btn.addEventListener('click', () => openEquipPicker(btn.dataset.slot));
-  });
+document.getElementById('btn-buy-case-1')?.addEventListener('click', openCaseModal);
+document.getElementById('btn-close-case')?.addEventListener('click', () => document.getElementById('modal-case')?.classList.remove('active'));
+document.getElementById('btn-spin-case')?.addEventListener('click', spinStarterCase);
+document.getElementById('btn-close-picker')?.addEventListener('click', () => document.getElementById('hotbar-picker-popover')?.classList.add('hidden'));
+document.querySelectorAll('.picker-sort-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+currentPickerSort = btn.dataset.sort;
+renderEquipPickerItems();
+});
+});
+document.querySelectorAll('.hotbar-slot').forEach(btn => {
+btn.addEventListener('click', () => openEquipPicker(btn.dataset.slot));
+});
 });
