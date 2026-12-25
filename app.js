@@ -246,23 +246,30 @@ function initSettings() {
   } catch (e) { applyThemeName('dark'); }
 }
 function bindEvents() {
+  const on = (id, ev, fn) => {
+    const el = document.getElementById(id);
+    if (el && typeof fn === 'function') el.addEventListener(ev, fn);
+  };
+
   document.querySelectorAll('.seg-btn').forEach(btn => {
     btn.addEventListener('click', () => setMobileModeIndex(Number(btn.dataset.index)));
   });
+
   document.querySelectorAll('.mode-tile').forEach(tile => {
     tile.addEventListener('click', () => openModeSetup(tile.dataset.mode));
   });
-  document.getElementById('btn-close-setup').addEventListener('click', () => {
-    leaveOnlineRoom();
-    document.getElementById('modal-mode-setup').classList.remove('active');
+
+  on('btn-close-setup', 'click', () => {
+    if (typeof leaveOnlineRoom === 'function') leaveOnlineRoom();
+    document.getElementById('modal-mode-setup')?.classList.remove('active');
   });
-  document.getElementById('btn-add-player').addEventListener('click', () => {
+  on('btn-add-player', 'click', () => {
     if (state.playerNames.length >= 8) { showToast('Максимум 8 игроков'); return; }
     state.playerNames.push('Игрок ' + (state.playerNames.length + 1));
     renderPlayersSetup();
   });
-  document.getElementById('btn-start-game').addEventListener('click', startGame);
-  document.getElementById('btn-roll').addEventListener('click', () => handleRollAction(true));
+  on('btn-start-game', 'click', startGame);
+  on('btn-roll', 'click', () => handleRollAction(true));
 
   const reactToggle = document.getElementById('btn-reactions-toggle');
   const reactPopover = document.getElementById('reactions-popover');
@@ -279,102 +286,94 @@ function bindEvents() {
     });
   }
 
-  document.getElementById('btn-choose-create').addEventListener('click', createOnlineRoom);
-  document.getElementById('btn-choose-join').addEventListener('click', () => {
-    document.getElementById('online-choice-step').classList.add('hidden');
-    document.getElementById('online-join-step').classList.remove('hidden');
+  on('btn-choose-create', 'click', () => typeof createOnlineRoom === 'function' && createOnlineRoom());
+  on('btn-choose-join', 'click', () => {
+    document.getElementById('online-choice-step')?.classList.add('hidden');
+    document.getElementById('online-join-step')?.classList.remove('hidden');
   });
-  document.getElementById('btn-back-online-choice').addEventListener('click', () => {
-    document.getElementById('online-join-step').classList.add('hidden');
-    document.getElementById('online-choice-step').classList.remove('hidden');
+  on('btn-back-online-choice', 'click', () => {
+    document.getElementById('online-join-step')?.classList.add('hidden');
+    document.getElementById('online-choice-step')?.classList.remove('hidden');
   });
-  document.getElementById('btn-join-room').addEventListener('click', () => joinOnlineRoom());
-  document.getElementById('btn-start-online').addEventListener('click', startOnlineGame);
-  document.getElementById('btn-copy-link').addEventListener('click', () => {
+  on('btn-join-room', 'click', () => typeof joinOnlineRoom === 'function' && joinOnlineRoom());
+  on('btn-start-online', 'click', () => typeof startOnlineGame === 'function' && startOnlineGame());
+  on('btn-copy-link', 'click', () => {
     const shareUrl = location.origin + location.pathname + '?room=' + net.roomCode;
     navigator.clipboard?.writeText(shareUrl);
     showToast('Ссылка на комнату ' + net.roomCode + ' скопирована!');
   });
 
-  const btnProfile = document.getElementById('btn-profile');
-  if (btnProfile) {
-    btnProfile.addEventListener('click', () => {
+  on('btn-profile', 'click', () => {
+    if (typeof authState !== 'undefined' && authState.user && authState.profile) {
       if (typeof toggleNicknameEdit === 'function') toggleNicknameEdit(false);
       if (typeof renderProfileUI === 'function') renderProfileUI();
-      document.getElementById('modal-profile').classList.add('active');
-    });
-  }
-  const btnCloseProfile = document.getElementById('btn-close-profile');
-  if (btnCloseProfile) {
-    btnCloseProfile.addEventListener('click', () => document.getElementById('modal-profile').classList.remove('active'));
-  }
-  const btnGoogleLogin = document.getElementById('btn-google-login');
-  if (btnGoogleLogin) btnGoogleLogin.addEventListener('click', loginWithGoogle);
+      document.getElementById('modal-profile')?.classList.add('active');
+    } else {
+      document.getElementById('modal-login')?.classList.add('active');
+    }
+  });
+  on('btn-close-login', 'click', () => document.getElementById('modal-login')?.classList.remove('active'));
+  on('btn-close-profile', 'click', () => document.getElementById('modal-profile')?.classList.remove('active'));
+  on('btn-google-login', 'click', () => typeof loginWithGoogle === 'function' && loginWithGoogle());
+  on('btn-google-logout', 'click', () => typeof logoutGoogle === 'function' && logoutGoogle());
+  on('btn-edit-nickname', 'click', () => typeof toggleNicknameEdit === 'function' && toggleNicknameEdit(true));
+  on('btn-save-nickname', 'click', () => typeof saveProfileNickname === 'function' && saveProfileNickname());
 
-  const btnGoogleLogout = document.getElementById('btn-google-logout');
-  if (btnGoogleLogout) btnGoogleLogout.addEventListener('click', logoutGoogle);
-
-  const btnEditNick = document.getElementById('btn-edit-nickname');
-  if (btnEditNick) btnEditNick.addEventListener('click', () => toggleNicknameEdit(true));
-
-  const btnSaveNick = document.getElementById('btn-save-nickname');
-  if (btnSaveNick) btnSaveNick.addEventListener('click', saveProfileNickname);
-
-  document.getElementById('btn-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('active'));
-  document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.remove('active'));
+  on('btn-settings', 'click', () => document.getElementById('modal-settings')?.classList.add('active'));
+  on('btn-close-settings', 'click', () => document.getElementById('modal-settings')?.classList.remove('active'));
   document.querySelectorAll('.theme-opt-btn').forEach(btn => {
     btn.addEventListener('click', () => applyThemeName(btn.dataset.themeVal));
   });
-  document.getElementById('range-volume').addEventListener('input', (e) => {
+  on('range-volume', 'input', (e) => {
     const val = Number(e.target.value);
     sound.setVolume(val / 100);
     document.getElementById('volume-percent-label').textContent = val + '%';
     try { localStorage.setItem('yacht_vol', String(val)); } catch (err) {}
   });
-  document.getElementById('toggle-sound').addEventListener('change', (e) => {
+  on('toggle-sound', 'change', (e) => {
     sound.enabled = e.target.checked;
     sound.setVolume(sound.volume);
     try { localStorage.setItem('yacht_sound', sound.enabled ? '1' : '0'); } catch (err) {}
   });
-  document.getElementById('toggle-haptics').addEventListener('change', (e) => {
+  on('toggle-haptics', 'change', (e) => {
     sound.haptics = e.target.checked;
     if (sound.haptics) sound.vibrate(25);
     try { localStorage.setItem('yacht_haptics', sound.haptics ? '1' : '0'); } catch (err) {}
   });
-  document.getElementById('toggle-hints').addEventListener('change', (e) => {
+  on('toggle-hints', 'change', (e) => {
     state.showHints = e.target.checked;
-    if (document.getElementById('screen-game').classList.contains('active')) renderScoreTable();
+    if (document.getElementById('screen-game')?.classList.contains('active')) renderScoreTable();
     try { localStorage.setItem('yacht_hints', state.showHints ? '1' : '0'); } catch (err) {}
   });
 
-  document.getElementById('btn-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('active'));
-  document.getElementById('btn-close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('active'));
+  on('btn-rules', 'click', () => document.getElementById('modal-rules')?.classList.add('active'));
+  on('btn-close-rules', 'click', () => document.getElementById('modal-rules')?.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
+      document.getElementById(btn.dataset.tab)?.classList.add('active');
     });
   });
 
-  document.getElementById('btn-play-again').addEventListener('click', () => {
-    if (state.mode === 'online') {
+  on('btn-play-again', 'click', () => {
+    if (state.mode === 'online' && typeof voteForRematch === 'function') {
       voteForRematch();
     } else {
-      document.getElementById('modal-gameover').classList.remove('active');
+      document.getElementById('modal-gameover')?.classList.remove('active');
       startGame();
     }
   });
-  document.getElementById('btn-to-menu').addEventListener('click', () => {
-    leaveOnlineRoom();
-    document.getElementById('modal-gameover').classList.remove('active');
-    document.getElementById('screen-game').classList.remove('active');
-    document.getElementById('screen-setup').classList.add('active');
+  on('btn-to-menu', 'click', () => {
+    if (typeof leaveOnlineRoom === 'function') leaveOnlineRoom();
+    document.getElementById('modal-gameover')?.classList.remove('active');
+    document.getElementById('screen-game')?.classList.remove('active');
+    document.getElementById('screen-setup')?.classList.add('active');
   });
 
   window.addEventListener('resize', () => {
-    if (document.getElementById('screen-game').classList.contains('active')) renderScoreTable();
+    if (document.getElementById('screen-game')?.classList.contains('active')) renderScoreTable();
   });
 }
 
