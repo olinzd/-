@@ -1,76 +1,78 @@
-class SoundEngine {
-  constructor() {
-    this.ctx = null;
-    this.enabled = true;
-    this.volume = 0.8;
-    this.haptics = true;
-  }
-
-  init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
+if (!window.SoundEngine) {
+  window.SoundEngine = class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.volume = 0.8;
+      this.haptics = true;
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
     }
-  }
 
-  setVolume(val) {
-    this.volume = Math.max(0, Math.min(1, val));
-  }
-
-  vibrate(pattern) {
-    if (this.haptics && navigator.vibrate) {
-      try { navigator.vibrate(pattern); } catch (e) {}
+    setVolume(val) {
+      this.volume = Math.max(0, Math.min(1, val));
     }
-  }
 
-  tone(freq, type, duration, delay = 0, volMult = 0.25) {
-    if (!this.enabled || this.volume <= 0) return;
-    try {
-      this.init();
-      if (!this.ctx) return;
-      const t0 = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t0);
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(volMult * this.volume, t0 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + duration + 0.02);
-    } catch (e) {}
-  }
-
-  roll() {
-    this.vibrate(new Array(18, 25, 18));
-    for (let i = 0; i < 4; i++) {
-      this.tone(180 + Math.random() * 160, 'triangle', 0.07, i * 0.055, 0.22);
+    vibrate(pattern) {
+      if (this.haptics && navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
     }
-  }
 
-  hold() { this.vibrate(12); this.tone(520, 'sine', 0.08, 0, 0.2); }
-  tick() { this.vibrate(8); this.tone(680, 'triangle', 0.04, 0, 0.14); }
-  score() { this.vibrate(22); this.tone(440, 'sine', 0.12, 0, 0.24); this.tone(587.33, 'sine', 0.18, 0.07, 0.26); }
-  myTurn() { this.vibrate(new Array(25, 40, 25)); this.tone(523.25, 'sine', 0.14, 0, 0.22); this.tone(659.25, 'sine', 0.2, 0.1, 0.24); }
-  win() {
-    this.vibrate(new Array(40, 50, 40, 50, 80));
-    new Array(523.25, 659.25, 783.99, 1046.5).forEach((f, i) => this.tone(f, 'triangle', 0.35, i * 0.11, 0.28));
-  }
-  reaction(emoji) {
-    this.vibrate(14);
-    const map = { '😂': 620, '🔥': 480, '😱': 740, '👏': 560, '💀': 240, '👑': 680 };
-    const base = map[emoji] || 540;
-    this.tone(base, 'sine', 0.12, 0, 0.2);
-    this.tone(base * 1.25, 'sine', 0.16, 0.08, 0.22);
-  }
+    tone(freq, type, duration, delay = 0, volMult = 0.25) {
+      if (!this.enabled || this.volume <= 0) return;
+      try {
+        this.init();
+        if (!this.ctx) return;
+        const t0 = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(volMult * this.volume, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.02);
+      } catch (e) {}
+    }
+
+    roll() {
+      this.vibrate(new Array(18, 25, 18));
+      for (let i = 0; i < 4; i++) {
+        this.tone(180 + Math.random() * 160, 'triangle', 0.07, i * 0.055, 0.22);
+      }
+    }
+
+    hold() { this.vibrate(12); this.tone(520, 'sine', 0.08, 0, 0.2); }
+    tick() { this.vibrate(8); this.tone(680, 'triangle', 0.04, 0, 0.14); }
+    score() { this.vibrate(22); this.tone(440, 'sine', 0.12, 0, 0.24); this.tone(587.33, 'sine', 0.18, 0.07, 0.26); }
+    myTurn() { this.vibrate(new Array(25, 40, 25)); this.tone(523.25, 'sine', 0.14, 0, 0.22); this.tone(659.25, 'sine', 0.2, 0.1, 0.24); }
+    win() {
+      this.vibrate(new Array(40, 50, 40, 50, 80));
+      new Array(523.25, 659.25, 783.99, 1046.5).forEach((f, i) => this.tone(f, 'triangle', 0.35, i * 0.11, 0.28));
+    }
+    reaction(emoji) {
+      this.vibrate(14);
+      const map = { '😂': 620, '🔥': 480, '😱': 740, '👏': 560, '💀': 240, '👑': 680 };
+      const base = map[emoji] || 540;
+      this.tone(base, 'sine', 0.12, 0, 0.2);
+      this.tone(base * 1.25, 'sine', 0.16, 0.08, 0.22);
+    }
+  };
 }
 
-const sound = new SoundEngine();
+window.sound = window.sound || new window.SoundEngine();
 
 function showToast(msg) {
   const layer = document.getElementById('toast-layer');
