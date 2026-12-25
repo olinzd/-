@@ -85,7 +85,7 @@
               <h3 class="case-name">СТАРТОВЫЙ КЕЙС</h3>
               <p class="case-desc">Скины кубиков, фоны ника и эмодзи-статусы</p>
             </div>
-            <button id="btn-buy-case-1" class="btn btn-primary btn-sm" disabled>100 $ • СКОРО</button>
+            <button id="btn-buy-case-1" class="btn btn-primary btn-sm" disabled>100 $ • ОТКРЫТЬ</button>
           </div>
         </div>
       </section>
@@ -196,7 +196,7 @@
         <button id="btn-close-login" class="icon-btn">✕</button>
       </div>
       <div class="text-center">
-        <p class="dice-hint" style="margin-bottom: 18px;">Войдите через Google, чтобы копить уровень, XP и валюту $ в онлайн-играх, а также открывать кейсы и кастомизацию.</p>
+        <p class="dice-hint" style="margin-bottom: 18px;">Войдите через Google, чтобы копить XP и $ в мультиплеере, а также получить доступ к кастомизации.</p>
         <button id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
       </div>
     </div>
@@ -245,31 +245,63 @@
           <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
         </div>
 
-        <div class="hotbar-section">
-          <span class="field-label">КАСТОМИЗАЦИЯ (ИНВЕНТАРЬ)</span>
-          <div class="hotbar-grid">
-            <button type="button" class="hotbar-slot" data-slot="diceSkin">
-              <span class="hotbar-icon">🎲</span>
-              <span class="hotbar-name">Кубики</span>
-              <span class="hotbar-item-lbl">Классика</span>
-            </button>
-            <button type="button" class="hotbar-slot" data-slot="nickBg">
-              <span class="hotbar-icon">🖼️</span>
-              <span class="hotbar-name">Фон ника</span>
-              <span class="hotbar-item-lbl">Стандарт</span>
-            </button>
-            <button type="button" class="hotbar-slot" data-slot="nickEmoji">
-              <span class="hotbar-icon">✨</span>
-              <span class="hotbar-name">Эмодзи ника</span>
-              <span class="hotbar-item-lbl">Нет</span>
-            </button>
-          </div>
-        </div>
+   <div class="hotbar-section" style="position: relative;">
+     <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
+       <div class="picker-header">
+         <span id="hotbar-picker-title" class="field-label" style="margin:0;">ИНВЕНТАРЬ</span>
+         <button type="button" id="btn-close-picker" class="icon-btn-mini">✕</button>
+       </div>
+       <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
+     </div>
+
+     <span class="field-label">КАСТОМИЗАЦИЯ (ИНВЕНТАРЬ)</span>
+     <div class="hotbar-grid">
+       <button type="button" class="hotbar-slot" data-slot="diceSkin">
+         <span class="hotbar-icon">🎲</span>
+         <span class="hotbar-name">Кубики</span>
+         <span class="hotbar-item-lbl" id="hotbar-lbl-diceSkin">Классика</span>
+       </button>
+       <button type="button" class="hotbar-slot" data-slot="nickEffect">
+         <span class="hotbar-icon">✨</span>
+         <span class="hotbar-name">Эффект ника</span>
+         <span class="hotbar-item-lbl" id="hotbar-lbl-nickEffect">Нет</span>
+       </button>
+       <button type="button" class="hotbar-slot" data-slot="nickEmoji">
+         <span class="hotbar-icon">🏷️</span>
+         <span class="hotbar-name">Эмодзи ника</span>
+         <span class="hotbar-item-lbl" id="hotbar-lbl-nickEmoji">Нет</span>
+       </button>
+     </div>
+   </div>
+
 
         <button id="btn-google-logout" class="btn btn-secondary w-full">ВЫЙТИ ИЗ АККАУНТА</button>
       </div>
     </div>
   </div>
+    <div id="modal-case" class="modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2>📦 СТАРТОВЫЙ КЕЙС</h2>
+        <button id="btn-close-case" class="icon-btn">✕</button>
+      </div>
+
+      <div id="case-preview-stage">
+        <p class="dice-hint" style="margin-bottom: 12px;">Возможный дроп (каждый предмет с шансом 10% выпадает в Особой версии):</p>
+        <div id="case-preview-grid" class="case-preview-grid"></div>
+      </div>
+
+      <div id="case-roulette-stage" class="case-roulette-stage hidden">
+        <div class="roulette-pointer">▼</div>
+        <div id="case-roulette-track" class="case-roulette-track"></div>
+      </div>
+
+      <div id="case-result-box" class="case-result-box hidden"></div>
+
+      <button id="btn-spin-case" class="btn btn-primary btn-lg w-full" style="margin-top: 16px;">ОТКРЫТЬ ЗА 100 $</button>
+    </div>
+  </div>
+
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -376,6 +408,7 @@
   <script src="config.js"></script>
   <script src="rules.js"></script>
   <script src="auth.js"></script>
+  <script src="cosmetics.js"></script>
   <script src="effects.js"></script>
   <script src="ui.js"></script>
   <script src="network.js"></script>
