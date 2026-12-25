@@ -5,6 +5,14 @@ function renderDice(animate = false) {
   container.innerHTML = '';
   const isPhys = state.mode === 'physical';
 
+  const activePlayer = state.players[state.currentPlayerIndex];
+  const skinId = (activePlayer && activePlayer.equipped && activePlayer.equipped.diceSkin)
+    ? activePlayer.equipped.diceSkin
+    : ((typeof authState !== 'undefined' && authState.profile && authState.profile.equipped)
+      ? (authState.profile.equipped.diceSkin || 'classic')
+      : 'classic');
+  container.className = 'dice-container dice-skin-' + skinId;
+
   state.dice.forEach((value, idx) => {
     const slot = document.createElement('div');
     slot.className = 'die-slot';
@@ -62,7 +70,8 @@ function updateRollControls() {
   const rollNum = 3 - state.rollsLeft;
 
   const isPlayerOffline = isOnline && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
-  document.getElementById('current-player-name').textContent = isPlayerOffline ? (p.name + ' (не в сети)') : p.name;
+  const emojiPrefix = (p.equipped && p.equipped.nickEmoji) ? (p.equipped.nickEmoji + ' ') : '';
+  document.getElementById('current-player-name').textContent = emojiPrefix + (isPlayerOffline ? (p.name + ' (не в сети)') : p.name);
   document.getElementById('current-round').textContent = Math.min(state.round, 13);
 
   const btnRoll = document.getElementById('btn-roll');
@@ -123,6 +132,12 @@ function createRow(cellsData, rowClass = '') {
       dot.className = 'player-color-dot';
       dot.style.backgroundColor = cell.isOffline ? '#64748B' : cell.colorHex;
       el.appendChild(dot);
+      if (cell.nickEmoji) {
+        const em = document.createElement('span');
+        em.className = 'nick-status-emoji';
+        em.textContent = cell.nickEmoji + ' ';
+        el.appendChild(em);
+      }
       el.appendChild(document.createTextNode(cell.text));
       if (cell.isOffline) {
         const tag = document.createElement('span');
@@ -199,6 +214,103 @@ function buildCategoryRow(cat) {
   return createRow(cells);
 }
 
+function animateScoreCounter(targetEl, item) {
+  if (!targetEl) return;
+  const lvl = item.diff >= 50 ? 4 : item.diff >= 30 ? 3 : item.diff >= 15 ? 2 : 1;
+  const hasFire = lvl >= 3;
+  if (hasFire) sound.reaction('fire');
+
+  targetEl.textContent = '';
+  const wrap = document.createElement('span');
+  wrap.className = 'score-counter-wrap';
+
+  if (hasFire) {
+    const fire = document.createElement('span');
+    fire.className = 'score-fire-bg';
+    fire.textContent = '🔥';
+    wrap.appendChild(fire);
+  }
+
+  const numSpan = document.createElement('span');
+  numSpan.className = 'score-counter-num ticking-lvl-' + lvl;
+  numSpan.textContent = String(item.from);
+  wrap.appendChild(numSpan);
+  targetEl.appendChild(wrap);
+
+  const duration = 380 + lvl * 130;
+  const startTime = performance.now();
+  const step = (now) => {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(item.from + (item.to - item.from) * eased);
+    numSpan.textContent = String(current);
+    if (progress < 1) requestAnimationFrame(step);
+    else numSpan.textContent = String(item.to);
+  };
+  requestAnimationFrame(step);
+}
+
+function renderMobileBottomDock(colWidths, animQueue) {
+  const dock = document.getElementById('mobile-bottom-dock');
+  if (!dock) return;
+  const isMobile = window.innerWidth <= 960;
+  if (!isMobile || state.players.length === 0) {
+    dock.innerHTML = '';
+    return;
+  }
+
+  dock.innerHTML = '';
+  const lead = document.createElement('div');
+  lead.className = 'dock-lead';
+  lead.innerHTML = '<span class="dock-lead-top">ИГРОКИ</span><span class="dock-lead-bot">ИТОГО</span>';
+  dock.appendChild(lead);
+
+  const playersWrap = document.createElement('div');
+  playersWrap.className = 'dock-players';
+
+  const cardEls = new Array();
+  state.players.forEach((p, idx) => {
+    const t = getPlayerTotals(p);
+    const isActive = idx === state.currentPlayerIndex && state.round <= 13;
+    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
+    const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
+    const nickBg = (p.equipped && p.equipped.nickBg) ? p.equipped.nickBg : 'default';
+    const nickEmoji = (p.equipped && p.equipped.nickEmoji) ? p.equipped.nickEmoji : '';
+
+    const col = document.createElement('div');
+    col.className = 'dock-player-col nick-bg-' + nickBg + (isActive ? ' active' : '') + (isOffline ? ' offline' : '');
+    if (colWidths[idx]) {
+      col.style.flexBasis = colWidths[idx];
+      col.style.width = colWidths[idx];
+    }
+
+    const nameRow = document.createElement('div');
+    nameRow.className = 'dock-player-name';
+    const dot = document.createElement('span');
+    dot.className = 'player-color-dot';
+    dot.style.backgroundColor = isOffline ? '#64748B' : cHex;
+    nameRow.appendChild(dot);
+    if (nickEmoji) {
+      const em = document.createElement('span');
+      em.className = 'nick-status-emoji';
+      em.textContent = nickEmoji + ' ';
+      nameRow.appendChild(em);
+    }
+    nameRow.appendChild(document.createTextNode(p.name));
+
+    const scoreRow = document.createElement('div');
+    scoreRow.className = 'dock-player-score';
+    scoreRow.textContent = String(t.grandTotal);
+
+    col.append(nameRow, scoreRow);
+    playersWrap.appendChild(col);
+    cardEls.push(scoreRow);
+  });
+
+  dock.appendChild(playersWrap);
+  animQueue.forEach(item => animateScoreCounter(cardEls[item.pIdx], item));
+}
+
 function renderScoreTable() {
   const table = document.getElementById('score-table');
   const wrapper = table.parentElement;
@@ -221,21 +333,29 @@ function renderScoreTable() {
 
   const cols = colgroup.children;
   cols[0].style.width = isMobile ? '108px' : '195px';
+  const colWidths = new Array();
 
   if (!isMobile) {
     const pct = (100 / Math.max(1, count)).toFixed(2) + '%';
-    for (let i = 0; i < count; i++) cols[i + 1].style.width = pct;
+    for (let i = 0; i < count; i++) {
+      cols[i + 1].style.width = pct;
+      colWidths.push(pct);
+    }
   } else if (count <= 4) {
     const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
     const weights = state.players.map((_, idx) => (idx === activeIdx ? 1.65 : 0.85));
     const sumW = weights.reduce((a, b) => a + b, 0);
     weights.forEach((w, i) => {
-      cols[i + 1].style.width = ((w / sumW) * 100).toFixed(2) + '%';
+      const pct = ((w / sumW) * 100).toFixed(2) + '%';
+      cols[i + 1].style.width = pct;
+      colWidths.push(pct);
     });
   } else {
     const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
     for (let i = 0; i < count; i++) {
-      cols[i + 1].style.width = i === activeIdx ? '104px' : '56px';
+      const px = i === activeIdx ? '104px' : '56px';
+      cols[i + 1].style.width = px;
+      colWidths.push(px);
     }
   }
 
@@ -244,17 +364,21 @@ function renderScoreTable() {
   if (oldThead) oldThead.remove();
   if (oldTbody) oldTbody.remove();
 
-  const thead = document.createElement('thead');
-  const headCells = [{ tag: 'th', text: 'Комбинация' }];
-  state.players.forEach((p, idx) => {
-    const isActive = idx === state.currentPlayerIndex && state.round <= 13;
-    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
-    const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
-    const cls = 'player-col ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' player-offline' : '');
-    headCells.push({ tag: 'th', text: p.name, colorHex: cHex, isOffline, className: cls.trim() });
-  });
-  thead.appendChild(createRow(headCells));
-  table.appendChild(thead);
+  if (!isMobile) {
+    const thead = document.createElement('thead');
+    const headCells = [{ tag: 'th', text: 'Комбинация' }];
+    state.players.forEach((p, idx) => {
+      const isActive = idx === state.currentPlayerIndex && state.round <= 13;
+      const isOffline = state.mode === 'online' && p.peerId && state.onlineIds.size > 0 && !state.onlineIds.has(p.peerId);
+      const cHex = p.color ? p.color.hex : PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
+      const nickBg = (p.equipped && p.equipped.nickBg) ? p.equipped.nickBg : 'default';
+      const nickEmoji = (p.equipped && p.equipped.nickEmoji) ? p.equipped.nickEmoji : '';
+      const cls = 'player-col nick-bg-' + nickBg + ' ' + (isActive ? 'active-col' : 'inactive-col') + (isOffline ? ' player-offline' : '');
+      headCells.push({ tag: 'th', text: p.name, colorHex: cHex, nickEmoji, isOffline, className: cls.trim() });
+    });
+    thead.appendChild(createRow(headCells));
+    table.appendChild(thead);
+  }
 
   const tbody = document.createElement('tbody');
   const spanAll = state.players.length + 1;
@@ -296,46 +420,16 @@ function renderScoreTable() {
     }
   });
   tbody.appendChild(createRow(yBonusCells, 'row-summary'));
-  const grandTr = createRow(grandCells, 'row-grand-total');
-  tbody.appendChild(grandTr);
-  table.appendChild(tbody);
 
-  animQueue.forEach(item => {
-    const td = grandTr.children[item.pIdx + 1];
-    if (!td) return;
-    const lvl = item.diff >= 50 ? 4 : item.diff >= 30 ? 3 : item.diff >= 15 ? 2 : 1;
-    const hasFire = lvl >= 3;
-    if (hasFire) sound.reaction('fire');
-
-    td.textContent = '';
-    const wrap = document.createElement('span');
-    wrap.className = 'score-counter-wrap';
-
-    if (hasFire) {
-      const fire = document.createElement('span');
-      fire.className = 'score-fire-bg';
-      fire.textContent = '🔥';
-      wrap.appendChild(fire);
-    }
-
-    const numSpan = document.createElement('span');
-    numSpan.className = 'score-counter-num ticking-lvl-' + lvl;
-    numSpan.textContent = String(item.from);
-    wrap.appendChild(numSpan);
-    td.appendChild(wrap);
-
-    const duration = 380 + lvl * 130;
-    const startTime = performance.now();
-    const step = (now) => {
-      const progress = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(item.from + (item.to - item.from) * eased);
-      numSpan.textContent = String(current);
-      if (progress < 1) requestAnimationFrame(step);
-      else numSpan.textContent = String(item.to);
-    };
-    requestAnimationFrame(step);
-  });
+  if (!isMobile) {
+    const grandTr = createRow(grandCells, 'row-grand-total');
+    tbody.appendChild(grandTr);
+    table.appendChild(tbody);
+    animQueue.forEach(item => animateScoreCounter(grandTr.children[item.pIdx + 1], item));
+  } else {
+    table.appendChild(tbody);
+    renderMobileBottomDock(colWidths, animQueue);
+  }
 }
 
 function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
