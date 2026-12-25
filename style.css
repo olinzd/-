@@ -250,14 +250,14 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .subtotal-row td { background: var(--bg-elevated) !important; font-weight: 800; }
 .total-row td { background: var(--bg-subtle) !important; font-family: 'Days One', sans-serif; font-size: 17px; border-bottom: none; }
 
-.score-table td.active-col- { background: rgba(84, 70, 245, 0.07); }
-[data-theme="dark"] .score-table td.active-col- { background: rgba(91, 123, 255, 0.09); }
+.score-table td.active-col-cell { background: rgba(84, 70, 245, 0.07); }
+[data-theme="dark"] .score-table td.active-col-cell { background: rgba(91, 123, 255, 0.09); }
 
-.score- { font-weight: 800; }
-.score-.available { cursor: pointer; background: var(--success-bg); color: var(--success-text); border-radius: 8px; }
-.score-.available:hover { transform: scale(1.04); }
-.score-.zero-option { cursor: pointer; color: var(--text-muted); border: 1.5px dashed var(--border-strong); border-radius: 8px; }
-.score-.zero-option:hover { color: var(--text-primary); background: var(--bg-hover); }
+.score-cell { font-weight: 800; }
+.score-table td.score-cell.available { cursor: pointer; background: var(--success-bg); color: var(--success-text); border-radius: 8px; }
+.score-table td.score-cell.available:hover { transform: scale(1.04); }
+.score-table td.score-cell.zero-option { cursor: pointer; color: var(--text-muted); border: 1.5px dashed var(--border-strong); border-radius: 8px; }
+.score-table td.score-cell.zero-option:hover { color: var(--text-primary); background: var(--bg-hover); }
 
 .score-cell.filled {
   position: relative;
