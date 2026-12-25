@@ -902,3 +902,52 @@ input:checked + .slider::before { transform: translateX(24px); }
 @keyframes fxStormFlash { 0%, 100% { opacity: 0.5; filter: brightness(1); } 48% { opacity: 0.6; filter: brightness(1); } 50% { opacity: 1; filter: brightness(1.7); } 54% { opacity: 0.55; } }
 @keyframes fxAuroraWave { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes fxFloatHearts { 0% { transform: translateY(40%) scale(0.85); opacity: 0; } 50% { opacity: 0.95; } 100% { transform: translateY(-45%) scale(1.05); opacity: 0; } }
+/* Укрупнение SVG-статусов в инвентаре и фотошоп-наложения для Особых версий */
+.picker-item-btn .status-svg-icon,
+.case-preview-item .status-svg-icon,
+.roulette-card .status-svg-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.status-preview-wrap,
+.nick-status-emoji {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Золотой перелив и блик на SVG */
+.special-em-gold .status-svg-icon {
+  filter: sepia(1) saturate(4.5) hue-rotate(8deg) brightness(1.25) drop-shadow(0 0 7px rgba(250, 204, 21, 0.9));
+  animation: svgGoldPulse 2.4s ease-in-out infinite;
+}
+
+/* Тёмно-фиолетовый теневой фильтр с ярким неоновым ореолом на SVG */
+.special-em-shadow .status-svg-icon {
+  filter: brightness(0.65) contrast(1.45) drop-shadow(0 0 6px #A855F7) drop-shadow(0 0 12px #6D28D9);
+  animation: svgShadowPulse 2.6s ease-in-out infinite;
+}
+
+/* Живой радужный перелив hue-rotate по всей SVG-иконке */
+.special-em-rainbow .status-svg-icon {
+  filter: saturate(1.8) brightness(1.15) drop-shadow(0 0 7px rgba(236, 72, 153, 0.85));
+  animation: svgRainbowSpin 3s linear infinite;
+}
+
+@keyframes svgGoldPulse {
+  0%, 100% { filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 5px rgba(250, 204, 21, 0.75)); }
+  50% { filter: sepia(0.85) saturate(5) hue-rotate(12deg) brightness(1.45) drop-shadow(0 0 11px rgba(255, 255, 255, 0.95)); }
+}
+
+@keyframes svgShadowPulse {
+  0%, 100% { filter: brightness(0.6) contrast(1.4) drop-shadow(0 0 5px #8B5CF6); }
+  50% { filter: brightness(0.85) contrast(1.6) drop-shadow(0 0 12px #C084FC); }
+}
+
+@keyframes svgRainbowSpin {
+  0% { filter: hue-rotate(0deg) saturate(1.8) brightness(1.15) drop-shadow(0 0 7px rgba(244, 63, 94, 0.85)); }
+  50% { filter: hue-rotate(180deg) saturate(1.8) brightness(1.2) drop-shadow(0 0 7px rgba(56, 189, 248, 0.85)); }
+  100% { filter: hue-rotate(360deg) saturate(1.8) brightness(1.15) drop-shadow(0 0 7px rgba(244, 63, 94, 0.85)); }
+}
