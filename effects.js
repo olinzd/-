@@ -71,6 +71,7 @@ class SoundEngine {
 }
 
 const sound = new SoundEngine();
+
 function showToast(msg) {
   const layer = document.getElementById('toast-layer');
   if (!layer || !msg) return;
@@ -87,11 +88,11 @@ function showToast(msg) {
 
 function checkSpecialCombos() {
   if (!state.hasRolledThisTurn || typeof calculateScore !== 'function') {
-    state.highlightedIndices = new Array();
+    state.highlightedIndices = [];
     return;
   }
   if (calculateScore('yahtzee', state.dice) === 50) {
-    state.highlightedIndices = new Array(0, 1, 2, 3, 4);
+    state.highlightedIndices =;
     const key = 'yahtzee_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
@@ -101,12 +102,11 @@ function checkSpecialCombos() {
     return;
   }
   if (calculateScore('largeStraight', state.dice) === 40) {
-    state.highlightedIndices = new Array(0, 1, 2, 3, 4);
+    state.highlightedIndices =;
     return;
   }
-  state.highlightedIndices = new Array();
+  state.highlightedIndices = [];
 }
-
 function launchConfetti() {
   const layer = document.getElementById('confetti-layer');
   if (!layer) return;
@@ -134,6 +134,7 @@ function launchConfetti() {
     setTimeout(() => piece.remove(), 2600);
   }
 }
+
 function renderVisualRules() {
   const list = document.getElementById('visual-combos-list');
   if (!list || typeof CATEGORIES === 'undefined') return;
@@ -153,11 +154,11 @@ function renderVisualRules() {
 
     const diceRow = document.createElement('div');
     diceRow.className = 'mini-dice-row';
-    const sample = cat.sample || new Array(1, 2, 3, 4, 5);
+    const sample = cat.sample ||;
     sample.forEach((val, idx) => {
       const md = document.createElement('div');
       md.className = 'mini-die' + (cat.dimFrom && idx >= cat.dimFrom ? ' dimmed' : '');
-      const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : new Array();
+      const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : [];
       for (let c = 0; c < 9; c++) {
         const dot = document.createElement('span');
         if (pips.includes(c)) dot.className = 'pip';
