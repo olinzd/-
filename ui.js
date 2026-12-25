@@ -207,7 +207,8 @@ function createRow(cellsData, rowClass = '') {
 function buildCategoryRow(cat) {
   const cells = [{ text: cat.name }];
   state.players.forEach((p, idx) => {
-    const val = p.scores[cat.id];
+    if (!p.scores) p.scores = {};
+const val = p.scores[cat.id];
     const isColActive = idx === state.currentPlayerIndex && state.round <= 13;
     const colCls = isColActive ? ' active-col-cell' : '';
     const isActivePlayer = isColActive && isMyTurn();
