@@ -380,3 +380,10 @@ function updateHotbarLabels() {
     lbl.textContent = meta ? (meta.name + (parsed.isSpecial ? ' ✦' : '')) : 'Классика';
   });
 }
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('btn-buy-case-1')?.addEventListener('click', openCaseModal);
+  document.getElementById('btn-close-case')?.addEventListener('click', () => document.getElementById('modal-case')?.classList.remove('active'));
+  document.getElementById('btn-spin-case')?.addEventListener('click', spinStarterCase);
+  document.getElementById('btn-close-picker')?.addEventListener('click', () => document.getElementById('hotbar-picker-popover')?.classList.add('hidden'));
+  document.querySelectorAll('.hotbar-slot').forEach(btn => btn.addEventListener('click', () => openEquipPicker(btn.dataset.slot)));
+});
