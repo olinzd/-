@@ -22,21 +22,20 @@ const TABLE_PALETTES = {
 };
 
 const RETRO_CAMERAS = [
-  { type: 'static', pos: [0, 7.6, 5.4], look: [0, 0, 0.2] },
-  { type: 'pan', from: [-4.5, 6.2, 5.8], to: [4.5, 6.2, 5.8], look: [0, 0, 0] },
+  { type: 'static', pos: Array.of(0, 7.6, 5.4), look: Array.of(0, 0, 0.2) },
+  { type: 'pan', from: Array.of(-4.5, 6.2, 5.8), to: Array.of(4.5, 6.2, 5.8), look: Array.of(0, 0, 0) },
   { type: 'orbit', radius: 7.4, height: 5.6, speed: 0.24 },
-  { type: 'pan', from: [0, 9.2, 1.6], to: [0, 6.8, 6.4], look: [0, 0, 0] },
-  { type: 'static', pos: [4.8, 5.4, 4.8], look: [-0.2, 0, -0.2] }
+  { type: 'pan', from: Array.of(0, 9.2, 1.6), to: Array.of(0, 6.8, 6.4), look: Array.of(0, 0, 0) },
+  { type: 'static', pos: Array.of(4.8, 5.4, 4.8), look: Array.of(-0.2, 0, -0.2) }
 ];
 
-// Повороты куба так, чтобы нужное число оказалось сверху (+Y)
 const FACE_EULERS = {
-  1: [0, 0, Math.PI / 2],
-  2: [0, 0, -Math.PI / 2],
-  3:,
-  4: [Math.PI, 0, 0],
-  5: [-Math.PI / 2, 0, 0],
-  6: [Math.PI / 2, 0, 0]
+  1: Array.of(0, 0, Math.PI / 2),
+  2: Array.of(0, 0, -Math.PI / 2),
+  3: Array.of(0, 0, 0),
+  4: Array.of(Math.PI, 0, 0),
+  5: Array.of(-Math.PI / 2, 0, 0),
+  6: Array.of(Math.PI / 2, 0, 0)
 };
 
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
@@ -47,16 +46,9 @@ function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const ctx = cvs.getContext('2d');
 
   const isDark = themeName === 'dark';
-  let bg = isDark ? '#262c3d' : '#ffffff';
-  let pip = isDark ? '#f8faff' : '#1b1a2e';
-  let border = isDark ? '#3f4863' : '#cfcbe6';
-
-  if (skinId === 'dice_puzzle') {
-    const map = { 1: ['#ef4444', '#fff'], 2: ['#3b82f6', '#fff'], 3: ['#facc15', '#0f172a'], 4: ['#22c55e', '#fff'], 5: ['#f97316', '#fff'], 6: ['#f8fafc', '#0f172a'] };
-    bg = map[faceNum][0];
-    pip = map[faceNum][1];
-    border = '#0f172a';
-  }
+  const bg = isDark ? '#262c3d' : '#ffffff';
+  const pip = isDark ? '#f8faff' : '#1b1a2e';
+  const border = isDark ? '#3f4863' : '#cfcbe6';
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
@@ -64,16 +56,17 @@ function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   ctx.lineWidth = 14;
   ctx.strokeRect(7, 7, size - 14, size - 14);
 
-  const coords = [, [128, 64], [192, 64],
-, [128, 128], [192, 128],
-, [128, 192], [192, 192]
+  const coords = [
+    Array.of(64, 64), Array.of(128, 64), Array.of(192, 64),
+    Array.of(64, 128), Array.of(128, 128), Array.of(192, 128),
+    Array.of(64, 192), Array.of(128, 192), Array.of(192, 192)
   ];
   const active = PIP_MAP[faceNum] || [];
   ctx.fillStyle = pip;
   active.forEach(idx => {
-    const [cx, cy] = coords[idx];
+    const pt = coords[idx];
     ctx.beginPath();
-    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+    ctx.arc(pt[0], pt[1], 22, 0, Math.PI * 2);
     ctx.fill();
   });
 
@@ -82,7 +75,6 @@ function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   return tex;
 }
 function buildCubeMaterials(skinId, themeName) {
-  // Порядок граней BoxGeometry в Three.js: +X(1), -X(2), +Y(3), -Y(4), +Z(5), -Z(6)
   const order = Array.of(1, 2, 3, 4, 5, 6);
   return order.map(faceNum => {
     const key = themeName + '_' + skinId + '_' + faceNum;
@@ -106,7 +98,6 @@ function initScene3D() {
   scene3d.raycaster = new THREE.Raycaster();
   scene3d.pointer = new THREE.Vector2();
 
-  // Low-poly стол без освещения (чистые плоские полигоны в 4 цветах)
   const boardGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.35, 8);
   const rimGeo = new THREE.CylinderGeometry(6.15, 6.35, 0.45, 8);
   const inlayGeo = new THREE.RingGeometry(2.6, 4.6, 8);
@@ -122,9 +113,8 @@ function initScene3D() {
   scene3d.scene.add(rimMesh, boardMesh, inlayMesh);
   scene3d.tableMeshes = [boardMesh, rimMesh, inlayMesh];
 
-  // 5 строгих низкополигональных кубов без скруглений
   const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
-  const positions = [-2.5, -1.25, 0, 1.25, 2.5];
+  const positions = Array.of(-2.5, -1.25, 0, 1.25, 2.5);
   for (let i = 0; i < 5; i++) {
     const mesh = new THREE.Mesh(boxGeo, buildCubeMaterials('classic', 'dark'));
     mesh.position.set(positions[i], 0.54, 0.25);
@@ -138,7 +128,13 @@ function initScene3D() {
 
     scene3d.scene.add(mesh, ringMesh);
     scene3d.diceMeshes.push({ mesh, ringMesh, baseX: positions[i], baseZ: 0.25 });
-    scene3d.diceAnim.push({ active: false, t: 0, startRot:, targetRot:, spin: [0, 0, 0] });
+    scene3d.diceAnim.push({
+      active: false,
+      t: 0,
+      startRot: Array.of(0, 0, 0),
+      targetRot: Array.of(0, 0, 0),
+      spin: Array.of(0, 0, 0)
+    });
   }
 
   scene3d.renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -171,7 +167,7 @@ function mountScene3DHost() {
     target.appendChild(scene3d.renderer.domElement);
   }
   const w = target.clientWidth || (isMobile ? 320 : window.innerWidth);
-  const h = target.clientHeight || (isMobile ? 130 : window.innerHeight);
+  const h = target.clientHeight || (isMobile ? 136 : window.innerHeight);
   scene3d.renderer.setSize(w, h, false);
   scene3d.renderer.domElement.style.width = '100%';
   scene3d.renderer.domElement.style.height = '100%';
@@ -216,7 +212,7 @@ function syncScene3DDice(animate = false) {
       slot.mesh.userData.theme = theme;
     }
 
-    const baseEuler = FACE_EULERS[val] ||;
+    const baseEuler = FACE_EULERS[val] || Array.of(0, 0, 0);
     const isHeld = Boolean(state.held[i]);
     const isPreview = hasPreview && state.previewIndices.includes(i);
     const isCombo = !hasPreview && state.highlightedIndices.includes(i);
@@ -229,9 +225,9 @@ function syncScene3DDice(animate = false) {
     if (animate && !isHeld && state.mode !== 'physical') {
       anim.active = true;
       anim.t = 0;
-      anim.startRot = [slot.mesh.rotation.x, slot.mesh.rotation.y, slot.mesh.rotation.z];
-      anim.targetRot = [baseEuler[0], baseEuler[1] + (Math.random() - 0.5) * 0.35, baseEuler[2]];
-      anim.spin = [(Math.random() > 0.5 ? 1 : -1) * Math.PI * 4, Math.PI * 2, (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4];
+      anim.startRot = Array.of(slot.mesh.rotation.x, slot.mesh.rotation.y, slot.mesh.rotation.z);
+      anim.targetRot = Array.of(baseEuler[0], baseEuler[1] + (Math.random() - 0.5) * 0.35, baseEuler[2]);
+      anim.spin = Array.of((Math.random() > 0.5 ? 1 : -1) * Math.PI * 4, Math.PI * 2, (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4);
     } else if (!anim.active) {
       slot.mesh.rotation.set(baseEuler[0], baseEuler[1], baseEuler[2]);
       slot.mesh.position.y = isHeld ? 0.92 : 0.54;
@@ -246,7 +242,6 @@ function loopScene3D(now) {
   const dt = Math.min(0.05, (now - (scene3d.lastTime || now)) / 1000);
   scene3d.lastTime = now;
 
-  // Смена ретро-камеры каждые 5 секунд (на мобильном держим удобный верхний ракурс)
   if (scene3d.isMobileMode) {
     scene3d.camera.position.set(0, 6.4, 3.6);
     scene3d.camera.lookAt(0, 0.3, 0.25);
@@ -275,7 +270,6 @@ function loopScene3D(now) {
     }
   }
 
-  // Резкий старт броска и плавный доворот под выпавшее число
   scene3d.diceAnim.forEach((anim, i) => {
     if (!anim.active) return;
     anim.t += dt / 0.55;
@@ -294,6 +288,11 @@ function loopScene3D(now) {
         anim.targetRot[2] + anim.spin[2] * rem
       );
     }
+  });
+
+  const sec = now * 0.001;
+  scene3d.textureCache.forEach(tex => {
+    if (tex && tex.userData && tex.userData.isAnimated) tex.userData.updateFrame(sec);
   });
 
   scene3d.renderer.render(scene3d.scene, scene3d.camera);
