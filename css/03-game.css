@@ -11,15 +11,15 @@
 }
 #screen-game:not(.is-physical-mode) .scorecard-panel {
   pointer-events: auto;
-  width: 500px; max-width: 45vw; flex-shrink: 0;
+  width: 620px; max-width: 48vw; flex-shrink: 0;
 }
 #screen-game:not(.is-physical-mode) .dice-panel {
   display: contents;
 }
 #screen-game:not(.is-physical-mode) .turn-banner {
-  pointer-events: auto; position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+  pointer-events: auto; position: fixed; top: 100px; left: 50%; transform: translateX(-50%);
   z-index: 38; background: var(--bg-surface); border: 2.5px solid var(--border-color);
-  border-radius: 18px; padding: 8px 18px; box-shadow: var(--card-shadow);
+  border-radius: 18px; padding: 9px 20px; box-shadow: var(--card-shadow);
   display: flex; align-items: center; gap: 18px; margin: 0;
 }
 #screen-game:not(.is-physical-mode) .dice-arena {
