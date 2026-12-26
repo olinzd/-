@@ -34,7 +34,7 @@ function renderDice(animate = false) {
       container.style.display = 'none';
     } else {
       container.style.display = 'block';
-      container.style.height = '136px';
+      container.style.height = '196px';
     }
     return;
   }
@@ -151,8 +151,8 @@ function updateRollControls() {
     hint.textContent = isPlayerOffline ? 'Ждём возврата игрока (тайм-аут 45 сек)' : 'Наблюдайте за бросками соперника';
   } else if (!isPhys) {
     badge.textContent = canRoll ? 'БРОСОК ' + rollNum + ' ИЗ 3 • НАЖМИ' : 'БРОСОК 3 ИЗ 3 • ВЫБЕРИ ОЧКИ';
-    if (!state.hasRolledThisTurn) hint.textContent = p.name + ', нажмите на плашку броска выше';
-    else if (state.rollsLeft > 0) hint.textContent = 'Кликните по костям для холда или выберите строчку';
+    if (!state.hasRolledThisTurn) hint.textContent = p.name + ', нажмите на кнопку броска ниже';
+    else if (state.rollsLeft > 0) hint.textContent = 'Кликните по кубикам для холда или выберите строчку';
     else hint.textContent = 'Броски закончились — запишите результат в таблицу';
   } else {
     if (!state.hasRolledThisTurn) {
@@ -394,7 +394,7 @@ function renderScoreTable() {
   }
 
   const cols = colgroup.children;
-  cols[0].style.width = isMobile ? (count >= 6 ? '76px' : (count >= 4 ? '88px' : '102px')) : '185px';
+  cols[0].style.width = isMobile ? (count >= 6 ? '76px' : (count >= 4 ? '88px' : '102px')) : '145px';
   const colWidths = [];
 
   if (!isMobile) {
@@ -481,4 +481,9 @@ function renderScoreTable() {
   }
 }
 
-function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
+function renderAll(animate = false) {
+  document.getElementById('screen-game')?.classList.toggle('is-physical-mode', state.mode === 'physical');
+  renderDice(animate);
+  updateRollControls();
+  renderScoreTable();
+}
