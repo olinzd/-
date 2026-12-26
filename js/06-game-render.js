@@ -53,7 +53,6 @@ function renderDice(animate = false) {
     if (state.held[idx]) dieEl.classList.add('held');
     if (animate && !state.held[idx] && !isPhys) dieEl.classList.add('rolling');
 
-    // Если игрок навёл курсор на конкретную ячейку — подсвечиваем только её кубики, иначе лучшую доступную комбинацию
     if (hasPreview) {
       if (state.previewIndices.includes(idx)) dieEl.classList.add('combo-preview');
     } else if (state.highlightedIndices.includes(idx)) {
@@ -87,7 +86,6 @@ function renderDice(animate = false) {
     container.appendChild(slot);
   });
 }
-
 function updateRollControls() {
   const p = state.players[state.currentPlayerIndex];
   if (!p) return;
@@ -157,7 +155,6 @@ function updateRollControls() {
     }
   }
 }
-
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
@@ -165,13 +162,6 @@ function createRow(cellsData, rowClass = '') {
     const el = document.createElement(cell.tag || 'td');
     if (cell.colorHex) {
       if (cell.fxHtml) el.insertAdjacentHTML('beforeend', cell.fxHtml);
-      const dot = document.createElement('span');
-      dot.className = 'player-color-dot';
-      dot.style.backgroundColor = cell.isOffline ? '#64748B' : cell.colorHex;
-      dot.style.position = 'relative';
-      dot.style.zIndex = '2';
-      el.appendChild(dot);
-
       if (cell.emojiHtml) {
         const em = document.createElement('span');
         em.className = 'nick-status-emoji' + (cell.emSpec ? (' special-em-' + cell.emSpec) : '');
@@ -180,6 +170,12 @@ function createRow(cellsData, rowClass = '') {
         em.innerHTML = cell.emojiHtml + ' ';
         el.appendChild(em);
       }
+      const dot = document.createElement('span');
+      dot.className = 'player-color-dot';
+      dot.style.backgroundColor = cell.isOffline ? '#64748B' : cell.colorHex;
+      dot.style.position = 'relative';
+      dot.style.zIndex = '2';
+      el.appendChild(dot);
 
       const nameSpan = document.createElement('span');
       nameSpan.style.position = 'relative';
@@ -254,7 +250,6 @@ function buildCategoryRow(cat) {
   });
   return createRow(cells);
 }
-
 function animateScoreCounter(targetEl, item, hostColEl) {
   if (!targetEl) return;
   if (targetEl._animFrame) {
@@ -281,8 +276,9 @@ function animateScoreCounter(targetEl, item, hostColEl) {
   wrap.style.setProperty('--score-scale', scaleVal);
   wrap.style.setProperty('--score-wobble', wobbleDeg);
 
+  let fire = null;
   if (hasFire) {
-    const fire = document.createElement('span');
+    fire = document.createElement('span');
     fire.className = 'score-fire-bg';
     fire.style.fontSize = Math.round(22 + ratio * 16) + 'px';
     fire.textContent = '🔥';
@@ -307,22 +303,22 @@ function animateScoreCounter(targetEl, item, hostColEl) {
     } else {
       targetEl._animFrame = null;
       numSpan.textContent = String(item.to);
+      if (fire) fire.classList.add('fading-out');
       setTimeout(() => {
         wrap.className = 'total-score-wrap';
+        if (fire) fire.remove();
         if (hostColEl) hostColEl.classList.remove('is-scoring');
-      }, 360);
+      }, 420);
     }
   };
   targetEl._animFrame = requestAnimationFrame(step);
 }
+
 function renderMobileBottomDock(colWidths, animQueue) {
   const dock = document.getElementById('mobile-bottom-dock');
   if (!dock) return;
   const isMobile = window.innerWidth <= 820;
-  if (!isMobile || state.players.length === 0) {
-    dock.innerHTML = '';
-    return;
-  }
+  if (!isMobile || state.players.length === 0) { dock.innerHTML = ''; return; }
 
   dock.innerHTML = '';
   const lead = document.createElement('div');
@@ -332,9 +328,9 @@ function renderMobileBottomDock(colWidths, animQueue) {
 
   const playersWrap = document.createElement('div');
   playersWrap.className = 'dock-players';
-
   const cardEls = [];
   const colEls = [];
+
   state.players.forEach((p, idx) => {
     const t = getPlayerTotals(p);
     const isActive = idx === state.currentPlayerIndex && state.round <= 13;
@@ -344,10 +340,7 @@ function renderMobileBottomDock(colWidths, animQueue) {
 
     const col = document.createElement('div');
     col.className = 'dock-player-col nick-fx-' + vis.nickEffect + (vis.fxSpec ? (' special-' + vis.fxSpec) : '') + (isActive ? ' active' : '') + (isOffline ? ' offline' : '');
-    if (colWidths[idx]) {
-      col.style.flexBasis = colWidths[idx];
-      col.style.width = colWidths[idx];
-    }
+    if (colWidths[idx]) { col.style.flexBasis = colWidths[idx]; col.style.width = colWidths[idx]; }
     if (vis.fxHtml) col.insertAdjacentHTML('beforeend', vis.fxHtml);
 
     const nameRow = document.createElement('div');
@@ -355,17 +348,16 @@ function renderMobileBottomDock(colWidths, animQueue) {
     nameRow.style.position = 'relative';
     nameRow.style.zIndex = '2';
 
-    const dot = document.createElement('span');
-    dot.className = 'player-color-dot';
-    dot.style.backgroundColor = isOffline ? '#64748B' : cHex;
-    nameRow.appendChild(dot);
-
     if (vis.emojiHtml) {
       const em = document.createElement('span');
       em.className = 'nick-status-emoji' + (vis.emSpec ? (' special-em-' + vis.emSpec) : '');
       em.innerHTML = vis.emojiHtml + ' ';
       nameRow.appendChild(em);
     }
+    const dot = document.createElement('span');
+    dot.className = 'player-color-dot';
+    dot.style.backgroundColor = isOffline ? '#64748B' : cHex;
+    nameRow.appendChild(dot);
     nameRow.appendChild(document.createTextNode(p.name));
 
     const scoreRow = document.createElement('div');
@@ -383,7 +375,6 @@ function renderMobileBottomDock(colWidths, animQueue) {
   dock.appendChild(playersWrap);
   animQueue.forEach(item => animateScoreCounter(cardEls[item.pIdx], item, colEls[item.pIdx]));
 }
-
 function renderScoreTable() {
   const table = document.getElementById('score-table');
   const wrapper = table.parentElement;
@@ -458,7 +449,8 @@ function renderScoreTable() {
   const yBonusCells = [{ text: 'Бонус Яхта (+100)', className: 'col-combo' }];
   const grandCells = [{ text: 'ИТОГО', className: 'col-combo' }];
   const animQueue = [];
-  const scoredPIdx = state.lastScoredCell ? Number(state.lastScoredCell.split(':')[0]) : -1;
+  const scoredPIdx = typeof state.lastScoredPlayerIdx === 'number' ? state.lastScoredPlayerIdx : -1;
+  state.lastScoredPlayerIdx = -1;
 
   state.players.forEach((p, idx) => {
     const t = getPlayerTotals(p);
@@ -489,4 +481,3 @@ function renderScoreTable() {
 }
 
 function renderAll(animate = false) { renderDice(animate); updateRollControls(); renderScoreTable(); }
-
