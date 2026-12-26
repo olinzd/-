@@ -434,3 +434,29 @@ function buildCustomSkinTexture(faceNum, skinKey, themeName) {
   };
   return tex;
 }
+function attachCanvasSkins(rootEl = document) {
+  const canvases = rootEl.querySelectorAll('canvas.skin-2d-canvas');
+  if (!canvases.length) return;
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const nowSec = performance.now() * 0.001;
+  canvases.forEach(cvs => {
+    const skin = cvs.dataset.skin || 'classic';
+    const spec = cvs.dataset.spec || '';
+    const face = Number(cvs.dataset.face) || 5;
+    renderSkinFrame(cvs, face, skin, spec, theme, nowSec);
+  });
+}
+
+(function start2DSkinAnimator() {
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const canvases = document.querySelectorAll('canvas.skin-2d-canvas[data-anim="1"]');
+    if (!canvases.length) return;
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const sec = now * 0.001;
+    canvases.forEach(cvs => {
+      renderSkinFrame(cvs, Number(cvs.dataset.face) || 5, cvs.dataset.skin, cvs.dataset.spec || '', theme, sec);
+    });
+  }
+  requestAnimationFrame(tick);
+})();
