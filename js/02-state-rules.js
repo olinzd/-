@@ -7,7 +7,7 @@ const state = {
   onlineIds: new Set(),
   currentPlayerIndex: 0,
   round: 1,
-  dice:,
+  dice: Array.of(1, 2, 3, 4, 5),
   held: [false, false, false, false, false],
   rollsLeft: 3,
   hasRolledThisTurn: false,
@@ -38,6 +38,7 @@ function getComboIndices(categoryId, dice) {
   const counts = new Array(7).fill(0);
   dice.forEach(d => counts[d]++);
   const res = [];
+  const allFive = Array.of(0, 1, 2, 3, 4);
 
   const upperMap = { ones: 1, twos: 2, threes: 3, fours: 4, fives: 5, sixes: 6 };
   if (upperMap[categoryId]) {
@@ -59,12 +60,12 @@ function getComboIndices(categoryId, dice) {
 
   if (categoryId === 'fullHouse') {
     const maxC = Math.max(...counts);
-    if ((counts.includes(3) && counts.includes(2)) || maxC === 5) return;
+    if ((counts.includes(3) && counts.includes(2)) || maxC === 5) return allFive;
     return res;
   }
 
   if (categoryId === 'smallStraight') {
-    const seqs = [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]];
+    const seqs = [Array.of(1, 2, 3, 4), Array.of(2, 3, 4, 5), Array.of(3, 4, 5, 6)];
     for (const nums of seqs) {
       if (nums.every(n => dice.includes(n))) {
         nums.forEach(n => res.push(dice.indexOf(n)));
@@ -76,16 +77,16 @@ function getComboIndices(categoryId, dice) {
 
   if (categoryId === 'largeStraight') {
     const unique = [...new Set(dice)].sort((a, b) => a - b).join('');
-    if (unique === '12345' || unique === '23456') return;
+    if (unique === '12345' || unique === '23456') return allFive;
     return res;
   }
 
   if (categoryId === 'yahtzee') {
-    if (Math.max(...counts) === 5) return;
+    if (Math.max(...counts) === 5) return allFive;
     return res;
   }
 
-  if (categoryId === 'chance') return;
+  if (categoryId === 'chance') return allFive;
   return res;
 }
 
