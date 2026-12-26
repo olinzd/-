@@ -348,7 +348,14 @@ function renderProfileShowcase(animate = false) {
     nickBadge.innerHTML = '';
     if (nickEffect && nickEffect !== 'default') nickBadge.insertAdjacentHTML('beforeend', buildNickEffectLayerHtml(nickEffect, fxSpec, 7));
 
-    // Эмодзи статуса строго СЛЕВА от ника
+    const strongEl = document.createElement('strong');
+    strongEl.id = 'profile-nickname-text';
+    strongEl.className = 'profile-nick-val';
+    strongEl.style.position = 'relative';
+    strongEl.style.zIndex = '2';
+    strongEl.textContent = displayNick;
+    nickBadge.appendChild(strongEl);
+
     if (emBaseId) {
       const stSpan = document.createElement('span');
       stSpan.className = 'nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '');
@@ -357,14 +364,6 @@ function renderProfileShowcase(animate = false) {
       stSpan.innerHTML = getStatusIconHtml(emBaseId);
       nickBadge.appendChild(stSpan);
     }
-
-    const strongEl = document.createElement('strong');
-    strongEl.id = 'profile-nickname-text';
-    strongEl.className = 'profile-nick-val';
-    strongEl.style.position = 'relative';
-    strongEl.style.zIndex = '2';
-    strongEl.textContent = displayNick;
-    nickBadge.appendChild(strongEl);
   }
   const mobDie = document.getElementById('mob-shop-mini-die');
   const mobNick = document.getElementById('mob-shop-nick');
