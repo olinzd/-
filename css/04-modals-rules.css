@@ -22,6 +22,7 @@
 
 .online-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .room-banner { display: flex; justify-content: space-between; align-items: center; background: var(--bg-elevated); border: 2px solid var(--border-color); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; }
+.room-banner-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .room-code-display { font-family: 'Days One', sans-serif; font-size: 30px; letter-spacing: 0.14em; color: var(--accent-primary); }
 .code-input { text-align: center; font-family: 'Days One', sans-serif; font-size: 24px; letter-spacing: 0.2em; }
 .lobby-member { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--bg-elevated); border: 2px solid var(--border-color); font-weight: 700; }
