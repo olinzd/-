@@ -42,11 +42,34 @@ function openRulesModal() {
   switchRulesSlide(0);
   document.getElementById('modal-rules')?.classList.add('active');
 }
+
+function bindBackdropClose() {
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target !== backdrop) return;
+      if (backdrop.id === 'modal-gameover') return;
+      if (backdrop.id === 'modal-case' && typeof isCaseSpinning !== 'undefined' && isCaseSpinning) return;
+      if (backdrop.id === 'modal-mode-setup') leaveOnlineRoom();
+      backdrop.classList.remove('active');
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    const picker = document.getElementById('hotbar-picker-popover');
+    if (picker && !picker.classList.contains('hidden')) {
+      if (!picker.contains(e.target) && !e.target.closest('.hotbar-slot')) {
+        picker.classList.add('hidden');
+      }
+    }
+  });
+}
 function bindEvents() {
   const on = (id, ev, fn) => {
     const el = document.getElementById(id);
     if (el && typeof fn === 'function') el.addEventListener(ev, fn);
   };
+
+  bindBackdropClose();
 
   document.querySelectorAll('[data-nav-tab]').forEach(el => {
     el.addEventListener('click', () => {
