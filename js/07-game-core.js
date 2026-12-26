@@ -165,6 +165,7 @@ function selectCategory(categoryId) {
 
   if (state.round > 13) {
     endGame();
+    state.lastActionId = net.myId + '_' + Date.now();
     if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
     return;
   }
@@ -173,6 +174,7 @@ function selectCategory(categoryId) {
   const nextMsg = 'Ход переходит к ' + state.players[state.currentPlayerIndex].name;
   renderAll();
   showToast(nextMsg);
+  state.lastActionId = net.myId + '_' + Date.now();
   if (state.mode === 'online') broadcastState(false, nextMsg);
 }
 function endGame() {
