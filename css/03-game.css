@@ -1,6 +1,8 @@
 .stage-3d-bg {
   position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.92;
 }
+.mob-game-topbar { display: none; }
+
 #screen-game .game-layout {
   position: relative; z-index: 2;
   display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 18px; align-items: start;
@@ -81,7 +83,6 @@
   padding: 1px 6px; border-radius: 99px; letter-spacing: 0.06em; z-index: 12;
 }
 
-/* Зелёная подсветка подсказок поверх любых скинов и особых вариантов */
 .die.combo-highlight::before,
 .die.combo-preview::before {
   content: ''; position: absolute; inset: -4px; border-radius: 17px;
@@ -90,15 +91,9 @@
   pointer-events: none; z-index: 10;
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
-.die.combo-preview {
-  transform: translateY(-6px) scale(1.1);
-  z-index: 8;
-}
-.die.held.combo-preview {
-  transform: translateY(-11px) scale(1.1);
-}
+.die.combo-preview { transform: translateY(-6px) scale(1.1); z-index: 8; }
+.die.held.combo-preview { transform: translateY(-11px) scale(1.1); }
 
-/* Однократное резкое дёргание при броске */
 .die.rolling { animation: dieSingleKick 0.34s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards; }
 @keyframes dieSingleKick {
   0% { transform: scale(0.84) rotate(-14deg); }
@@ -131,10 +126,7 @@
   color: #4ADE80 !important;
   box-shadow: inset 0 0 0 1.5px rgba(34, 197, 94, 0.5);
 }
-[data-theme="light"] .score-cell.available {
-  background-color: rgba(22, 163, 74, 0.18) !important;
-  color: #15803D !important;
-}
+[data-theme="light"] .score-cell.available { background-color: rgba(22, 163, 74, 0.18) !important; color: #15803D !important; }
 .score-cell.available:hover { background-color: rgba(34, 197, 94, 0.38) !important; transform: scale(1.03); }
 .score-cell.zero-option { background-color: rgba(148, 163, 184, 0.08); color: var(--text-secondary); }
 .score-cell.zero-option:hover { background-color: rgba(239, 68, 68, 0.16) !important; color: #F87171 !important; }
@@ -163,11 +155,7 @@
   animation: fireFlicker 0.32s ease-in-out infinite alternate;
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
-.score-fire-bg.fading-out {
-  animation: none !important;
-  opacity: 0 !important;
-  transform: translateY(-10px) scale(0.5) !important;
-}
+.score-fire-bg.fading-out { animation: none !important; opacity: 0 !important; transform: translateY(-10px) scale(0.5) !important; }
 @keyframes fireFlicker {
   0% { transform: translateY(0) scale(0.95) rotate(-5deg); opacity: 0.85; }
   100% { transform: translateY(-5px) scale(1.16) rotate(5deg); opacity: 1; }
@@ -177,10 +165,7 @@
   text-shadow: 0 0 14px rgba(250, 204, 21, 0.85);
   animation: scoreWobbleScale 0.38s ease-in-out infinite alternate;
 }
-.total-score-wrap.is-counting.tier-0 .total-score-num {
-  color: var(--text-secondary); text-shadow: none;
-  animation: scoreZeroShake 0.32s ease-in-out 2;
-}
+.total-score-wrap.is-counting.tier-0 .total-score-num { color: var(--text-secondary); text-shadow: none; animation: scoreZeroShake 0.32s ease-in-out 2; }
 .total-score-wrap.is-counting.tier-3 .total-score-num,
 .total-score-wrap.is-counting.tier-4 .total-score-num {
   color: #FB923C;
@@ -195,27 +180,34 @@
 .mobile-bottom-dock { display: none; }
 
 @media (max-width: 820px) {
-  #screen-game .game-layout { grid-template-columns: 1fr; gap: 10px; padding-bottom: 104px; }
-  .dice-panel { position: sticky; top: 10px; z-index: 40; padding: 10px 12px; border-radius: 18px; }
+  .mob-game-topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; margin-bottom: 8px;
+  }
+  .mob-game-title { font-family: 'Days One', sans-serif; font-size: 18px; letter-spacing: 0.05em; }
+
+  #screen-game .game-layout { grid-template-columns: 1fr; gap: 10px; padding-bottom: 132px; }
+  .dice-panel { position: sticky; top: 8px; z-index: 40; padding: 10px 12px; border-radius: 18px; }
   .dice-arena { min-height: 146px; padding: 8px 8px 10px; }
   .arena-top-row { margin-bottom: 6px; }
   .dice-container { gap: 7px; min-height: 82px; }
   .die { width: 52px; height: 52px; border-radius: 12px; padding: 7px; }
   .pip { width: 8px; height: 8px; }
   .dice-hint { display: none; }
-  .scorecard-panel { border-radius: 18px; }
+  .scorecard-panel { border-radius: 18px; margin-bottom: 12px; }
   .score-table th, .score-table td { padding: 7px 4px; font-size: 12px; }
   .col-combo { font-size: 11.5px; }
 
   .mobile-bottom-dock {
-    display: flex; align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 65;
-    background: var(--bg-surface); border-top: 2.5px solid var(--border-strong);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35); min-height: 62px; overflow: visible;
+    display: flex; align-items: stretch; position: fixed; left: 10px; right: 10px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 65;
+    background: var(--bg-surface); border: 2.5px solid var(--border-strong); border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); min-height: 68px; overflow: visible;
   }
   .dock-lead {
     flex: 0 0 auto; width: 76px; display: flex; flex-direction: column; justify-content: center;
     padding: 6px 8px; background: var(--bg-subtle); border-right: 1.5px solid var(--border-color);
-    font-size: 10px; font-weight: 800; color: var(--text-secondary); line-height: 1.25;
+    border-radius: 15px 0 0 15px; font-size: 11px; font-weight: 800; color: var(--text-secondary); line-height: 1.25;
   }
   .dock-players { display: flex; flex: 1 1 auto; min-width: 0; overflow: visible; }
   .dock-player-col {
@@ -225,6 +217,6 @@
   }
   .dock-player-col:last-child { border-right: none; }
   .dock-player-col.active { background: rgba(59, 130, 246, 0.14); border-top: 3px solid var(--accent-primary); }
-  .dock-player-name { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .dock-player-score { font-family: 'Days One', sans-serif; font-size: 15px; line-height: 1.15; margin-top: 2px; }
+  .dock-player-name { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .dock-player-score { font-family: 'Days One', sans-serif; font-size: 17px; line-height: 1.15; margin-top: 2px; }
 }
