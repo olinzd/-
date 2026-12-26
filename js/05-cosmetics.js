@@ -79,6 +79,7 @@ const CASE_PRICE = 100;
 let isCaseSpinning = false;
 let currentPickerSlot = 'diceSkin';
 let currentPickerSort = 'rarity';
+let filterSpecialOnly = false;
 let profilePreviewFace = 5;
 
 function getFullItemTitle(item) { return item ? (SLOT_PREFIX[item.slot] || '') + item.name : ''; }
@@ -230,7 +231,7 @@ async function spinStarterCase() {
   const winIndex = 32;
   track.innerHTML = '';
   track.style.transition = 'none';
-  track.style.transform = 'translateX(0px)';
+  track.style.transform = 'translate3d(0px, 0, 0)';
 
   for (let i = 0; i < totalCards; i++) {
     const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p);
@@ -243,9 +244,15 @@ async function spinStarterCase() {
     track.appendChild(card);
   }
 
-  const cardWidth = 132;
-  const viewportW = stage.clientWidth || 320;
-  const targetX = -(winIndex * cardWidth - (viewportW / 2) + (cardWidth / 2) + (Math.floor(Math.random() * 50) - 25));
+  // Точный расчёт координат по реальному DOM-элементу (не уедет ни на телефоне, ни на ПК)
+  void track.offsetWidth;
+  const winCardEl = track.children[winIndex];
+  const stageRect = stage.getBoundingClientRect();
+  const cardCenterOffset = winCardEl ? (winCardEl.offsetLeft + winCardEl.offsetWidth / 2) : (winIndex * 112 + 56);
+  const jitter = Math.floor(Math.random() * 28) - 14;
+  const targetX = Math.round((stageRect.width / 2) - cardCenterOffset + jitter);
+  const stepWidth = winCardEl ? (winCardEl.offsetWidth + 8) : 112;
+
   let lastTickIdx = -1;
   const spinDuration = 4200;
   const startTs = performance.now();
@@ -253,14 +260,14 @@ async function spinStarterCase() {
   function tickLoop(now) {
     const progress = Math.min(1, (now - startTs) / spinDuration);
     const eased = 1 - Math.pow(1 - progress, 4);
-    const curIdx = Math.floor(Math.abs(targetX * eased) / cardWidth);
+    const curIdx = Math.floor(Math.abs(targetX * eased) / stepWidth);
     if (curIdx !== lastTickIdx) { lastTickIdx = curIdx; sound.tick(); }
     if (progress < 1) requestAnimationFrame(tickLoop);
   }
 
   requestAnimationFrame(() => {
     track.style.transition = 'transform ' + spinDuration + 'ms cubic-bezier(0.12, 0.85, 0.18, 1)';
-    track.style.transform = 'translateX(' + targetX + 'px)';
+    track.style.transform = 'translate3d(' + targetX + 'px, 0, 0)';
     requestAnimationFrame(tickLoop);
   });
 
@@ -279,7 +286,8 @@ async function spinStarterCase() {
       if (winDrop.isSpecial && winDrop.specialVariant) {
         p.specialVariants = Object.assign({}, p.specialVariants, { [winDrop.item.id]: winDrop.specialVariant });
       }
-      sound.win();
+      if (typeof sound.caseDrop === 'function') sound.caseDrop();
+      else sound.combo();
       if (winDrop.item.rarity === 'legendary' || winDrop.item.rarity === 'exceptional') launchConfetti();
     }
 
@@ -339,13 +347,8 @@ function renderProfileShowcase(animate = false) {
     nickBadge.className = 'profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '');
     nickBadge.innerHTML = '';
     if (nickEffect && nickEffect !== 'default') nickBadge.insertAdjacentHTML('beforeend', buildNickEffectLayerHtml(nickEffect, fxSpec, 7));
-    const strongEl = document.createElement('strong');
-    strongEl.id = 'profile-nickname-text';
-    strongEl.className = 'profile-nick-val';
-    strongEl.style.position = 'relative';
-    strongEl.style.zIndex = '2';
-    strongEl.textContent = displayNick;
-    nickBadge.appendChild(strongEl);
+
+    // Эмодзи статуса строго СЛЕВА от ника
     if (emBaseId) {
       const stSpan = document.createElement('span');
       stSpan.className = 'nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '');
@@ -354,6 +357,14 @@ function renderProfileShowcase(animate = false) {
       stSpan.innerHTML = getStatusIconHtml(emBaseId);
       nickBadge.appendChild(stSpan);
     }
+
+    const strongEl = document.createElement('strong');
+    strongEl.id = 'profile-nickname-text';
+    strongEl.className = 'profile-nick-val';
+    strongEl.style.position = 'relative';
+    strongEl.style.zIndex = '2';
+    strongEl.textContent = displayNick;
+    nickBadge.appendChild(strongEl);
   }
   const mobDie = document.getElementById('mob-shop-mini-die');
   const mobNick = document.getElementById('mob-shop-nick');
@@ -378,7 +389,7 @@ function renderEquipPickerItems() {
   const owned = getOwnedList(p);
   const currentVal = (p.equipped || {})[slot] || (slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '');
 
-  document.querySelectorAll('.picker-sort-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.sort === currentPickerSort));
+  document.querySelectorAll('.picker-sort-btn[data-sort]').forEach(btn => btn.classList.toggle('active', btn.dataset.sort === currentPickerSort));
 
   const defaultId = slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '';
   const defaultName = slot === 'diceSkin' ? 'Кости – Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без статуса';
@@ -387,46 +398,39 @@ function renderEquipPickerItems() {
   const ownedEntries = [];
   owned.forEach((invKey, orderIdx) => {
     const parsed = parseInventoryKey(invKey);
+    if (filterSpecialOnly && !parsed.isSpecial) return;
     const meta = getCosmeticById(parsed.baseId);
     if (meta && meta.slot === slot) {
       const rarObj = RARITIES[meta.rarity] || RARITIES.base;
       const specVar = parsed.isSpecial ? getProfileSpecialVariant(p, parsed.baseId) : null;
       ownedEntries.push({
-        invKey,
-        orderIdx,
-        dropChance: getItemDropChance(meta, parsed.isSpecial),
-        rarityId: meta.rarity,
-        name: getFullItemTitle(meta),
-        previewHtml: getItemVisualHtml(meta, specVar),
-        rarityColor: rarObj.color,
-        isSpecial: parsed.isSpecial,
-        variant: specVar
+        invKey, orderIdx, dropChance: getItemDropChance(meta, parsed.isSpecial), rarityId: meta.rarity,
+        name: getFullItemTitle(meta), previewHtml: getItemVisualHtml(meta, specVar),
+        rarityColor: rarObj.color, isSpecial: parsed.isSpecial, variant: specVar
       });
     }
   });
 
-  if (currentPickerSort === 'rarity') {
-    ownedEntries.sort((a, b) => a.dropChance - b.dropChance || b.orderIdx - a.orderIdx);
-  } else {
-    ownedEntries.sort((a, b) => b.orderIdx - a.orderIdx);
-  }
+  if (currentPickerSort === 'rarity') ownedEntries.sort((a, b) => a.dropChance - b.dropChance || b.orderIdx - a.orderIdx);
+  else ownedEntries.sort((a, b) => b.orderIdx - a.orderIdx);
 
-  const allEntries = [
-    { invKey: defaultId, name: defaultName, previewHtml: defaultPreview, rarityId: 'base', rarityColor: 'var(--border-color)', isSpecial: false, variant: null },
-    ...ownedEntries
-  ];
+  const allEntries = filterSpecialOnly
+    ? ownedEntries
+    : [{ invKey: defaultId, name: defaultName, previewHtml: defaultPreview, rarityId: 'base', rarityColor: 'var(--border-color)', isSpecial: false, variant: null }, ...ownedEntries];
 
   grid.innerHTML = '';
+  if (allEntries.length === 0) {
+    grid.innerHTML = '<p class="dice-hint" style="grid-column:1/-1;padding:12px;">Особых предметов в этой категории пока нет</p>';
+    return;
+  }
+
   allEntries.forEach(ent => {
     const isEquipped = ent.invKey === currentVal;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'picker-item-btn rarity-' + ent.rarityId + (ent.isSpecial ? (' special-' + ent.variant) : '');
     btn.style.borderColor = ent.rarityColor;
-    btn.innerHTML =
-      (isEquipped ? '<span class="picker-check-badge">✓</span>' : '') +
-      '<div class="pi-icon">' + ent.previewHtml + '</div>' +
-      '<span class="pi-name">' + ent.name + (ent.isSpecial ? ' ✦' : '') + '</span>';
+    btn.innerHTML = (isEquipped ? '<span class="picker-check-badge">✓</span>' : '') + '<div class="pi-icon">' + ent.previewHtml + '</div><span class="pi-name">' + ent.name + (ent.isSpecial ? ' ✦' : '') + '</span>';
     btn.addEventListener('click', async () => {
       p.equipped = Object.assign({}, p.equipped, { [slot]: ent.invKey });
       await rtdb.ref('users/' + authState.user.uid + '/equipped/' + slot).set(ent.invKey).catch(() => {});
