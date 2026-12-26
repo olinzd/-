@@ -30,6 +30,7 @@ function resolveEquippedVisuals(player) {
 
 function renderDice(animate = false) {
   const container = document.getElementById('dice-container');
+  if (!container) return;
   container.innerHTML = '';
   const isPhys = state.mode === 'physical';
 
@@ -60,7 +61,7 @@ function renderDice(animate = false) {
     if (animate && !state.held[idx] && !isPhys) dieEl.classList.add('rolling');
     if (state.highlightedIndices.includes(idx)) dieEl.classList.add('combo-highlight');
 
-    const pips = PIP_MAP[value];
+    const pips = PIP_MAP[value] || new Array();
     for (let c = 0; c < 9; c++) {
       const span = document.createElement('span');
       if (pips.includes(c)) span.className = 'pip';
@@ -124,7 +125,7 @@ function updateRollControls() {
       dicePanel.classList.remove('my-turn-flash');
       void dicePanel.offsetWidth;
       dicePanel.classList.add('my-turn-flash');
-      sound.myTurn();
+      if (typeof sound !== 'undefined' && sound.myTurn) sound.myTurn();
     }
   }
   net.lastWasMyTurn = highlightMyTurn;
@@ -253,19 +254,30 @@ function buildCategoryRow(cat) {
   return createRow(cells);
 }
 
-function animateScoreCounter(targetEl, item) {
+function animateScoreCounter(targetEl, item, hostColEl) {
   if (!targetEl) return;
-  const lvl = item.diff >= 50 ? 4 : item.diff >= 30 ? 3 : item.diff >= 15 ? 2 : 1;
-  const hasFire = lvl >= 3;
-  if (hasFire) sound.reaction('🔥');
+  const clamped = Math.min(140, Math.max(1, item.diff));
+  const ratio = (clamped - 1) / 139;
+  const lvl = item.diff >= 65 ? 4 : item.diff >= 30 ? 3 : item.diff >= 15 ? 2 : 1;
+  const scaleVal = (1.18 + ratio * 0.97).toFixed(2);
+  const wobbleDeg = (3 + ratio * 12).toFixed(1) + 'deg';
+  const hasFire = item.diff >= 30;
+
+  if (hasFire && typeof sound !== 'undefined' && sound.reaction) {
+    sound.reaction('fire');
+  }
+  if (hostColEl) hostColEl.classList.add('is-scoring');
 
   targetEl.textContent = '';
   const wrap = document.createElement('span');
-  wrap.className = 'total-score-wrap tier-' + lvl + ' score-bump';
+  wrap.className = 'total-score-wrap is-counting tier-' + lvl;
+  wrap.style.setProperty('--score-scale', scaleVal);
+  wrap.style.setProperty('--score-wobble', wobbleDeg);
 
   if (hasFire) {
     const fire = document.createElement('span');
     fire.className = 'score-fire-bg';
+    fire.style.fontSize = Math.round(22 + ratio * 16) + 'px';
     fire.textContent = '🔥';
     wrap.appendChild(fire);
   }
@@ -276,17 +288,21 @@ function animateScoreCounter(targetEl, item) {
   wrap.appendChild(numSpan);
   targetEl.appendChild(wrap);
 
-  const duration = 380 + lvl * 130;
+  const duration = Math.round(560 + ratio * 940);
   const startTime = performance.now();
   const step = (now) => {
     const progress = Math.min(1, (now - startTime) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
+    const eased = 1 - Math.pow(1 - progress, 2.6);
     const current = Math.round(item.from + (item.to - item.from) * eased);
     numSpan.textContent = String(current);
-    if (progress < 1) requestAnimationFrame(step);
-    else {
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    } else {
       numSpan.textContent = String(item.to);
-      setTimeout(() => { wrap.className = 'total-score-wrap'; }, 350);
+      setTimeout(() => {
+        wrap.className = 'total-score-wrap';
+        if (hostColEl) hostColEl.classList.remove('is-scoring');
+      }, 320);
     }
   };
   requestAnimationFrame(step);
@@ -310,6 +326,7 @@ function renderMobileBottomDock(colWidths, animQueue) {
   playersWrap.className = 'dock-players';
 
   const cardEls = new Array();
+  const colEls = new Array();
   state.players.forEach((p, idx) => {
     const t = getPlayerTotals(p);
     const isActive = idx === state.currentPlayerIndex && state.round <= 13;
@@ -354,10 +371,11 @@ function renderMobileBottomDock(colWidths, animQueue) {
     col.append(nameRow, scoreRow);
     playersWrap.appendChild(col);
     cardEls.push(scoreRow);
+    colEls.push(col);
   });
 
   dock.appendChild(playersWrap);
-  animQueue.forEach(item => animateScoreCounter(cardEls[item.pIdx], item));
+  animQueue.forEach(item => animateScoreCounter(cardEls[item.pIdx], item, colEls[item.pIdx]));
 }
 
 function renderScoreTable() {
@@ -367,7 +385,7 @@ function renderScoreTable() {
   const count = state.players.length;
   const isMobile = window.innerWidth <= 820;
   if (wrapper) {
-    wrapper.classList.toggle('no-hscroll', isMobile && count <= 4);
+    wrapper.classList.toggle('no-hscroll', isMobile);
   }
 
   let colgroup = table.querySelector('colgroup');
@@ -381,7 +399,8 @@ function renderScoreTable() {
   }
 
   const cols = colgroup.children;
-  cols[0].style.width = isMobile ? '108px' : '185px';
+  const leadWidth = isMobile ? (count >= 6 ? '76px' : (count >= 4 ? '88px' : '102px')) : '185px';
+  cols[0].style.width = leadWidth;
   const colWidths = new Array();
 
   if (!isMobile) {
@@ -390,22 +409,15 @@ function renderScoreTable() {
       cols[i + 1].style.width = pct;
       colWidths.push(pct);
     }
-  } else if (count <= 4) {
+  } else {
     const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
-    const weights = state.players.map((_, idx) => (idx === activeIdx ? 1.65 : 0.85));
+    const weights = state.players.map((_, idx) => (idx === activeIdx ? 1.75 : 0.85));
     const sumW = weights.reduce((a, b) => a + b, 0);
     weights.forEach((w, i) => {
       const pct = ((w / sumW) * 100).toFixed(2) + '%';
       cols[i + 1].style.width = pct;
       colWidths.push(pct);
     });
-  } else {
-    const activeIdx = state.round <= 13 ? state.currentPlayerIndex : 0;
-    for (let i = 0; i < count; i++) {
-      const px = i === activeIdx ? '104px' : '56px';
-      cols[i + 1].style.width = px;
-      colWidths.push(px);
-    }
   }
 
   const oldThead = table.querySelector('thead');
@@ -473,7 +485,7 @@ function renderScoreTable() {
     const grandTr = createRow(grandCells, 'total-row');
     tbody.appendChild(grandTr);
     table.appendChild(tbody);
-    animQueue.forEach(item => animateScoreCounter(grandTr.children[item.pIdx + 1], item));
+    animQueue.forEach(item => animateScoreCounter(grandTr.children[item.pIdx + 1], item, grandTr.children[item.pIdx + 1]));
   } else {
     table.appendChild(tbody);
     renderMobileBottomDock(colWidths, animQueue);
