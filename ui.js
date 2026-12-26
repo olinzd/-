@@ -256,6 +256,10 @@ function buildCategoryRow(cat) {
 
 function animateScoreCounter(targetEl, item, hostColEl) {
   if (!targetEl) return;
+  if (targetEl._animFrame) {
+    cancelAnimationFrame(targetEl._animFrame);
+    targetEl._animFrame = null;
+  }
   const clamped = Math.min(140, Math.max(1, item.diff));
   const ratio = (clamped - 1) / 139;
   const lvl = item.diff >= 65 ? 4 : item.diff >= 30 ? 3 : item.diff >= 15 ? 2 : 1;
@@ -288,24 +292,25 @@ function animateScoreCounter(targetEl, item, hostColEl) {
   wrap.appendChild(numSpan);
   targetEl.appendChild(wrap);
 
-  const duration = Math.round(560 + ratio * 940);
+  const duration = Math.round(700 + ratio * 1100);
   const startTime = performance.now();
   const step = (now) => {
     const progress = Math.min(1, (now - startTime) / duration);
-    const eased = 1 - Math.pow(1 - progress, 2.6);
+    const eased = 1 - Math.pow(1 - progress, 2.4);
     const current = Math.round(item.from + (item.to - item.from) * eased);
     numSpan.textContent = String(current);
     if (progress < 1) {
-      requestAnimationFrame(step);
+      targetEl._animFrame = requestAnimationFrame(step);
     } else {
+      targetEl._animFrame = null;
       numSpan.textContent = String(item.to);
       setTimeout(() => {
         wrap.className = 'total-score-wrap';
         if (hostColEl) hostColEl.classList.remove('is-scoring');
-      }, 320);
+      }, 360);
     }
   };
-  requestAnimationFrame(step);
+  targetEl._animFrame = requestAnimationFrame(step);
 }
 function renderMobileBottomDock(colWidths, animQueue) {
   const dock = document.getElementById('mobile-bottom-dock');
