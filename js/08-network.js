@@ -266,7 +266,7 @@ async function startOnlineGame() {
     status: 'playing', updatedAt: firebase.database.ServerValue.TIMESTAMP, rematchVotes: null, reaction: null,
     gameState: {
       gameId: 'g_' + Date.now(), players, currentPlayerIndex: 0, round: 1,
-      dice:, held: [false, false, false, false, false], rollsLeft: 3,
+      dice: Array.of(1, 1, 1, 1, 1), held: [false, false, false, false, false], rollsLeft: 3,
       hasRolledThisTurn: false, lastScoredCell: '', animate: false, toastMsg: 'Партия началась! Ходит ' + players[0].name
     }
   });
@@ -281,7 +281,7 @@ function applyIncomingGameState(gs) {
   state.players.forEach(p => { if (!p.scores) p.scores = {}; });
   state.currentPlayerIndex = gs.currentPlayerIndex || 0;
   state.round = gs.round || 1;
-  state.dice = gs.dice ||;
+  state.dice = gs.dice || Array.of(1, 1, 1, 1, 1);
   state.held = gs.held || [false, false, false, false, false];
   state.rollsLeft = typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3;
   state.hasRolledThisTurn = Boolean(gs.hasRolledThisTurn);
