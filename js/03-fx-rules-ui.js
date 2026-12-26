@@ -12,7 +12,6 @@ function showToast(msg) {
   }, 2400);
 }
 
-// Умная проверка комбинаций: проверяет ТОЛЬКО незаполненные ячейки текущего игрока
 function checkSpecialCombos() {
   state.previewIndices = [];
   if (!state.hasRolledThisTurn || typeof calculateScore !== 'function') {
@@ -29,9 +28,8 @@ function checkSpecialCombos() {
     'sixes', 'fives', 'fours', 'threes', 'twos', 'ones', 'chance'
   ];
 
-  // Проверяем Яхту отдельно (даже если ячейка Yahtzee уже закрыта на 50 — это бонус +100!)
   if (calculateScore('yahtzee', state.dice) === 50 && (isAvailable('yahtzee') || scores.yahtzee === 50)) {
-    state.highlightedIndices =;
+    state.highlightedIndices = Array.of(0, 1, 2, 3, 4);
     const key = 'yahtzee_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
@@ -88,30 +86,31 @@ function launchConfetti() {
     setTimeout(() => piece.remove(), 2600);
   }
 }
+
 const HOW_TO_PLAY_STEPS = [
   {
     title: '1. Цель партии — 13 раундов',
     desc: 'В каждой партии ровно 13 раундов. За каждый ход вы обязаны записать результат в одну из 13 свободных строк таблицы. Если ни одна комбинация не подошла — придётся записать 0 в любую свободную ячейку.',
-    sample:,
-    active: [0, 1, 2, 3, 4]
+    sample: Array.of(2, 4, 5, 5, 6),
+    active: Array.of(0, 1, 2, 3, 4)
   },
   {
     title: '2. До 3 бросков и «ХОЛД» костей',
     desc: 'В свой ход у вас есть 3 броска. После первого или второго броска нажмите на нужные кубики (подсветятся жёлтым «ХОЛД»), чтобы зафиксировать их, а остальные перебросить.',
-    sample:,
-    held: [0, 1, 4]
+    sample: Array.of(5, 5, 2, 1, 5),
+    held: Array.of(0, 1, 4)
   },
   {
     title: '3. Бонус верхней секции (+35 очков)',
     desc: 'В верхних 6 строках («Единицы» — «Шестёрки») суммируются только кости нужного номинала. Если их общая сумма достигнет 63 или больше (в среднем по 3 кости каждого номинала), вы получите бонус +35 очков.',
-    sample:,
-    active: [0, 1, 2]
+    sample: Array.of(6, 6, 6, 2, 3),
+    active: Array.of(0, 1, 2)
   },
   {
     title: '4. Повторная Яхта (+100 очков)',
     desc: 'Если вы уже закрыли «Яхту» на 50 очков и снова выбросили 5 одинаковых кубиков, вы получаете +100 бонусных очков и записываете текущий бросок в любую другую свободную строку (Джокер).',
-    sample:,
-    active: [0, 1, 2, 3, 4]
+    sample: Array.of(4, 4, 4, 4, 4),
+    active: Array.of(0, 1, 2, 3, 4)
   },
   {
     title: '5. Режимы: Виртуальные, Живые и Онлайн',
