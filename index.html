@@ -10,9 +10,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Яхта">
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="css/01-base.css">
   <link rel="stylesheet" href="css/02-hub-auth-shop.css">
   <link rel="stylesheet" href="css/03-game.css">
@@ -43,7 +40,6 @@
         <button type="button" id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
     </header>
-
     <main id="screen-setup" class="screen active">
       <section id="view-shop" class="hub-view">
         <div class="mob-shop-header">
@@ -71,6 +67,7 @@
           </div>
         </div>
       </section>
+
       <section id="view-play" class="hub-view active">
         <div class="play-top-bar">
           <div class="hero-header pc-only-block">
@@ -109,7 +106,6 @@
           </button>
         </div>
       </section>
-
       <section id="view-guest-auth" class="hub-view">
         <div class="profile-card-box text-center">
           <div class="guest-lock-icon">🔐</div>
@@ -143,6 +139,7 @@
               <span id="profile-money" class="profile-wallet-badge">0 $</span>
             </div>
           </div>
+
           <div class="mc-xp-section">
             <div class="mc-xp-header">
               <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
@@ -160,7 +157,6 @@
             <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
             <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
           </div>
-
           <div class="hotbar-section">
             <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
               <div class="picker-header">
@@ -199,6 +195,7 @@
         </div>
       </section>
     </main>
+
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
@@ -241,7 +238,6 @@
       </div>
     </main>
   </div>
-
   <nav id="ios-bottom-nav" class="ios-bottom-nav" aria-label="Навигация">
     <div id="ios-nav-pill" class="ios-nav-pill"></div>
     <button type="button" id="btn-ios-shop-tab" class="ios-nav-item shop-locked" data-nav-tab="shop" data-tab-idx="0" aria-disabled="true">
@@ -257,6 +253,7 @@
       <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
     </button>
   </nav>
+
   <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -317,7 +314,6 @@
       </div>
     </div>
   </div>
-
   <div id="modal-case" class="modal-backdrop">
     <div class="modal-card xwide case-fixed-modal">
       <div class="modal-header">
@@ -435,9 +431,12 @@
     </div>
   </div>
 
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
+  <script>
+    ['app', 'auth', 'database'].forEach(function(mod) {
+      var host = ['www', 'gstatic', 'com'].join('.');
+      document.write('<scr' + 'ipt src="https://' + host + '/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
+    });
+  </script>
   <script src="js/01-config.js"></script>
   <script src="js/02-state-rules.js"></script>
   <script src="js/03-fx-rules-ui.js"></script>
