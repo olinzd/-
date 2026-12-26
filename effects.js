@@ -17,25 +17,32 @@ function checkSpecialCombos() {
     state.highlightedIndices = new Array();
     return;
   }
-  if (calculateScore('yahtzee', state.dice) === 50) {
-    state.highlightedIndices = new Array(0, 1, 2, 3, 4);
-    const key = 'yahtzee_' + state.dice.join('');
-    if (state.lastAnnouncedKey !== key) {
-      state.lastAnnouncedKey = key;
-      if (typeof sound !== 'undefined' && sound.yahtzee) sound.yahtzee();
-      launchConfetti();
-      showToast('🎉 ЯХТА! 50 ОЧКОВ!');
+  const priority = new Array(
+    'yahtzee', 'largeStraight', 'smallStraight', 'fullHouse', 'fourKind', 'threeKind',
+    'sixes', 'fives', 'fours', 'threes', 'twos', 'ones', 'chance'
+  );
+  for (let i = 0; i < priority.length; i++) {
+    const catId = priority[i];
+    const pts = calculateScore(catId, state.dice);
+    if (pts > 0) {
+      state.highlightedIndices = typeof getComboIndices === 'function' ? getComboIndices(catId, state.dice) : new Array();
+      if (catId === 'yahtzee') {
+        const key = 'yahtzee_' + state.dice.join('');
+        if (state.lastAnnouncedKey !== key) {
+          state.lastAnnouncedKey = key;
+          if (typeof sound !== 'undefined' && sound.yahtzee) sound.yahtzee();
+          launchConfetti();
+          showToast('🎉 ЯХТА! 50 ОЧКОВ!');
+        }
+      } else if (catId === 'largeStraight') {
+        const key = 'ls_' + state.dice.join('');
+        if (state.lastAnnouncedKey !== key) {
+          state.lastAnnouncedKey = key;
+          if (typeof sound !== 'undefined' && sound.combo) sound.combo();
+        }
+      }
+      return;
     }
-    return;
-  }
-  if (calculateScore('largeStraight', state.dice) === 40) {
-    state.highlightedIndices = new Array(0, 1, 2, 3, 4);
-    const key = 'ls_' + state.dice.join('');
-    if (state.lastAnnouncedKey !== key) {
-      state.lastAnnouncedKey = key;
-      if (typeof sound !== 'undefined' && sound.combo) sound.combo();
-    }
-    return;
   }
   state.highlightedIndices = new Array();
 }
