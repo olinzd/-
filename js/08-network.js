@@ -310,6 +310,7 @@ function applyIncomingGameState(gs) {
     document.getElementById('screen-setup')?.classList.remove('active');
     document.getElementById('screen-game')?.classList.add('active');
     document.body.classList.add('in-game-mode');
+    window.scrollTo(0, 0);
   }
 
   checkSpecialCombos();
