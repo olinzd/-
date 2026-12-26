@@ -54,7 +54,6 @@
   display: flex; align-items: center; justify-content: center; transition: transform 0.14s ease, border-color 0.14s ease;
 }
 .reaction-choice-btn:hover { transform: scale(1.12); border-color: var(--accent-primary); }
-
 .dice-container { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 112px; padding: 4px 0; }
 .die-slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .scroll-arrow { width: 42px; height: 22px; border-radius: 8px; border: 1.5px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); font-size: 11px; cursor: pointer; }
@@ -67,7 +66,7 @@
   box-shadow: 0 6px 0 var(--dice-shadow, rgba(0, 0, 0, 0.38));
   display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
   padding: 9px; cursor: pointer; position: relative; user-select: none;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease, opacity 0.2s ease;
 }
 .die:hover:not(.disabled) { transform: translateY(-4px); }
 .die.unrolled { opacity: 0.78; }
@@ -79,30 +78,37 @@
 .die.held::after {
   content: 'ХОЛД'; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
   background: #FACC15; color: #0F172A; font-size: 9px; font-weight: 800;
-  padding: 1px 6px; border-radius: 99px; letter-spacing: 0.06em; z-index: 6;
+  padding: 1px 6px; border-radius: 99px; letter-spacing: 0.06em; z-index: 12;
 }
-.die.combo-highlight {
-  border-color: #22C55E !important;
-  box-shadow: 0 6px 0 #15803D, 0 0 18px rgba(34, 197, 94, 0.85) !important;
+
+/* Зелёная подсветка подсказок поверх любых скинов и особых вариантов */
+.die.combo-highlight::before,
+.die.combo-preview::before {
+  content: ''; position: absolute; inset: -4px; border-radius: 17px;
+  border: 3.5px solid #22C55E;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.9), inset 0 0 10px rgba(34, 197, 94, 0.45);
+  pointer-events: none; z-index: 10;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 .die.combo-preview {
-  border-color: #38BDF8 !important;
-  box-shadow: 0 6px 0 #0284C7, 0 0 20px rgba(56, 189, 248, 0.9) !important;
-  transform: translateY(-4px) scale(1.04);
+  transform: translateY(-6px) scale(1.1);
+  z-index: 8;
 }
-.die.held.combo-highlight {
-  border-color: #FACC15 !important;
-  box-shadow: 0 10px 0 #CA8A04, 0 0 18px rgba(34, 197, 94, 0.75) !important;
+.die.held.combo-preview {
+  transform: translateY(-11px) scale(1.1);
 }
-.die.rolling { animation: dieShake 0.36s ease infinite; }
-@keyframes dieShake {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-9deg) scale(1.06); }
-  75% { transform: rotate(9deg) scale(1.06); }
+
+/* Однократное резкое дёргание при броске */
+.die.rolling { animation: dieSingleKick 0.34s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards; }
+@keyframes dieSingleKick {
+  0% { transform: scale(0.84) rotate(-14deg); }
+  45% { transform: scale(1.12) rotate(9deg); }
+  75% { transform: scale(0.98) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
-.pip { width: 10px; height: 10px; border-radius: 50%; background: var(--dice-pip, #0F172A); align-self: center; justify-self: center; }
+
+.pip { width: 10px; height: 10px; border-radius: 50%; background: var(--dice-pip, #0F172A); align-self: center; justify-self: center; position: relative; z-index: 2; }
 .dice-hint { margin-top: 10px; text-align: center; font-size: 13px; color: var(--text-secondary); }
-/* Таблица очков */
 .scorecard-panel { background: var(--bg-surface); border: 3px solid var(--border-color); border-radius: 24px; overflow: hidden; box-shadow: var(--card-shadow); }
 .table-wrapper { overflow-x: auto; }
 .table-wrapper.no-hscroll { overflow-x: hidden; }
@@ -133,21 +139,15 @@
 .score-cell.zero-option { background-color: rgba(148, 163, 184, 0.08); color: var(--text-secondary); }
 .score-cell.zero-option:hover { background-color: rgba(239, 68, 68, 0.16) !important; color: #F87171 !important; }
 .score-cell.filled {
-  color: var(--text-primary);
-  cursor: default;
+  color: var(--text-primary); cursor: default;
   background-image: repeating-linear-gradient(-45deg, transparent 0 5px, rgba(148, 163, 184, 0.26) 5px 11px);
-  background-position: left bottom;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-position: left bottom; background-repeat: no-repeat; background-size: 100% 100%;
 }
 .score-cell.fresh-hatch {
   background-image: repeating-linear-gradient(-45deg, transparent 0 5px, rgba(59, 130, 246, 0.38) 5px 11px);
   animation: hatchGrowDiagonal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-@keyframes hatchGrowDiagonal {
-  0% { background-size: 0% 0%; }
-  100% { background-size: 100% 100%; }
-}
+@keyframes hatchGrowDiagonal { 0% { background-size: 0% 0%; } 100% { background-size: 100% 100%; } }
 .score-cell.score-pop { animation: scorePop 0.52s cubic-bezier(0.22, 1, 0.36, 1); color: #4ADE80 !important; }
 @keyframes scorePop { 0% { transform: scale(0.75); } 55% { transform: scale(1.24); } 100% { transform: scale(1); } }
 
@@ -155,10 +155,19 @@
 .total-row td { background: var(--bg-elevated); font-family: 'Days One', sans-serif; font-size: 15px; border-top: 2.5px solid var(--border-strong); padding: 6px 7px; overflow: visible; }
 .total-row td.is-scoring, .dock-player-col.is-scoring { overflow: visible !important; z-index: 30; }
 
-/* Анимация счёта (Days One + wobble + scale по шкале очков) */
 .total-score-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; font-family: 'Days One', sans-serif; }
 .total-score-num { position: relative; z-index: 2; display: inline-block; font-family: 'Days One', sans-serif; }
-.score-fire-bg { position: absolute; z-index: 1; pointer-events: none; filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.9)); animation: fireFlicker 0.32s ease-in-out infinite alternate; }
+.score-fire-bg {
+  position: absolute; z-index: 1; pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.9));
+  animation: fireFlicker 0.32s ease-in-out infinite alternate;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.score-fire-bg.fading-out {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: translateY(-10px) scale(0.5) !important;
+}
 @keyframes fireFlicker {
   0% { transform: translateY(0) scale(0.95) rotate(-5deg); opacity: 0.85; }
   100% { transform: translateY(-5px) scale(1.16) rotate(5deg); opacity: 1; }
@@ -169,8 +178,7 @@
   animation: scoreWobbleScale 0.38s ease-in-out infinite alternate;
 }
 .total-score-wrap.is-counting.tier-0 .total-score-num {
-  color: var(--text-secondary);
-  text-shadow: none;
+  color: var(--text-secondary); text-shadow: none;
   animation: scoreZeroShake 0.32s ease-in-out 2;
 }
 .total-score-wrap.is-counting.tier-3 .total-score-num,
@@ -182,16 +190,12 @@
   0% { transform: scale(calc(var(--score-scale, 1.2) * 0.94)) rotate(calc(var(--score-wobble, 5deg) * -1)); }
   100% { transform: scale(var(--score-scale, 1.2)) rotate(var(--score-wobble, 5deg)); }
 }
-@keyframes scoreZeroShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px); }
-  75% { transform: translateX(4px); }
-}
+@keyframes scoreZeroShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
 .mobile-bottom-dock { display: none; }
 
 @media (max-width: 820px) {
-  #screen-game .game-layout { grid-template-columns: 1fr; gap: 10px; padding-bottom: 92px; }
+  #screen-game .game-layout { grid-template-columns: 1fr; gap: 10px; padding-bottom: 104px; }
   .dice-panel { position: sticky; top: 10px; z-index: 40; padding: 10px 12px; border-radius: 18px; }
   .dice-arena { min-height: 146px; padding: 8px 8px 10px; }
   .arena-top-row { margin-bottom: 6px; }
