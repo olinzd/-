@@ -13,10 +13,11 @@
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="themes.css">
-  <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="game.css">
-  <link rel="stylesheet" href="modals.css">
+  <link rel="stylesheet" href="css/01-base.css">
+  <link rel="stylesheet" href="css/02-hub-auth-shop.css">
+  <link rel="stylesheet" href="css/03-game.css">
+  <link rel="stylesheet" href="css/04-modals-rules.css">
+  <link rel="stylesheet" href="css/05-skins-fx.css">
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
@@ -31,14 +32,15 @@
       </div>
 
       <nav class="pc-nav-tabs">
-        <button type="button" class="pc-nav-btn" data-nav-tab="shop">МАГАЗИН</button>
+        <button type="button" id="btn-pc-shop-tab" class="pc-nav-btn shop-locked" data-nav-tab="shop" aria-disabled="true">🔒 МАГАЗИН</button>
         <button type="button" class="pc-nav-btn active" data-nav-tab="play">ИГРАТЬ</button>
-        <button type="button" class="pc-nav-btn" data-nav-tab="profile">ПРОФИЛЬ</button>
+        <button type="button" id="btn-pc-profile-tab" class="pc-nav-btn" data-nav-tab="profile">ВХОД</button>
       </nav>
 
       <div class="topbar-actions">
-        <button id="btn-pc-profile" class="btn btn-primary btn-sm profile-nav-btn" data-nav-tab="profile">ВОЙТИ</button>
-        <button id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
+        <button type="button" id="btn-pc-rules" class="btn btn-secondary btn-sm">📖 ПРАВИЛА</button>
+        <button type="button" id="btn-pc-profile" class="btn btn-primary btn-sm profile-nav-btn" data-nav-tab="profile">ВОЙТИ</button>
+        <button type="button" id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
     </header>
 
@@ -47,7 +49,7 @@
         <div class="mob-shop-header">
           <button type="button" id="mob-shop-profile-btn" class="mob-shop-profile-chip" data-nav-tab="profile">
             <span id="mob-shop-mini-die" class="mob-shop-die-slot">🎲</span>
-            <span id="mob-shop-nick" class="mob-shop-nick-txt">Войти</span>
+            <span id="mob-shop-nick" class="mob-shop-nick-txt">Профиль</span>
           </button>
           <span class="shop-balance-pill">БАЛАНС: <strong id="shop-balance-val">0 $</strong></span>
         </div>
@@ -65,22 +67,24 @@
               <h3 class="case-name">ДЕБЮТНЫЙ КЕЙС</h3>
               <p class="case-desc">Скины кубиков, эффекты и статусы ника</p>
             </div>
-            <button id="btn-buy-case-1" class="btn btn-primary btn-sm">100 $ • ОТКРЫТЬ</button>
+            <button type="button" id="btn-buy-case-1" class="btn btn-primary btn-sm">100 $ • ОТКРЫТЬ</button>
           </div>
         </div>
       </section>
-
       <section id="view-play" class="hub-view active">
         <div class="play-top-bar">
           <div class="hero-header pc-only-block">
             <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
             <p class="hero-subtitle">От 2 до 8 игроков</p>
           </div>
-          <button id="btn-rules" class="btn btn-secondary btn-sm play-rules-btn">📖 ПРАВИЛА</button>
+          <div class="play-bar-actions">
+            <button type="button" id="btn-rules" class="btn btn-secondary btn-sm play-rules-btn">📖 ПРАВИЛА</button>
+            <button type="button" id="btn-mob-play-settings" class="icon-btn mob-only-btn" aria-label="Настройки">⚙️</button>
+          </div>
         </div>
 
         <div class="modes-grid">
-          <button class="mode-tile" data-mode="virtual">
+          <button type="button" class="mode-tile" data-mode="virtual">
             <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
             <span class="tile-emoji">🎲</span>
             <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
@@ -88,7 +92,7 @@
             <span class="tile-cta">ИГРАТЬ →</span>
           </button>
 
-          <button class="mode-tile" data-mode="physical">
+          <button type="button" class="mode-tile" data-mode="physical">
             <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
             <span class="tile-emoji">✋</span>
             <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
@@ -96,7 +100,7 @@
             <span class="tile-cta">ОТКРЫТЬ →</span>
           </button>
 
-          <button class="mode-tile" data-mode="online">
+          <button type="button" class="mode-tile" data-mode="online">
             <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
             <span class="tile-emoji">🌐</span>
             <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
@@ -105,18 +109,24 @@
           </button>
         </div>
       </section>
-      <section id="view-profile" class="hub-view">
-        <div id="profile-guest-box" class="profile-card-box text-center">
-          <h2 class="modal-display-title" style="margin-bottom: 12px;">ВХОД В АККАУНТ</h2>
-          <p class="dice-hint" style="margin-bottom: 18px;">Войдите через Google, чтобы копить XP и $ в мультиплеере, а также получить доступ к кастомизации.</p>
-          <button id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
-        </div>
 
-        <div id="profile-auth-box" class="profile-card-box hidden">
+      <section id="view-guest-auth" class="hub-view">
+        <div class="profile-card-box text-center">
+          <div class="guest-lock-icon">🔐</div>
+          <h2 class="modal-display-title">ВХОД В АККАУНТ</h2>
+          <p class="dice-hint">Войдите через Google, чтобы открыть доступ к Магазину, копить XP и $ в мультиплеере и настраивать скины.</p>
+          <button type="button" id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
+          <button type="button" id="btn-guest-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
+        </div>
+      </section>
+
+      <section id="view-profile" class="hub-view">
+        <div class="profile-card-box">
           <div class="profile-top-row">
             <div id="profile-dice-preview" class="profile-dice-preview dice-skin-classic" title="Нажмите, чтобы бросить кубик">
               <div class="die profile-demo-die" id="profile-demo-die"></div>
             </div>
+
             
               <div id="profile-nick-view-row" class="profile-nick-display">
                 <span id="profile-nick-badge" class="profile-nick-badge">
@@ -133,7 +143,6 @@
               <span id="profile-money" class="profile-wallet-badge">0 $</span>
             </div>
           </div>
-
           <div class="mc-xp-section">
             <div class="mc-xp-header">
               <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
@@ -152,7 +161,7 @@
             <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
           </div>
 
-          <div class="hotbar-section" style="position: relative;">
+          <div class="hotbar-section">
             <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
               <div class="picker-header">
                 <span id="hotbar-picker-title" class="field-label" style="margin:0;">ИНВЕНТАРЬ</span>
@@ -190,7 +199,6 @@
         </div>
       </section>
     </main>
-    <!-- ИГРОВОЙ ЭКРАН -->
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
@@ -200,7 +208,10 @@
               <span class="turn-label">СЕЙЧАС ХОДИТ</span>
               <span id="current-player-name" class="player-display-name">Игрок 1</span>
             </div>
-            <div class="round-pill">РАУНД <span id="current-round">1</span> / 13</div>
+            <div class="round-pill-group">
+              <div class="round-pill">РАУНД <span id="current-round">1</span> / 13</div>
+              <button type="button" id="btn-game-rules" class="icon-btn-mini" title="Правила">📖</button>
+            </div>
           </div>
 
           <div class="dice-arena">
@@ -231,24 +242,21 @@
     </main>
   </div>
 
-  <!-- Нижний iOS-слайдер навигации для телефона -->
   <nav id="ios-bottom-nav" class="ios-bottom-nav" aria-label="Навигация">
     <div id="ios-nav-pill" class="ios-nav-pill"></div>
-    <button type="button" class="ios-nav-item" data-nav-tab="shop" data-tab-idx="0">
-      <span class="ios-nav-ico">🛒</span>
+    <button type="button" id="btn-ios-shop-tab" class="ios-nav-item shop-locked" data-nav-tab="shop" data-tab-idx="0" aria-disabled="true">
+      <span class="ios-nav-ico">🔒</span>
       <span class="ios-nav-lbl">Магазин</span>
     </button>
     <button type="button" class="ios-nav-item active" data-nav-tab="play" data-tab-idx="1">
       <img src="logo.svg" alt="Играть" class="ios-nav-logo">
       <span class="ios-nav-lbl">Играть</span>
     </button>
-    <button type="button" class="ios-nav-item" data-nav-tab="profile" data-tab-idx="2">
+    <button type="button" id="btn-ios-profile-tab" class="ios-nav-item" data-nav-tab="profile" data-tab-idx="2">
       <span class="ios-nav-ico">👤</span>
-      <span class="ios-nav-lbl">Профиль</span>
+      <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
     </button>
   </nav>
-
-  <!-- МОДАЛКА: НАСТРОЙКА ПАРТИИ -->
   <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -309,7 +317,7 @@
       </div>
     </div>
   </div>
-  <!-- МОДАЛКА: ДЕБЮТНЫЙ КЕЙС (с фиксированной кнопкой и оверлеем дропа) -->
+
   <div id="modal-case" class="modal-backdrop">
     <div class="modal-card xwide case-fixed-modal">
       <div class="modal-header">
@@ -333,7 +341,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА: НАСТРОЙКИ -->
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -393,7 +400,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА: ПРАВИЛА -->
   <div id="modal-rules" class="modal-backdrop">
     <div class="modal-card wide">
       <div class="modal-header">
@@ -401,27 +407,22 @@
         <button id="btn-close-rules" class="icon-btn">✕</button>
       </div>
 
-      <div class="rules-tabs">
-        <button class="tab-btn active" data-tab="tab-combos">КОМБИНАЦИИ</button>
-        <button class="tab-btn" data-tab="tab-how">КАК ИГРАТЬ</button>
+      <div class="rules-slider-bar" role="tablist">
+        <div id="rules-slider-pill" class="rules-slider-pill"></div>
+        <button type="button" class="rules-slider-btn active" data-rules-slide="0">🎲 КОМБИНАЦИИ</button>
+        <button type="button" class="rules-slider-btn" data-rules-slide="1">📖 КАК ИГРАТЬ</button>
       </div>
 
-      <div id="tab-combos" class="tab-content active">
+      <div id="rules-slide-0" class="rules-slide-panel active">
         <div id="visual-combos-list" class="combos-visual-grid"></div>
       </div>
 
-      <div id="tab-how" class="tab-content">
-        <ul class="rules-list">
-          <li><strong>1. Цель игры:</strong> набрать максимум очков за 13 раундов, заполнив все 13 строк своей таблицы.</li>
-          <li><strong>2. До 3 бросков за ход:</strong> после первого броска нажмите на удачные кубики, чтобы поставить их в «ХОЛД», и перебросьте остальные.</li>
-          <li><strong>3. Бонус верхней секции (+35):</strong> если сумма очков в строках от «Единиц» до «Шестёрок» составит 63 или больше, вы получите бонус +35 очков.</li>
-          <li><strong>4. Повторная Яхта (+100):</strong> если «Яхта» уже закрыта на 50 очков и вам снова выпали 5 одинаковых кубиков, вы получите бонус +100 очков и сможете записать комбинацию в любую свободную строку.</li>
-        </ul>
+      <div id="rules-slide-1" class="rules-slide-panel">
+        <div id="how-to-play-list" class="howto-cards-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА: ИТОГИ ПАРТИИ -->
   <div id="modal-gameover" class="modal-backdrop">
     <div class="modal-card text-center">
       <h2 style="font-family: 'Days One', sans-serif; margin-bottom: 14px;">👑 ИТОГИ ПАРТИИ</h2>
@@ -434,19 +435,17 @@
     </div>
   </div>
 
-  <script>
-    ['app', 'auth', 'database'].forEach(function(mod) {
-      document.write('<scr' + 'ipt src="https://www.' + 'gstatic' + '.com/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
-    });
-  </script>
-  <script src="config.js"></script>
-  <script src="rules.js"></script>
-  <script src="auth.js"></script>
-  <script src="cosmetics-data.js"></script>
-  <script src="cosmetics-ui.js"></script>
-  <script src="effects.js"></script>
-  <script src="ui.js"></script>
-  <script src="network.js"></script>
-  <script src="app.js"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="js/01-config.js"></script>
+  <script src="js/02-state-rules.js"></script>
+  <script src="js/03-fx-rules-ui.js"></script>
+  <script src="js/04-auth-shop.js"></script>
+  <script src="js/05-cosmetics.js"></script>
+  <script src="js/06-game-render.js"></script>
+  <script src="js/07-game-core.js"></script>
+  <script src="js/08-network.js"></script>
+  <script src="js/09-main.js"></script>
 </body>
 </html>
