@@ -3,7 +3,6 @@ const HUB_TABS = ['shop', 'play', 'profile'];
 function switchHubTab(tabName) {
   const target = HUB_TABS.includes(tabName) ? tabName : 'play';
 
-  // Жёсткая защита: гость не может открыть Магазин
   if (target === 'shop' && !isUserLoggedIn()) {
     showToast('🔒 Войдите через Google, чтобы открыть Магазин');
     switchHubTab('profile');
@@ -76,23 +75,21 @@ function resetTurn() {
   state.previewIndices = [];
   state.lastAnnouncedKey = '';
 }
-
 function startGame() {
   const colors = assignRandomColors(state.playerNames.length);
-  const myEq = (typeof getMyOnlineEquipped === 'function')
-    ? getMyOnlineEquipped()
-    : { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
+  const classicEq = { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
 
   state.players = state.playerNames.map((name, i) => ({
     name: name.trim() || 'Игрок ' + (i + 1),
     color: colors[i],
-    equipped: i === 0 ? Object.assign({}, myEq) : { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' },
+    equipped: Object.assign({}, classicEq),
     scores: {},
     yahtzeeBonus: 0
   }));
   state.currentPlayerIndex = 0;
   state.round = 1;
   state.lastScoredCell = '';
+  state.lastScoredPlayerIdx = -1;
   state.prevTotals = {};
   resetTurn();
 
@@ -103,7 +100,6 @@ function startGame() {
   renderAll();
   showToast('Первым ходит ' + state.players[0].name + '!');
 }
-
 
 function handleRollAction(animate = true) {
   if (!isMyTurn() || state.rollsLeft <= 0) return;
@@ -157,6 +153,7 @@ function selectCategory(categoryId) {
 
   player.scores[categoryId] = calculateScore(categoryId, state.dice);
   state.lastScoredCell = state.currentPlayerIndex + ':' + categoryId;
+  state.lastScoredPlayerIdx = state.currentPlayerIndex;
   sound.score();
 
   if (state.currentPlayerIndex < state.players.length - 1) {
@@ -178,7 +175,6 @@ function selectCategory(categoryId) {
   showToast(nextMsg);
   if (state.mode === 'online') broadcastState(false, nextMsg);
 }
-
 function endGame() {
   sound.win();
   renderScoreTable();
@@ -239,5 +235,3 @@ function openModeSetup(mode) {
   }
   document.getElementById('modal-mode-setup').classList.add('active');
 }
-
-
