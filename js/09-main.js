@@ -43,6 +43,15 @@ function openRulesModal() {
   document.getElementById('modal-rules')?.classList.add('active');
 }
 
+function exitToMainMenu() {
+  leaveOnlineRoom();
+  document.getElementById('modal-gameover')?.classList.remove('active');
+  document.getElementById('screen-game')?.classList.remove('active');
+  document.getElementById('screen-setup')?.classList.add('active');
+  document.body.classList.remove('in-game-mode');
+  switchHubTab('play');
+}
+
 function bindBackdropClose() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
@@ -104,6 +113,7 @@ function bindEvents() {
   });
   on('btn-start-game', 'click', startGame);
   on('btn-roll', 'click', () => handleRollAction(true));
+  on('btn-mob-game-back', 'click', exitToMainMenu);
 
   const reactToggle = document.getElementById('btn-reactions-toggle');
   const reactPopover = document.getElementById('reactions-popover');
@@ -128,6 +138,10 @@ function bindEvents() {
   });
   on('btn-join-room', 'click', () => joinOnlineRoom());
   on('btn-start-online', 'click', startOnlineGame);
+  on('btn-copy-code', 'click', () => {
+    navigator.clipboard?.writeText(net.roomCode);
+    showToast('Код комнаты ' + net.roomCode + ' скопирован!');
+  });
   on('btn-copy-link', 'click', () => {
     const shareUrl = location.origin + location.pathname + '?room=' + net.roomCode;
     navigator.clipboard?.writeText(shareUrl);
@@ -139,7 +153,7 @@ function bindEvents() {
   on('btn-edit-nickname', 'click', () => toggleNicknameEdit(true));
   on('btn-save-nickname', 'click', saveProfileNickname);
 
-  ['btn-pc-settings', 'btn-mob-settings', 'btn-mob-play-settings', 'btn-guest-settings'].forEach(id => {
+  ['btn-pc-settings', 'btn-mob-settings', 'btn-mob-game-settings', 'btn-guest-settings'].forEach(id => {
     on(id, 'click', () => document.getElementById('modal-settings')?.classList.add('active'));
   });
   on('btn-close-settings', 'click', () => document.getElementById('modal-settings')?.classList.remove('active'));
@@ -189,19 +203,17 @@ function bindEvents() {
   document.querySelectorAll('.hotbar-slot').forEach(btn => {
     btn.addEventListener('click', () => openEquipPicker(btn.dataset.slot));
   });
+  on('btn-filter-special', 'click', (e) => {
+    filterSpecialOnly = !filterSpecialOnly;
+    e.currentTarget.classList.toggle('active', filterSpecialOnly);
+    renderEquipPickerItems();
+  });
 
   on('btn-play-again', 'click', () => {
     if (state.mode === 'online') voteForRematch();
     else { document.getElementById('modal-gameover')?.classList.remove('active'); startGame(); }
   });
-  on('btn-to-menu', 'click', () => {
-    leaveOnlineRoom();
-    document.getElementById('modal-gameover')?.classList.remove('active');
-    document.getElementById('screen-game')?.classList.remove('active');
-    document.getElementById('screen-setup')?.classList.add('active');
-    document.body.classList.remove('in-game-mode');
-    switchHubTab('play');
-  });
+  on('btn-to-menu', 'click', exitToMainMenu);
 
   window.addEventListener('resize', () => {
     if (document.getElementById('screen-game')?.classList.contains('active')) renderScoreTable();
