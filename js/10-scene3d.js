@@ -37,7 +37,6 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
-
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
   const cvs = document.createElement('canvas');
@@ -56,17 +55,17 @@ function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   ctx.lineWidth = 14;
   ctx.strokeRect(7, 7, size - 14, size - 14);
 
-  const coords = [
+  const coords = Array.of(
     Array.of(64, 64), Array.of(128, 64), Array.of(192, 64),
     Array.of(64, 128), Array.of(128, 128), Array.of(192, 128),
     Array.of(64, 192), Array.of(128, 192), Array.of(192, 192)
-  ];
+  );
   const active = PIP_MAP[faceNum] || [];
   ctx.fillStyle = pip;
   active.forEach(idx => {
-    const pt = coords[idx];
+    const pt = coords.at(idx);
     ctx.beginPath();
-    ctx.arc(pt[0], pt[1], 22, 0, Math.PI * 2);
+    ctx.arc(pt.at(0), pt.at(1), 22, 0, Math.PI * 2);
     ctx.fill();
   });
 
@@ -74,6 +73,7 @@ function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   tex.anisotropy = 4;
   return tex;
 }
+
 function buildCubeMaterials(skinId, themeName) {
   const order = Array.of(1, 2, 3, 4, 5, 6);
   return order.map(faceNum => {
@@ -88,7 +88,6 @@ function buildCubeMaterials(skinId, themeName) {
     return new THREE.MeshBasicMaterial({ map: tex });
   });
 }
-
 function initScene3D() {
   if (scene3d.ready || typeof THREE === 'undefined') return;
   scene3d.scene = new THREE.Scene();
@@ -111,23 +110,24 @@ function initScene3D() {
   inlayMesh.position.y = -0.03;
 
   scene3d.scene.add(rimMesh, boardMesh, inlayMesh);
-  scene3d.tableMeshes = [boardMesh, rimMesh, inlayMesh];
+  scene3d.tableMeshes = Array.of(boardMesh, rimMesh, inlayMesh);
 
   const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
   const positions = Array.of(-2.5, -1.25, 0, 1.25, 2.5);
   for (let i = 0; i < 5; i++) {
+    const px = positions.at(i);
     const mesh = new THREE.Mesh(boxGeo, buildCubeMaterials('classic', 'dark'));
-    mesh.position.set(positions[i], 0.54, 0.25);
+    mesh.position.set(px, 0.54, 0.25);
     mesh.userData.dieIndex = i;
 
     const ringGeo = new THREE.PlaneGeometry(1.38, 1.38);
     ringGeo.rotateX(-Math.PI / 2);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0 });
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.position.set(positions[i], 0.01, 0.25);
+    ringMesh.position.set(px, 0.01, 0.25);
 
     scene3d.scene.add(mesh, ringMesh);
-    scene3d.diceMeshes.push({ mesh, ringMesh, baseX: positions[i], baseZ: 0.25 });
+    scene3d.diceMeshes.push({ mesh, ringMesh, baseX: px, baseZ: 0.25 });
     scene3d.diceAnim.push({
       active: false,
       t: 0,
@@ -145,7 +145,7 @@ function initScene3D() {
     scene3d.raycaster.setFromCamera(scene3d.pointer, scene3d.camera);
     const hits = scene3d.raycaster.intersectObjects(scene3d.diceMeshes.map(d => d.mesh));
     if (hits.length > 0 && typeof toggleHold === 'function') {
-      toggleHold(hits[0].object.userData.dieIndex);
+      toggleHold(hits.at(0).object.userData.dieIndex);
     }
   });
 
@@ -167,12 +167,19 @@ function mountScene3DHost() {
     target.appendChild(scene3d.renderer.domElement);
   }
   const w = target.clientWidth || (isMobile ? 320 : window.innerWidth);
-  const h = target.clientHeight || (isMobile ? 136 : window.innerHeight);
+  const h = target.clientHeight || (isMobile ? 196 : window.innerHeight);
   scene3d.renderer.setSize(w, h, false);
   scene3d.renderer.domElement.style.width = '100%';
   scene3d.renderer.domElement.style.height = '100%';
   scene3d.renderer.domElement.style.display = 'block';
   scene3d.camera.aspect = w / Math.max(1, h);
+
+  if (!isMobile) {
+    scene3d.camera.setViewOffset(w, h, Math.round(w * 0.21), 0, w, h);
+  } else {
+    scene3d.camera.clearViewOffset();
+  }
+
   scene3d.camera.updateProjectionMatrix();
   scene3d.hostEl = target;
 }
@@ -183,9 +190,9 @@ function syncScene3DTheme() {
   const pal = TABLE_PALETTES[theme] || TABLE_PALETTES.dark;
   scene3d.scene.background = new THREE.Color(pal.bg);
   if (scene3d.tableMeshes.length === 3) {
-    scene3d.tableMeshes[0].material.color.setHex(pal.board);
-    scene3d.tableMeshes[1].material.color.setHex(pal.rim);
-    scene3d.tableMeshes[2].material.color.setHex(pal.accent);
+    scene3d.tableMeshes.at(0).material.color.setHex(pal.board);
+    scene3d.tableMeshes.at(1).material.color.setHex(pal.rim);
+    scene3d.tableMeshes.at(2).material.color.setHex(pal.accent);
   }
 }
 
@@ -196,13 +203,13 @@ function syncScene3DDice(animate = false) {
   syncScene3DTheme();
 
   const theme = document.documentElement.getAttribute('data-theme') || 'dark';
-  const activePlayer = state.players[state.currentPlayerIndex];
+  const activePlayer = state.players.at(state.currentPlayerIndex);
   const vis = typeof resolveEquippedVisuals === 'function' ? resolveEquippedVisuals(activePlayer) : { diceSkin: 'classic' };
   const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
 
   state.dice.forEach((val, i) => {
-    const slot = scene3d.diceMeshes[i];
-    const anim = scene3d.diceAnim[i];
+    const slot = scene3d.diceMeshes.at(i);
+    const anim = scene3d.diceAnim.at(i);
     if (!slot || !anim) return;
 
     const skinKey = vis.diceSkin + (vis.diceSpec ? '__' + vis.diceSpec : '');
@@ -213,7 +220,7 @@ function syncScene3DDice(animate = false) {
     }
 
     const baseEuler = FACE_EULERS[val] || Array.of(0, 0, 0);
-    const isHeld = Boolean(state.held[i]);
+    const isHeld = Boolean(state.held.at(i));
     const isPreview = hasPreview && state.previewIndices.includes(i);
     const isCombo = !hasPreview && state.highlightedIndices.includes(i);
 
@@ -226,15 +233,14 @@ function syncScene3DDice(animate = false) {
       anim.active = true;
       anim.t = 0;
       anim.startRot = Array.of(slot.mesh.rotation.x, slot.mesh.rotation.y, slot.mesh.rotation.z);
-      anim.targetRot = Array.of(baseEuler[0], baseEuler[1] + (Math.random() - 0.5) * 0.35, baseEuler[2]);
+      anim.targetRot = Array.of(baseEuler.at(0), baseEuler.at(1) + (Math.random() - 0.5) * 0.35, baseEuler.at(2));
       anim.spin = Array.of((Math.random() > 0.5 ? 1 : -1) * Math.PI * 4, Math.PI * 2, (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4);
     } else if (!anim.active) {
-      slot.mesh.rotation.set(baseEuler[0], baseEuler[1], baseEuler[2]);
+      slot.mesh.rotation.set(baseEuler.at(0), baseEuler.at(1), baseEuler.at(2));
       slot.mesh.position.y = isHeld ? 0.92 : 0.54;
     }
   });
 }
-
 function loopScene3D(now) {
   requestAnimationFrame(loopScene3D);
   if (!scene3d.ready || !document.getElementById('screen-game')?.classList.contains('active')) return;
@@ -251,18 +257,18 @@ function loopScene3D(now) {
       scene3d.camTimer = 0;
       scene3d.camIndex = (scene3d.camIndex + 1) % RETRO_CAMERAS.length;
     }
-    const camCfg = RETRO_CAMERAS[scene3d.camIndex];
+    const camCfg = RETRO_CAMERAS.at(scene3d.camIndex);
     const p = scene3d.camTimer / 5.0;
     if (camCfg.type === 'static') {
-      scene3d.camera.position.set(camCfg.pos[0], camCfg.pos[1], camCfg.pos[2]);
-      scene3d.camera.lookAt(camCfg.look[0], camCfg.look[1], camCfg.look[2]);
+      scene3d.camera.position.set(camCfg.pos.at(0), camCfg.pos.at(1), camCfg.pos.at(2));
+      scene3d.camera.lookAt(camCfg.look.at(0), camCfg.look.at(1), camCfg.look.at(2));
     } else if (camCfg.type === 'pan') {
       scene3d.camera.position.set(
-        camCfg.from[0] + (camCfg.to[0] - camCfg.from[0]) * p,
-        camCfg.from[1] + (camCfg.to[1] - camCfg.from[1]) * p,
-        camCfg.from[2] + (camCfg.to[2] - camCfg.from[2]) * p
+        camCfg.from.at(0) + (camCfg.to.at(0) - camCfg.from.at(0)) * p,
+        camCfg.from.at(1) + (camCfg.to.at(1) - camCfg.from.at(1)) * p,
+        camCfg.from.at(2) + (camCfg.to.at(2) - camCfg.from.at(2)) * p
       );
-      scene3d.camera.lookAt(camCfg.look[0], camCfg.look[1], camCfg.look[2]);
+      scene3d.camera.lookAt(camCfg.look.at(0), camCfg.look.at(1), camCfg.look.at(2));
     } else if (camCfg.type === 'orbit') {
       const ang = now * 0.001 * camCfg.speed;
       scene3d.camera.position.set(Math.cos(ang) * camCfg.radius, camCfg.height, Math.sin(ang) * camCfg.radius);
@@ -273,19 +279,19 @@ function loopScene3D(now) {
   scene3d.diceAnim.forEach((anim, i) => {
     if (!anim.active) return;
     anim.t += dt / 0.55;
-    const slot = scene3d.diceMeshes[i];
+    const slot = scene3d.diceMeshes.at(i);
     if (anim.t >= 1) {
       anim.active = false;
-      slot.mesh.rotation.set(anim.targetRot[0], anim.targetRot[1], anim.targetRot[2]);
-      slot.mesh.position.y = state.held[i] ? 0.92 : 0.54;
+      slot.mesh.rotation.set(anim.targetRot.at(0), anim.targetRot.at(1), anim.targetRot.at(2));
+      slot.mesh.position.y = state.held.at(i) ? 0.92 : 0.54;
     } else {
       const ease = 1 - Math.pow(1 - anim.t, 3.2);
       const rem = 1 - ease;
       slot.mesh.position.y = 0.54 + Math.sin(anim.t * Math.PI) * 1.45;
       slot.mesh.rotation.set(
-        anim.targetRot[0] + anim.spin[0] * rem,
-        anim.targetRot[1] + anim.spin[1] * rem,
-        anim.targetRot[2] + anim.spin[2] * rem
+        anim.targetRot.at(0) + anim.spin.at(0) * rem,
+        anim.targetRot.at(1) + anim.spin.at(1) * rem,
+        anim.targetRot.at(2) + anim.spin.at(2) * rem
       );
     }
   });
