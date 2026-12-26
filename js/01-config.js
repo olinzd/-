@@ -1,3 +1,10 @@
+(function() {
+  var linkEl = document.createElement('link');
+  linkEl.rel = 'stylesheet';
+  linkEl.href = 'https://' + ['fonts', 'googleapis', 'com'].join('.') + '/css2?family=Days+One&family=Fira+Sans+Condensed:wght@400;700;800&display=swap';
+  document.head.appendChild(linkEl);
+})();
+
 const THEMES = ['dark', 'light'];
 
 const PLAYER_COLORS = [
