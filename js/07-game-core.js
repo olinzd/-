@@ -1,0 +1,243 @@
+const HUB_TABS = ['shop', 'play', 'profile'];
+
+function switchHubTab(tabName) {
+  const target = HUB_TABS.includes(tabName) ? tabName : 'play';
+
+  // Жёсткая защита: гость не может открыть Магазин
+  if (target === 'shop' && !isUserLoggedIn()) {
+    showToast('🔒 Войдите через Google, чтобы открыть Магазин');
+    switchHubTab('profile');
+    return;
+  }
+
+  const idx = HUB_TABS.indexOf(target);
+  const logged = isUserLoggedIn();
+  const activeViewId = target === 'profile'
+    ? (logged ? 'view-profile' : 'view-guest-auth')
+    : 'view-' + target;
+
+  document.querySelectorAll('.hub-view').forEach(sec => {
+    sec.classList.toggle('active', sec.id === activeViewId);
+  });
+
+  document.querySelectorAll('.pc-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.navTab === target);
+  });
+
+  document.querySelectorAll('.ios-nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.navTab === target);
+  });
+
+  const pill = document.getElementById('ios-nav-pill');
+  if (pill) pill.style.transform = 'translateX(' + (idx * 100) + '%)';
+
+  if (target === 'profile' && logged) {
+    if (typeof toggleNicknameEdit === 'function') toggleNicknameEdit(false);
+    if (typeof renderProfileUI === 'function') renderProfileUI();
+    if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
+    document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
+  }
+}
+
+function renderPlayersSetup() {
+  document.getElementById('player-count').textContent = state.playerNames.length;
+  const list = document.getElementById('players-list');
+  list.innerHTML = '';
+
+  state.playerNames.forEach((name, idx) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'player-input';
+    input.value = name;
+    input.maxLength = 16;
+    input.placeholder = 'Игрок ' + (idx + 1);
+    input.addEventListener('input', (e) => { state.playerNames[idx] = e.target.value; });
+    row.appendChild(input);
+
+    if (state.playerNames.length > 2) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-btn';
+      del.textContent = '✕';
+      del.addEventListener('click', () => { state.playerNames.splice(idx, 1); renderPlayersSetup(); });
+      row.appendChild(del);
+    }
+    list.appendChild(row);
+  });
+}
+
+function resetTurn() {
+  state.held = [false, false, false, false, false];
+  state.rollsLeft = 3;
+  state.hasRolledThisTurn = false;
+  state.highlightedIndices = [];
+  state.previewIndices = [];
+  state.lastAnnouncedKey = '';
+}
+
+function startGame() {
+  const colors = assignRandomColors(state.playerNames.length);
+  const myEq = (typeof getMyOnlineEquipped === 'function')
+    ? getMyOnlineEquipped()
+    : { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
+
+  state.players = state.playerNames.map((name, i) => ({
+    name: name.trim() || 'Игрок ' + (i + 1),
+    color: colors[i],
+    equipped: i === 0 ? Object.assign({}, myEq) : { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' },
+    scores: {},
+    yahtzeeBonus: 0
+  }));
+  state.currentPlayerIndex = 0;
+  state.round = 1;
+  state.lastScoredCell = '';
+  state.prevTotals = {};
+  resetTurn();
+
+  document.getElementById('modal-mode-setup').classList.remove('active');
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  document.body.classList.add('in-game-mode');
+  renderAll();
+  showToast('Первым ходит ' + state.players[0].name + '!');
+}
+
+
+function handleRollAction(animate = true) {
+  if (!isMyTurn() || state.rollsLeft <= 0) return;
+
+  sound.roll();
+  state.rollsLeft--;
+  state.hasRolledThisTurn = true;
+
+  if (state.mode === 'virtual' || state.mode === 'online') {
+    for (let i = 0; i < 5; i++) {
+      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
+    }
+  }
+  checkSpecialCombos();
+  renderAll(animate);
+  if (state.mode === 'online') broadcastState(animate, '');
+}
+
+function shiftDieValue(index, delta) {
+  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
+  sound.tick();
+  let next = state.dice[index] + delta;
+  if (next > 6) next = 1;
+  if (next < 1) next = 6;
+  state.dice[index] = next;
+  checkSpecialCombos();
+  renderDice(false);
+  renderScoreTable();
+}
+
+function toggleHold(index) {
+  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
+
+  sound.hold();
+  state.held[index] = !state.held[index];
+  renderDice(false);
+  updateRollControls();
+  if (state.mode === 'online') broadcastState(false, '');
+}
+
+function selectCategory(categoryId) {
+  if (!isMyTurn() || !state.hasRolledThisTurn) return;
+
+  const player = state.players[state.currentPlayerIndex];
+  if (!player.scores) player.scores = {};
+  if (typeof player.scores[categoryId] === 'number') return;
+
+  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
+    player.yahtzeeBonus += 100;
+  }
+
+  player.scores[categoryId] = calculateScore(categoryId, state.dice);
+  state.lastScoredCell = state.currentPlayerIndex + ':' + categoryId;
+  sound.score();
+
+  if (state.currentPlayerIndex < state.players.length - 1) {
+    state.currentPlayerIndex++;
+  } else {
+    state.currentPlayerIndex = 0;
+    state.round++;
+  }
+
+  if (state.round > 13) {
+    endGame();
+    if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
+    return;
+  }
+
+  resetTurn();
+  const nextMsg = 'Ход переходит к ' + state.players[state.currentPlayerIndex].name;
+  renderAll();
+  showToast(nextMsg);
+  if (state.mode === 'online') broadcastState(false, nextMsg);
+}
+
+function endGame() {
+  sound.win();
+  renderScoreTable();
+
+  const sorted = [...state.players]
+    .map(p => ({
+      name: p.name,
+      peerId: p.peerId || '',
+      total: getPlayerTotals(p).grandTotal
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  let currentRank = 1;
+  sorted.forEach((item, idx) => {
+    if (idx > 0 && item.total < sorted[idx - 1].total) currentRank = idx + 1;
+    item.rank = currentRank;
+  });
+
+  const box = document.getElementById('leaderboard');
+  box.innerHTML = '';
+  sorted.forEach((p) => {
+    const row = document.createElement('div');
+    row.className = p.rank === 1 ? 'leader-row winner' : 'leader-row';
+    const left = document.createElement('span');
+    left.textContent = (p.rank === 1 ? '👑 ' : p.rank + '. ') + p.name;
+    const right = document.createElement('strong');
+    right.textContent = p.total + ' очк.';
+    row.append(left, right);
+    box.appendChild(row);
+  });
+
+  document.getElementById('modal-gameover').classList.add('active');
+  if (typeof grantOnlineMatchRewards === 'function') grantOnlineMatchRewards(sorted);
+
+  const btnAgain = document.getElementById('btn-play-again');
+  if (btnAgain) {
+    btnAgain.disabled = false;
+    btnAgain.textContent = state.mode === 'online'
+      ? 'СЫГРАТЬ ЕЩЁ РАЗ (0/' + state.players.length + ')'
+      : 'СЫГРАТЬ ЕЩЁ РАЗ';
+  }
+}
+
+function openModeSetup(mode) {
+  state.mode = mode;
+  const titles = { virtual: 'ВИРТУАЛЬНЫЕ КОСТИ', physical: 'ЖИВЫЕ КОСТИ', online: 'ОНЛАЙН КОМНАТА' };
+  document.getElementById('setup-modal-title').textContent = titles[mode] || 'НАСТРОЙКА ПАРТИИ';
+  const isOnline = mode === 'online';
+  document.getElementById('local-setup-box').classList.toggle('hidden', isOnline);
+  document.getElementById('online-setup-box').classList.toggle('hidden', !isOnline);
+  if (isOnline) {
+    document.getElementById('online-choice-step').classList.remove('hidden');
+    document.getElementById('online-join-step').classList.add('hidden');
+    document.getElementById('online-lobby').classList.add('hidden');
+    if (typeof renderProfileUI === 'function') renderProfileUI();
+  } else {
+    renderPlayersSetup();
+  }
+  document.getElementById('modal-mode-setup').classList.add('active');
+}
+
+
