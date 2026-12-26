@@ -287,6 +287,7 @@ async function startOnlineGame() {
 }
 
 function applyIncomingGameState(gs) {
+  if (gs.actionId && gs.actionId === state.lastActionId) return;
   const isNewGame = net.lastGameId !== gs.gameId;
   net.lastGameId = gs.gameId;
 
@@ -323,7 +324,7 @@ async function broadcastState(animate = false, toastMsg = '') {
   await rtdb.ref('rooms/' + net.roomCode).update({
     updatedAt: firebase.database.ServerValue.TIMESTAMP,
     gameState: {
-      gameId: net.lastGameId || ('g_' + Date.now()), players: state.players,
+      gameId: net.lastGameId || ('g_' + Date.now()), actionId: state.lastActionId || '', players: state.players,
       currentPlayerIndex: state.currentPlayerIndex, round: state.round, dice: state.dice,
       held: state.held, rollsLeft: state.rollsLeft, hasRolledThisTurn: state.hasRolledThisTurn,
       lastScoredCell: state.lastScoredCell, lastScoredPlayerIdx: state.lastScoredPlayerIdx,
