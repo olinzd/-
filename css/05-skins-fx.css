@@ -1,0 +1,130 @@
+/* Мини-кубики в превью и инвентаре */
+.mini-skin-die-wrap { display: inline-flex; align-items: center; justify-content: center; }
+.mini-skin-die {
+  width: 30px; height: 30px; border-radius: 7px; background: var(--dice-bg);
+  border: 2px solid var(--border-strong); display: grid;
+  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 4px;
+}
+.md-pip { width: 5px; height: 5px; border-radius: 50%; background: var(--dice-pip); align-self: center; justify-self: center; }
+.md-pip.p1 { grid-area: 1 / 1; }
+.md-pip.p3 { grid-area: 1 / 3; }
+.md-pip.p5 { grid-area: 2 / 2; }
+.md-pip.p7 { grid-area: 3 / 1; }
+.md-pip.p9 { grid-area: 3 / 3; }
+
+/* Базовые скины */
+.dice-skin-dice_diy .die, .dice-skin-dice_diy .mini-skin-die { background: linear-gradient(135deg, #D97706, #92400E); border-color: #78350F; }
+.dice-skin-dice_diy .pip, .dice-skin-dice_diy .md-pip { background: #FEF3C7; }
+
+.dice-skin-dice_puzzle .die[data-face="1"], .dice-skin-dice_puzzle .mini-skin-die { background: #EF4444; border-color: #991B1B; }
+.dice-skin-dice_puzzle .die[data-face="2"] { background: #3B82F6; border-color: #1E40AF; }
+.dice-skin-dice_puzzle .die[data-face="3"] { background: #FACC15; border-color: #A16207; }
+.dice-skin-dice_puzzle .die[data-face="4"] { background: #22C55E; border-color: #15803D; }
+.dice-skin-dice_puzzle .die[data-face="5"] { background: #F97316; border-color: #9A3412; }
+.dice-skin-dice_puzzle .die[data-face="6"] { background: #F8FAFC; border-color: #64748B; }
+.dice-skin-dice_puzzle .die[data-face="3"] .pip,
+.dice-skin-dice_puzzle .die[data-face="6"] .pip { background: #0F172A; }
+
+.dice-skin-dice_origami .die, .dice-skin-dice_origami .mini-skin-die { background: linear-gradient(135deg, #F8FAFC 50%, #E2E8F0 50%); border-color: #94A3B8; border-style: dashed; }
+.dice-skin-dice_origami .pip, .dice-skin-dice_origami .md-pip { background: #334155; }
+
+.dice-skin-dice_plush .die, .dice-skin-dice_plush .mini-skin-die { background: radial-gradient(circle at 30% 30%, #F472B6, #DB2777); border-color: #9D174D; box-shadow: inset 0 0 8px rgba(255,255,255,0.45); }
+.dice-skin-dice_plush .pip, .dice-skin-dice_plush .md-pip { background: #FFF1F2; }
+
+/* Редкие и элитные скины */
+.dice-skin-dice_darkness .die, .dice-skin-dice_darkness .mini-skin-die { background: #090D16; border-color: #334155; }
+.dice-skin-dice_darkness .pip, .dice-skin-dice_darkness .md-pip { background: #94A3B8; }
+
+.dice-skin-dice_alloy .die, .dice-skin-dice_alloy .mini-skin-die { background: linear-gradient(145deg, #E2E8F0, #64748B); border-color: #475569; }
+.dice-skin-dice_alloy .pip, .dice-skin-dice_alloy .md-pip { background: #0F172A; }
+
+.dice-skin-dice_vice .die, .dice-skin-dice_vice .mini-skin-die { background: linear-gradient(135deg, #EC4899, #06B6D4); border-color: #F472B6; }
+.dice-skin-dice_vice .pip, .dice-skin-dice_vice .md-pip { background: #FFFFFF; box-shadow: 0 0 6px #fff; }
+
+.dice-skin-dice_dragster .die, .dice-skin-dice_dragster .mini-skin-die { background: repeating-linear-gradient(90deg, #DC2626 0 12px, #F8FAFC 12px 20px, #DC2626 20px 32px); border-color: #7F1D1D; }
+.dice-skin-dice_dragster .pip, .dice-skin-dice_dragster .md-pip { background: #0F172A; border: 1.5px solid #fff; }
+.dice-skin-dice_ice .die, .dice-skin-dice_ice .mini-skin-die { background: linear-gradient(135deg, rgba(186,230,253,0.9), rgba(56,189,248,0.75)); border-color: #E0F2FE; box-shadow: 0 0 14px rgba(56,189,248,0.5); }
+.dice-skin-dice_ice .pip, .dice-skin-dice_ice .md-pip { background: #0369A1; }
+
+.dice-skin-dice_crystal .die, .dice-skin-dice_crystal .mini-skin-die { background: linear-gradient(135deg, #E0E7FF, #C084FC, #38BDF8); border-color: #F5D0FE; animation: crystalShift 3s ease infinite; }
+.dice-skin-dice_crystal .pip, .dice-skin-dice_crystal .md-pip { background: #311042; }
+
+.dice-skin-dice_flame .die, .dice-skin-dice_flame .mini-skin-die { background: linear-gradient(180deg, #FACC15, #EA580C, #991B1B); border-color: #F97316; box-shadow: 0 0 16px rgba(249,115,22,0.75); }
+.dice-skin-dice_flame .pip, .dice-skin-dice_flame .md-pip { background: #FEF08A; }
+
+.dice-skin-dice_spark .die, .dice-skin-dice_spark .mini-skin-die { background: #0F172A; border-color: #38BDF8; box-shadow: 0 0 16px rgba(56,189,248,0.8); }
+.dice-skin-dice_spark .pip, .dice-skin-dice_spark .md-pip { background: #7DD3FC; box-shadow: 0 0 6px #38BDF8; }
+
+.dice-skin-dice_neon .die, .dice-skin-dice_neon .mini-skin-die { background: #090D16; border-color: #22D3EE; box-shadow: 0 0 18px rgba(34,211,238,0.85), inset 0 0 10px rgba(34,211,238,0.4); }
+.dice-skin-dice_neon .pip, .dice-skin-dice_neon .md-pip { background: #22D3EE; box-shadow: 0 0 8px #22D3EE; }
+
+.dice-skin-dice_smoke .die, .dice-skin-dice_smoke .mini-skin-die { background: radial-gradient(circle, #475569, #1E293B); border-color: #94A3B8; }
+.dice-skin-dice_smoke .pip, .dice-skin-dice_smoke .md-pip { background: #FB923C; }
+
+.dice-skin-dice_gamecore .die, .dice-skin-dice_gamecore .mini-skin-die { background: linear-gradient(135deg, #0284C7, #1E1B4B); border-color: #38BDF8; }
+.dice-skin-dice_gamecore .pip, .dice-skin-dice_gamecore .md-pip { background: #A5F3FC; }
+
+.dice-skin-dice_concrete .die, .dice-skin-dice_concrete .mini-skin-die { background: #52525B; border-color: #27272A; }
+.dice-skin-dice_concrete .pip, .dice-skin-dice_concrete .md-pip { background: #E4E4E7; }
+
+.dice-skin-dice_python .die, .dice-skin-dice_python .mini-skin-die { background: repeating-linear-gradient(45deg, #F8FAFC 0 6px, #E2E8F0 6px 12px); border-color: #CBD5E1; }
+.dice-skin-dice_python .pip, .dice-skin-dice_python .md-pip { background: #DC2626; }
+
+/* Особые варианты (Золото, Тень, Радуга) и редкости */
+.special-gold .die, .special-gold .mini-skin-die { box-shadow: 0 0 18px rgba(250, 204, 21, 0.85) !important; border-color: #FACC15 !important; }
+.special-shadow .die, .special-shadow .mini-skin-die { box-shadow: 0 0 18px rgba(168, 85, 247, 0.85) !important; border-color: #A855F7 !important; }
+.special-rainbow .die, .special-rainbow .mini-skin-die { animation: rainbowHue 3s linear infinite; }
+
+.rarity-legendary {
+  box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.28), 0 0 12px rgba(245, 158, 11, 0.35);
+  animation: legendaryAura 2.6s ease-in-out infinite;
+}
+@keyframes legendaryAura {
+  0%, 100% { box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.25), 0 0 8px rgba(245, 158, 11, 0.3); }
+  50% { box-shadow: inset 0 0 22px rgba(250, 204, 21, 0.45), 0 0 18px rgba(245, 158, 11, 0.65); }
+}
+@keyframes rainbowHue { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+@keyframes crystalShift { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+/* Эффекты ников и статусы */
+.nick-fx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.fx-particle {
+  position: absolute; top: -14px; display: inline-flex;
+  transform: scale(var(--p-scale, 1));
+  animation: fxParticleFall 3s linear infinite;
+}
+@keyframes fxParticleFall {
+  0% { transform: translateY(-10px) scale(var(--p-scale, 1)) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(44px) scale(var(--p-scale, 1)) rotate(180deg); opacity: 0; }
+}
+.fx-mini-badge { position: relative; width: 48px; height: 30px; border-radius: 8px; background: var(--bg-app); overflow: hidden; }
+.nick-status-emoji { display: inline-flex; align-items: center; vertical-align: middle; }
+.status-preview-wrap { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Искры при распылении дубликата */
+.dissolve-spark {
+  position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border-radius: 50%;
+  background: #FACC15; pointer-events: none;
+  animation: sparkFly 0.8s ease-out forwards;
+}
+@keyframes sparkFly {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0); opacity: 0; }
+}
+
+/* Реакции, тосты и конфетти */
+.reactions-layer { position: fixed; inset: 0; pointer-events: none; z-index: 120; overflow: hidden; }
+.reaction-bubble { position: fixed; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; animation: reactionFloat 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.reaction-circle { width: 64px; height: 64px; border-radius: 50%; background: var(--bg-surface); border: 3px solid var(--rx-color, #3B82F6); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; font-size: 34px; }
+.reaction-sender-tag { padding: 2px 9px; border-radius: 99px; background: var(--rx-color, #3B82F6); color: #FFFFFF; font-size: 11px; font-weight: 800; white-space: nowrap; }
+@keyframes reactionFloat {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
+  18% { opacity: 1; transform: translate(-50%, -55%) scale(1.12); }
+  80% { opacity: 1; transform: translate(-50%, -125%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -165%) scale(0.88); }
+}
+
+.toast-layer { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 140; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { padding: 10px 18px; border-radius: 99px; background: var(--bg-elevated); border: 2px solid var(--accent-primary); color: var(--text-primary); font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 130; overflow: hidden; }
