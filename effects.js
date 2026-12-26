@@ -22,7 +22,7 @@ function checkSpecialCombos() {
     const key = 'yahtzee_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
-      sound.yahtzee();
+      if (typeof sound !== 'undefined' && sound.yahtzee) sound.yahtzee();
       launchConfetti();
       showToast('🎉 ЯХТА! 50 ОЧКОВ!');
     }
@@ -33,7 +33,7 @@ function checkSpecialCombos() {
     const key = 'ls_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
-      sound.combo();
+      if (typeof sound !== 'undefined' && sound.combo) sound.combo();
     }
     return;
   }
