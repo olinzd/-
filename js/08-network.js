@@ -3,6 +3,7 @@ const net = {
   roomCode: '',
   myId: '',
   isHost: false,
+  restarting: false,
   lastToast: '',
   lastGameId: '',
   lastWasMyTurn: false,
@@ -229,8 +230,21 @@ function subscribeToRoom(code) {
       showFloatingReaction(data.reaction.emoji, data.reaction.senderName, data.reaction.colorHex, data.reaction.xPct, data.reaction.yPct);
     }
 
-    if (data.status === 'lobby') renderLobbyMembers(membersMap, data.hostId);
-    else if (data.status === 'playing' && data.gameState) applyIncomingGameState(data.gameState);
+    if (data.status === 'lobby') {
+      renderLobbyMembers(membersMap, data.hostId);
+    } else if (data.status === 'playing' && data.gameState) {
+      applyIncomingGameState(data.gameState);
+      if (data.rematchVotes) {
+        const votes = Object.keys(data.rematchVotes).length;
+        const total = state.players.length;
+        const btnAgain = document.getElementById('btn-play-again');
+        if (btnAgain) btnAgain.textContent = 'ОЖИДАЕМ ИГРОКОВ (' + votes + '/' + total + ')';
+        if (votes >= total && net.isHost && !net.restarting) {
+          net.restarting = true;
+          startOnlineGame().finally(() => { net.restarting = false; });
+        }
+      }
+    }
   });
 }
 
@@ -267,7 +281,7 @@ async function startOnlineGame() {
     gameState: {
       gameId: 'g_' + Date.now(), players, currentPlayerIndex: 0, round: 1,
       dice: Array.of(1, 1, 1, 1, 1), held: [false, false, false, false, false], rollsLeft: 3,
-      hasRolledThisTurn: false, lastScoredCell: '', animate: false, toastMsg: 'Партия началась! Ходит ' + players[0].name
+      hasRolledThisTurn: false, lastScoredCell: '', lastScoredPlayerIdx: -1, animate: false, toastMsg: 'Партия началась! Ходит ' + players[0].name
     }
   });
 }
@@ -286,6 +300,7 @@ function applyIncomingGameState(gs) {
   state.rollsLeft = typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3;
   state.hasRolledThisTurn = Boolean(gs.hasRolledThisTurn);
   state.lastScoredCell = gs.lastScoredCell || '';
+  state.lastScoredPlayerIdx = typeof gs.lastScoredPlayerIdx === 'number' ? gs.lastScoredPlayerIdx : -1;
 
   if (isNewGame) {
     state.prevTotals = {};
@@ -311,23 +326,19 @@ async function broadcastState(animate = false, toastMsg = '') {
       gameId: net.lastGameId || ('g_' + Date.now()), players: state.players,
       currentPlayerIndex: state.currentPlayerIndex, round: state.round, dice: state.dice,
       held: state.held, rollsLeft: state.rollsLeft, hasRolledThisTurn: state.hasRolledThisTurn,
-      lastScoredCell: state.lastScoredCell, animate: Boolean(animate), toastMsg: toastMsg || ''
+      lastScoredCell: state.lastScoredCell, lastScoredPlayerIdx: state.lastScoredPlayerIdx,
+      animate: Boolean(animate), toastMsg: toastMsg || ''
     }
   }).catch(() => {});
 }
 
 async function voteForRematch() {
   if (!net.roomCode || !net.myId) return;
+  const btnAgain = document.getElementById('btn-play-again');
+  if (btnAgain) btnAgain.disabled = true;
   const roomRef = rtdb.ref('rooms/' + net.roomCode);
   await roomRef.child('rematchVotes/' + net.myId).set(true);
   await roomRef.child('updatedAt').set(firebase.database.ServerValue.TIMESTAMP);
-  const data = (await roomRef.get()).val();
-  if (!data) return;
-  const votes = Object.keys(data.rematchVotes || {}).length;
-  const total = state.players.length;
-  const btnAgain = document.getElementById('btn-play-again');
-  if (btnAgain) { btnAgain.disabled = true; btnAgain.textContent = 'ОЖИДАЕМ ИГРОКОВ (' + votes + '/' + total + ')'; }
-  if (votes >= total && net.isHost) startOnlineGame();
 }
 
 function leaveOnlineRoom() {
