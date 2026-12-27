@@ -75,6 +75,7 @@ function resetTurn() {
   state.previewIndices = [];
   state.lastAnnouncedKey = '';
 }
+
 function startGame() {
   const colors = assignRandomColors(state.playerNames.length);
   const classicEq = { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
@@ -144,6 +145,7 @@ function toggleHold(index) {
   updateRollControls();
   if (state.mode === 'online') broadcastState(false, '');
 }
+
 function selectCategory(categoryId) {
   if (!isMyTurn() || !state.hasRolledThisTurn) return;
 
@@ -151,11 +153,21 @@ function selectCategory(categoryId) {
   if (!player.scores) player.scores = {};
   if (typeof player.scores[categoryId] === 'number') return;
 
-  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
+  const isBonusYahtzee = calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50;
+  if (isBonusYahtzee) {
     player.yahtzeeBonus += 100;
   }
 
-  player.scores[categoryId] = calculateScore(categoryId, state.dice);
+  const pts = calculateScore(categoryId, state.dice);
+  player.scores[categoryId] = pts;
+
+  if (state.mode === 'online' && typeof trackDailyQuestEvent === 'function') {
+    if ((categoryId === 'yahtzee' && pts === 50) || isBonusYahtzee) trackDailyQuestEvent('combo_yahtzee', 1);
+    if (categoryId === 'fullHouse' && pts > 0) trackDailyQuestEvent('combo_fullHouse', 1);
+    if (categoryId === 'largeStraight' && pts > 0) trackDailyQuestEvent('combo_largeStraight', 1);
+    if (categoryId === 'chance' && pts >= 25) trackDailyQuestEvent('chance_25', 1);
+  }
+
   state.lastScoredCell = state.currentPlayerIndex + '_' + categoryId;
   state.lastScoredPlayerIdx = state.currentPlayerIndex;
   sound.score();
@@ -242,3 +254,4 @@ function openModeSetup(mode) {
   }
   document.getElementById('modal-mode-setup').classList.add('active');
 }
+
