@@ -191,9 +191,16 @@ function createRow(cellsData, rowClass = '') {
       el.appendChild(dot);
 
       const nameSpan = document.createElement('span');
+      nameSpan.className = 'clickable-player-name';
       nameSpan.style.position = 'relative';
       nameSpan.style.zIndex = '2';
       nameSpan.textContent = cell.text;
+      if (cell.playerObj && typeof openPlayerProfileModal === 'function') {
+        nameSpan.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlayerProfileModal(cell.playerObj);
+        });
+      }
       el.appendChild(nameSpan);
 
       if (cell.emojiHtml) {
