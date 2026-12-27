@@ -1,5 +1,7 @@
 let prevColWidths = [];
 let colAnimRaf = 0;
+let cachedTheadSig = '';
+let cachedDockSig = '';
 
 function resolveEquippedVisuals(playerObj) {
   let eq = (playerObj && playerObj.equipped) ? playerObj.equipped : null;
@@ -40,7 +42,6 @@ function isPlayerProfileClickable(playerObj) {
   if (!playerObj || typeof playerObj.peerId !== 'string') return false;
   return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
 }
-
 function renderDice(animate = false) {
   const isPhys = state.mode === 'physical';
   if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
@@ -91,7 +92,6 @@ function renderDice(animate = false) {
         shiftDieValue(idx, e.deltaY < 0 ? 1 : -1);
       }, { passive: false });
     }
-
     const dieEl = document.createElement('div');
     dieEl.className = 'die';
     if (vis.diceSkin === 'dice_puzzle') dieEl.dataset.face = String(value);
@@ -145,7 +145,6 @@ function applyColumnWidths(table) {
   const targetCols = count + 1;
   while (colgroup.children.length < targetCols) colgroup.appendChild(document.createElement('col'));
   while (colgroup.children.length > targetCols) colgroup.lastElementChild.remove();
-
   const nextWidths = [];
   if (count <= 1) {
     nextWidths.push(isMobile ? 60 : 54);
@@ -201,12 +200,6 @@ function applyColumnWidths(table) {
   }
   colAnimRaf = requestAnimationFrame(step);
 }
-
-function getFireSizePx(total) {
-  if (total < 150) return 0;
-  return Math.round(Math.min(72, 24 + (total - 150) * 0.24));
-}
-
 function getFireSizePx(total) {
   if (total < 30) return 0;
   return Math.round(Math.min(72, 22 + (total - 30) * 0.18));
@@ -340,6 +333,7 @@ function createRow(cellsData, rowClass = '') {
   });
   return tr;
 }
+
 function buildCategoryRow(cat, totals) {
   const cells = Array.of({ text: cat.name, className: 'col-combo' });
   state.players.forEach((player, pIdx) => {
@@ -376,6 +370,14 @@ function buildCategoryRow(cat, totals) {
   return createRow(cells);
 }
 
+function buildPlayersVisualSignature() {
+  return state.players.map((p, idx) => {
+    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
+    const eq = p.equipped || {};
+    return [idx, p.name, p.peerId || '', isOffline ? 1 : 0, eq.nickEffect || '', eq.fxVariant || '', eq.nickEmoji || '', eq.emVariant || ''].join(':');
+  }).join('|');
+}
+
 function renderScoreTable() {
   const table = document.getElementById('score-table');
   const thead = document.getElementById('score-thead');
@@ -383,25 +385,36 @@ function renderScoreTable() {
   if (!table || !thead || !tbody) return;
 
   applyColumnWidths(table);
-  thead.innerHTML = '';
-  tbody.innerHTML = '';
+  const sig = buildPlayersVisualSignature();
 
-  const headCells = Array.of({ tag: 'th', text: 'КОМБИНАЦИЯ', className: 'col-combo' });
-  state.players.forEach((p, idx) => {
-    const isActive = idx === state.currentPlayerIndex;
-    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
-    const cHex = (p.color && p.color.hex) ? p.color.hex : '#3B82F6';
-    const vis = resolveEquippedVisuals(p);
-    let cls = isActive ? 'active-col ' : '';
-    if (vis.nickEffect && vis.nickEffect !== 'default') cls += 'nick-fx-' + vis.nickEffect + ' ';
-    if (vis.fxSpec) cls += 'special-' + vis.fxSpec + ' ';
-    if (isOffline) cls += 'offline-col ';
-    headCells.push({
-      tag: 'th', text: p.name, playerObj: p, colorHex: cHex, fxHtml: vis.fxHtml,
-      emojiHtml: vis.emojiHtml, emSpec: vis.emSpec, isOffline, className: cls.trim()
+  if (sig !== cachedTheadSig || !thead.children.length) {
+    cachedTheadSig = sig;
+    thead.innerHTML = '';
+    const headCells = Array.of({ tag: 'th', text: 'КОМБИНАЦИЯ', className: 'col-combo' });
+    state.players.forEach((p, idx) => {
+      const isActive = idx === state.currentPlayerIndex;
+      const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
+      const cHex = (p.color && p.color.hex) ? p.color.hex : '#3B82F6';
+      const vis = resolveEquippedVisuals(p);
+      let cls = isActive ? 'active-col ' : '';
+      if (vis.nickEffect && vis.nickEffect !== 'default') cls += 'nick-fx-' + vis.nickEffect + ' ';
+      if (vis.fxSpec) cls += 'special-' + vis.fxSpec + ' ';
+      if (isOffline) cls += 'offline-col ';
+      headCells.push({
+        tag: 'th', text: p.name, playerObj: p, colorHex: cHex, fxHtml: vis.fxHtml,
+        emojiHtml: vis.emojiHtml, emSpec: vis.emSpec, isOffline, className: cls.trim()
+      });
     });
-  });
-  thead.appendChild(createRow(headCells));
+    thead.appendChild(createRow(headCells));
+  } else {
+    const ths = thead.querySelectorAll('th');
+    state.players.forEach((p, idx) => {
+      const th = ths[idx + 1];
+      if (th) th.classList.toggle('active-col', idx === state.currentPlayerIndex);
+    });
+  }
+
+  tbody.innerHTML = '';
 
   const totals = state.players.map(p => getPlayerTotals(p));
   const colsCount = state.players.length + 1;
@@ -432,73 +445,88 @@ function renderScoreTable() {
   });
   tbody.appendChild(totalTr);
 
-  renderMobileBottomDock(totals);
+  renderMobileBottomDock(totals, sig);
   totals.forEach((t, idx) => { state.prevTotals[idx] = t.grandTotal; });
   state.lastScoredCell = '';
 }
-function renderMobileBottomDock(totals) {
+
+function renderMobileBottomDock(totals, sig) {
   const dock = document.getElementById('mobile-bottom-dock');
   if (!dock) return;
-  dock.innerHTML = '';
 
-  const lead = document.createElement('div');
-  lead.className = 'dock-lead';
-  lead.innerHTML = '<span>ИГРОКИ</span><span>ОБЩИЙ</span>';
-  dock.appendChild(lead);
+  if (sig !== cachedDockSig || !dock.querySelector('.dock-players')) {
+    cachedDockSig = sig;
+    dock.innerHTML = '';
 
-  const playersWrap = document.createElement('div');
-  playersWrap.className = 'dock-players';
+    const lead = document.createElement('div');
+    lead.className = 'dock-lead';
+    lead.innerHTML = '<span>ИГРОКИ</span><span>ОБЩИЙ</span>';
+    dock.appendChild(lead);
 
+    const playersWrap = document.createElement('div');
+    playersWrap.className = 'dock-players';
+
+    state.players.forEach((p, idx) => {
+      const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
+      const col = document.createElement('div');
+      col.className = 'dock-player-col' + (isOffline ? ' offline-col' : '');
+      col.style.position = 'relative';
+      col.style.overflow = 'hidden';
+
+      const vis = resolveEquippedVisuals(p);
+      if (vis.fxHtml) col.insertAdjacentHTML('beforeend', vis.fxHtml);
+
+      const nameRow = document.createElement('div');
+      const canOpen = isPlayerProfileClickable(p);
+      nameRow.className = 'dock-player-name' + (canOpen ? ' clickable-player-name' : '');
+      nameRow.style.position = 'relative';
+      nameRow.style.zIndex = '2';
+
+      const dot = document.createElement('span');
+      dot.className = 'player-color-dot';
+      dot.style.backgroundColor = isOffline ? '#64748B' : ((p.color && p.color.hex) ? p.color.hex : '#3B82F6');
+
+      const txt = document.createElement('span');
+      txt.textContent = p.name;
+
+      nameRow.append(dot, txt);
+      if (canOpen && typeof openPlayerProfileModal === 'function') {
+        nameRow.addEventListener('click', (e) => { e.stopPropagation(); openPlayerProfileModal(p); });
+      }
+      if (vis.emojiHtml) {
+        const em = document.createElement('span');
+        em.className = 'nick-status-emoji' + (vis.emSpec ? (' special-em-' + vis.emSpec) : '');
+        em.innerHTML = ' ' + vis.emojiHtml;
+        nameRow.appendChild(em);
+      }
+
+      const scoreRow = document.createElement('div');
+      scoreRow.className = 'dock-player-score';
+      scoreRow.style.position = 'relative';
+      scoreRow.style.zIndex = '2';
+
+      col.append(nameRow, scoreRow);
+      playersWrap.appendChild(col);
+    });
+    dock.appendChild(playersWrap);
+  }
+
+  const cols = dock.querySelectorAll('.dock-player-col');
   state.players.forEach((p, idx) => {
-    const isActive = idx === state.currentPlayerIndex;
-    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
-    const col = document.createElement('div');
-    col.className = 'dock-player-col' + (isActive ? ' active' : '') + (isOffline ? ' offline-col' : '');
-    col.style.position = 'relative';
-    col.style.overflow = 'hidden';
-
-    const vis = resolveEquippedVisuals(p);
-    if (vis.fxHtml) col.insertAdjacentHTML('beforeend', vis.fxHtml);
-
-    const nameRow = document.createElement('div');
-    const canOpen = isPlayerProfileClickable(p);
-    nameRow.className = 'dock-player-name' + (canOpen ? ' clickable-player-name' : '');
-    nameRow.style.position = 'relative';
-    nameRow.style.zIndex = '2';
-
-    const dot = document.createElement('span');
-    dot.className = 'player-color-dot';
-    dot.style.backgroundColor = isOffline ? '#64748B' : ((p.color && p.color.hex) ? p.color.hex : '#3B82F6');
-
-    const txt = document.createElement('span');
-    txt.textContent = p.name;
-
-    nameRow.append(dot, txt);
-    if (canOpen && typeof openPlayerProfileModal === 'function') {
-      nameRow.addEventListener('click', (e) => { e.stopPropagation(); openPlayerProfileModal(p); });
-    }
-    if (vis.emojiHtml) {
-      const em = document.createElement('span');
-      em.className = 'nick-status-emoji' + (vis.emSpec ? (' special-em-' + vis.emSpec) : '');
-      em.innerHTML = ' ' + vis.emojiHtml;
-      nameRow.appendChild(em);
-    }
-
-    const scoreRow = document.createElement('div');
-    scoreRow.className = 'dock-player-score';
-    scoreRow.style.position = 'relative';
-    scoreRow.style.zIndex = '2';
+    const col = cols[idx];
+    if (!col) return;
+    col.classList.toggle('active', idx === state.currentPlayerIndex);
+    const scoreRow = col.querySelector('.dock-player-score');
+    if (!scoreRow) return;
     const curTotal = totals.at(idx) ? totals.at(idx).grandTotal : 0;
     const prev = state.prevTotals[idx];
     const isChanged = typeof prev === 'number' && prev !== curTotal;
-    if (isChanged) { col.style.overflow = 'visible'; col.classList.add('is-scoring'); }
-    scoreRow.appendChild(createTotalScoreDisplay(curTotal, prev));
-
-    col.append(nameRow, scoreRow);
-    playersWrap.appendChild(col);
+    if (isChanged || scoreRow.children.length === 0) {
+      if (isChanged) { col.style.overflow = 'visible'; col.classList.add('is-scoring'); }
+      scoreRow.innerHTML = '';
+      scoreRow.appendChild(createTotalScoreDisplay(curTotal, prev));
+    }
   });
-
-  dock.appendChild(playersWrap);
 }
 
 function updateRollControls() {
