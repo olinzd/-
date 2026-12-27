@@ -325,7 +325,11 @@ function renderProfileShowcase(animate = false) {
     previewWrap.innerHTML = buildMiniDieHtml(diceSkin, diceSpec, 48, profilePreviewFace);
     if (typeof attachCanvasSkins === 'function') attachCanvasSkins(previewWrap);
     const cvs = previewWrap.querySelector('canvas');
-    if (animate && cvs) { cvs.classList.remove('rolling'); void cvs.offsetWidth; cvs.classList.add('rolling'); }
+    if (animate && cvs) {
+      cvs.classList.remove('die-wobble', 'rolling');
+      void cvs.offsetWidth;
+      cvs.classList.add('die-wobble');
+    }
   }
 
   const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
