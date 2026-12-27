@@ -53,7 +53,6 @@ function exitToMainMenu() {
   document.body.classList.remove('in-game-mode');
   switchHubTab('play');
 }
-
 function bindBackdropClose() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
@@ -63,6 +62,7 @@ function bindBackdropClose() {
       if (backdrop.id === 'modal-case' && typeof isCaseSpinning !== 'undefined' && isCaseSpinning) return;
       if (backdrop.id === 'modal-mode-setup') leaveOnlineRoom();
       if (backdrop.id === 'modal-invite-friends' && typeof socialState !== 'undefined') socialState.inviteModalOpen = false;
+      if (backdrop.id === 'modal-friends' && typeof socialState !== 'undefined') socialState.friendsModalOpen = false;
       backdrop.classList.remove('active');
     });
   });
@@ -106,7 +106,6 @@ function bindEvents() {
   document.querySelectorAll('.mode-tile').forEach(tile => {
     tile.addEventListener('click', () => openModeSetup(tile.dataset.mode));
   });
-
   on('btn-close-setup', 'click', () => {
     leaveOnlineRoom();
     document.getElementById('modal-mode-setup')?.classList.remove('active');
@@ -116,6 +115,42 @@ function bindEvents() {
   on('btn-close-trade', 'click', () => document.getElementById('modal-trade')?.classList.remove('active'));
   on('btn-close-case-luck', 'click', () => document.getElementById('modal-case-luck')?.classList.remove('active'));
 
+  Array.of('btn-pc-friends', 'btn-profile-open-friends', 'btn-mob-game-friends').forEach(id => {
+    on(id, 'click', () => {
+      if (typeof openFriendsModal === 'function') openFriendsModal('list');
+    });
+  });
+  on('btn-close-friends', 'click', () => {
+    if (typeof socialState !== 'undefined') socialState.friendsModalOpen = false;
+    document.getElementById('modal-friends')?.classList.remove('active');
+  });
+  document.querySelectorAll('[data-friends-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof switchFriendsModalTab === 'function') switchFriendsModalTab(btn.dataset.friendsTab);
+    });
+  });
+  on('btn-add-friend-id', 'click', () => {
+    const inp = document.getElementById('inp-friend-code');
+    if (inp && typeof sendFriendRequestByCode === 'function') {
+      sendFriendRequestByCode(inp.value);
+      inp.value = '';
+    }
+  });
+  on('inp-friend-code', 'keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btn-add-friend-id')?.click();
+    }
+  });
+  on('btn-paste-friend-id', 'click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const inp = document.getElementById('inp-friend-code');
+      if (inp && text) inp.value = text.trim().toUpperCase().slice(0, 6);
+    } catch (e) {
+      showToast('Не удалось прочитать буфер обмена');
+    }
+  });
   on('btn-invite-friends-open', 'click', () => {
     if (typeof openInviteFriendsModal === 'function') openInviteFriendsModal();
   });
@@ -169,7 +204,6 @@ function bindEvents() {
       if (!reactPopover.contains(e.target) && e.target !== reactToggle) reactPopover.classList.add('hidden');
     });
   }
-
   on('btn-choose-create', 'click', createOnlineRoom);
   on('btn-choose-join', 'click', () => {
     document.getElementById('online-choice-step')?.classList.add('hidden');
@@ -202,7 +236,7 @@ function bindEvents() {
   on('btn-edit-nickname', 'click', () => toggleNicknameEdit(true));
   on('btn-save-nickname', 'click', saveProfileNickname);
 
-  ['btn-pc-settings', 'btn-mob-settings', 'btn-mob-game-settings', 'btn-guest-settings'].forEach(id => {
+  Array.of('btn-pc-settings', 'btn-mob-settings', 'btn-mob-game-settings', 'btn-guest-settings').forEach(id => {
     on(id, 'click', () => document.getElementById('modal-settings')?.classList.add('active'));
   });
   on('btn-close-settings', 'click', () => document.getElementById('modal-settings')?.classList.remove('active'));
@@ -232,7 +266,7 @@ function bindEvents() {
     try { localStorage.setItem('yacht_hints', state.showHints ? '1' : '0'); } catch (err) {}
   });
 
-  ['btn-rules', 'btn-pc-rules', 'btn-game-rules'].forEach(id => on(id, 'click', openRulesModal));
+  Array.of('btn-rules', 'btn-pc-rules', 'btn-game-rules').forEach(id => on(id, 'click', openRulesModal));
   on('btn-close-rules', 'click', () => document.getElementById('modal-rules')?.classList.remove('active'));
   document.querySelectorAll('.rules-slider-btn').forEach(btn => {
     btn.addEventListener('click', () => switchRulesSlide(btn.dataset.rulesSlide));
@@ -284,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
   switchHubTab('play');
 
   const matchRoom = window.location.search.match(/[?&]room=(\d{4})/);
-  const autoRoom = matchRoom ? matchRoom[1] : null;
+  const autoRoom = matchRoom ? matchRoom.at(1) : null;
   let savedSession = null;
   try { savedSession = JSON.parse(sessionStorage.getItem('yacht_reconnect') || 'null'); } catch (e) {}
 
@@ -300,4 +334,3 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('room-code-input').value = autoRoom;
   }
 });
-
