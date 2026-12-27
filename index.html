@@ -78,7 +78,10 @@
             <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
             <p class="hero-subtitle">От 2 до 8 игроков</p>
           </div>
-          <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
+          <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+            <button type="button" id="btn-mob-hub-friends" class="btn btn-secondary btn-sm mob-only-btn hidden">👥 ДРУЗЬЯ <span id="mob-hub-friends-badge" class="nav-notif-badge hidden">0</span></button>
+            <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
+          </div>
         </div>
         <div class="modes-grid">
           <button type="button" class="mode-tile" data-mode="virtual">
@@ -160,7 +163,6 @@
                 </div>
               </div>
             </div>
-
             <div class="mc-xp-section">
               <div class="mc-xp-header">
                 <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
@@ -218,7 +220,7 @@
               </div>
             </div>
 
-            <button type="button" id="btn-profile-open-friends" class="btn btn-secondary w-full">👥 ДРУЗЬЯ И ЗАПРОСЫ <span id="prof-friends-badge" class="nav-notif-badge hidden">0</span></button>
+            <button type="button" id="btn-profile-open-friends" class="btn btn-secondary w-full mob-only-btn">👥 ДРУЗЬЯ И ЗАПРОСЫ <span id="prof-friends-badge" class="nav-notif-badge hidden">0</span></button>
 
             <button type="button" id="btn-mob-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
           </div>
@@ -226,7 +228,6 @@
         </div>
       </section>
     </main>
-
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
@@ -300,7 +301,6 @@
       <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
     </button>
   </nav>
-
   <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -380,7 +380,6 @@
       </div>
     </div>
   </div>
-
   <div id="modal-case-luck" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -506,7 +505,7 @@
     </div>
   </div>
 
-    <div id="modal-friends" class="modal-backdrop">
+  <div id="modal-friends" class="modal-backdrop">
     <div class="modal-card wide">
       <div class="modal-header">
         <h2>👥 ДРУЗЬЯ</h2>
