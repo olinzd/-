@@ -19,7 +19,7 @@ function resolveEquippedVisuals(player) {
 
   return { diceSkin, diceSpec, nickEffect, fxSpec, fxHtml, emojiHtml, emSpec };
 }
-
+// гитхаб ну плиз деплойни, я случайно поторопился //
 function renderDice(animate = false) {
   const isPhys = state.mode === 'physical';
   if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
