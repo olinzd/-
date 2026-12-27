@@ -331,6 +331,7 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
   return drawSkinBaseLayer(ctx, S, faceNum, baseSkin, themeName, t);
 }
 function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
+  const k = S / 256;
   let pipColor = meta.pipColor;
   let borderColor = meta.borderColor;
 
@@ -345,13 +346,13 @@ function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
     ctx.fillRect(0, 0, S, S);
     ctx.restore();
 
-    const gleam = ((t * 110) % (S * 2)) - S * 0.5;
+    const gleam = ((t * 110 * k) % (S * 2)) - S * 0.5;
     ctx.fillStyle = 'rgba(254, 249, 195, 0.45)';
     ctx.beginPath();
     ctx.moveTo(gleam, 0);
-    ctx.lineTo(gleam + 28, 0);
-    ctx.lineTo(gleam - 28, S);
-    ctx.lineTo(gleam - 56, S);
+    ctx.lineTo(gleam + 28 * k, 0);
+    ctx.lineTo(gleam - 28 * k, S);
+    ctx.lineTo(gleam - 56 * k, S);
     ctx.closePath();
     ctx.fill();
     borderColor = '#FACC15';
@@ -361,7 +362,7 @@ function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
     pipColor = '#F5D0FE';
     borderColor = '#581C87';
     ctx.shadowColor = '#6B21A8';
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 18 * k;
   } else if (spec === 'rainbow') {
     ctx.save();
     ctx.globalCompositeOperation = 'overlay';
@@ -375,31 +376,35 @@ function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
     ctx.restore();
     borderColor = 'hsl(' + hue + ', 95%, 65%)';
     ctx.shadowColor = borderColor;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 14 * k;
   }
 
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 14;
-  ctx.strokeRect(7, 7, S - 14, S - 14);
+  ctx.lineWidth = Math.max(4, 14 * k);
+  const halfB = ctx.lineWidth / 2;
+  ctx.strokeRect(halfB, halfB, S - ctx.lineWidth, S - ctx.lineWidth);
   ctx.shadowBlur = 0;
 
-  // Рисуем точки поверх наложения (чтобы в Тени они светились ярко)
   const active = PIP_MAP[faceNum] || [];
   active.forEach(idx => {
-    const [cx, cy] = PIP_COORDS_256[idx];
+    const rawPt = PIP_COORDS_256.at(idx);
+    const cx = rawPt.at(0) * k;
+    const cy = rawPt.at(1) * k;
+    const rad = meta.pipRadius * k;
+
     if (meta.pipRing) {
       ctx.fillStyle = meta.pipRing;
       ctx.beginPath();
-      ctx.arc(cx, cy, meta.pipRadius + 3, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rad + 2.5 * k, 0, Math.PI * 2);
       ctx.fill();
     }
     if (meta.neonGlow || spec === 'shadow') {
       ctx.shadowColor = spec === 'shadow' ? '#A855F7' : meta.neonGlow;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 14 * k;
     }
     ctx.fillStyle = pipColor;
     ctx.beginPath();
-    ctx.arc(cx, cy, meta.pipRadius, 0, Math.PI * 2);
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
   });
@@ -415,8 +420,8 @@ function renderSkinFrame(cvs, faceNum, baseSkin, spec, themeName, t) {
 
 function buildCustomSkinTexture(faceNum, skinKey, themeName) {
   const parts = String(skinKey || 'classic').split('__');
-  const baseSkin = parts[0];
-  const spec = parts[1] || '';
+  const baseSkin = parts.at(0);
+  const spec = parts.at(1) || '';
 
   const cvs = document.createElement('canvas');
   cvs.width = 256;
@@ -434,6 +439,7 @@ function buildCustomSkinTexture(faceNum, skinKey, themeName) {
   };
   return tex;
 }
+
 function attachCanvasSkins(rootEl = document) {
   const canvases = rootEl.querySelectorAll('canvas.skin-2d-canvas');
   if (!canvases.length) return;
@@ -460,3 +466,4 @@ function attachCanvasSkins(rootEl = document) {
   }
   requestAnimationFrame(tick);
 })();
+
