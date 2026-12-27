@@ -7,42 +7,42 @@ const RARITIES = {
   exclusive: { id: 'exclusive', name: 'Эксклюзивная', color: '#FF7A59', weight: 0, compMoney: 1000, compXp: 1500 }
 };
 
-const LUCK_TIERS = [
+const LUCK_TIERS = Array.of(
   {
     id: 'rare',
     name: 'Удача на редкие',
     icon: '🔮',
     desc: 'Убирает базовые (синие) предметы. Остальные шансы растут пропорционально.',
-    allowedRarities: ['rare', 'elite', 'exceptional', 'legendary']
+    allowedRarities: Array.of('rare', 'elite', 'exceptional', 'legendary')
   },
   {
     id: 'elite',
     name: 'Удача на элитные',
     icon: '💖',
     desc: 'Убирает базовые и редкие. Только элитные, исключительные и секретные.',
-    allowedRarities: ['elite', 'exceptional', 'legendary']
+    allowedRarities: Array.of('elite', 'exceptional', 'legendary')
   },
   {
     id: 'exceptional',
     name: 'Удача на исключительные',
     icon: '🔥',
     desc: 'Только исключительные (красные) и секретные предметы.',
-    allowedRarities: ['exceptional', 'legendary']
+    allowedRarities: Array.of('exceptional', 'legendary')
   },
   {
     id: 'legendary',
     name: 'Удача на секретный',
     icon: '👑',
     desc: '100% гарант выпадения секретного легендарного предмета.',
-    allowedRarities: ['legendary']
+    allowedRarities: Array.of('legendary')
   }
-];
+);
 
-const SPECIAL_VARIANTS = [
+const SPECIAL_VARIANTS = Array.of(
   { id: 'gold', name: 'Особая • Золото', badge: '✦ ЗОЛОТАЯ' },
   { id: 'shadow', name: 'Особая • Тень', badge: '✦ ТЕНЕВАЯ' },
   { id: 'rainbow', name: 'Особая • Радуга', badge: '✦ РАДУЖНАЯ' }
-];
+);
 
 const SLOT_PREFIX = { diceSkin: 'Кости – ', nickEffect: 'Эффект – ', nickEmoji: 'Статус – ' };
 
@@ -74,7 +74,7 @@ const EFFECT_PARTICLE_SVGS = {
   fx_tester_girl: TESTER_GIRL_SVG
 };
 
-const COSMETIC_ITEMS = [
+const COSMETIC_ITEMS = Array.of(
   { id: 'dice_diy', slot: 'diceSkin', rarity: 'base', name: 'Самоделка', desc: 'Деревянные кубики из внутренней древесины' },
   { id: 'dice_puzzle', slot: 'diceSkin', rarity: 'base', name: 'Головоломка', desc: 'Цвета кубика Рубика по числам 1–6' },
   { id: 'dice_origami', slot: 'diceSkin', rarity: 'base', name: 'Оригами', desc: 'Мятая сероватая бумага со сгибами и чернилами' },
@@ -113,7 +113,7 @@ const COSMETIC_ITEMS = [
   { id: 'dice_tester_girl', slot: 'diceSkin', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный набор тестера на тёплом жёлтом фоне' },
   { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный фон и частицы для тестера' },
   { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный статус тестера рядом с ником' }
-];
+);
 
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
@@ -134,16 +134,16 @@ function buildNickEffectLayerHtml(fxId, specialVariant, count = 9) {
   if (!fxId || fxId === 'default') return '';
   const fallback = EFFECT_PARTICLE_SVGS[fxId] || '';
   const specCls = specialVariant ? (' special-fx-' + specialVariant) : '';
-  const presets = [
+  const presets = Array.of(
     { l: 8, d: 0.0, dur: 2.8, s: 0.85 }, { l: 21, d: 1.1, dur: 3.5, s: 1.05 },
     { l: 34, d: 0.4, dur: 3.1, s: 0.78 }, { l: 47, d: 1.8, dur: 3.7, s: 1.0 },
     { l: 59, d: 0.7, dur: 2.9, s: 0.9 }, { l: 71, d: 2.1, dur: 3.4, s: 1.1 },
     { l: 83, d: 1.4, dur: 3.0, s: 0.82 }, { l: 15, d: 2.4, dur: 3.6, s: 0.95 },
     { l: 65, d: 0.2, dur: 3.3, s: 0.85 }
-  ];
+  );
   let html = '<span class="nick-fx-layer fx-type-' + fxId + specCls + '">';
   for (let i = 0; i < Math.min(count, presets.length); i++) {
-    const p = presets[i];
+    const p = presets.at(i);
     html += '<span class="fx-particle" style="left:' + p.l + '%;animation-delay:-' + p.d + 's;animation-duration:' + p.dur + 's;--p-scale:' + p.s + '">' + fallback + '</span>';
   }
   return html + '</span>';
@@ -154,7 +154,6 @@ function buildMiniDieHtml(skinId, specialVariant, sizePx = 32, faceNum = 5) {
   const specCls = specialVariant ? (' special-die-' + specialVariant) : '';
   return '<canvas class="skin-2d-canvas' + specCls + '" width="128" height="128" data-skin="' + skinId + '" data-spec="' + (specialVariant || '') + '" data-face="' + faceNum + '" data-anim="' + (isAnim ? '1' : '0') + '" style="width:' + sizePx + 'px;height:' + sizePx + 'px;border-radius:6px;display:block;"></canvas>';
 }
-
 
 function getItemVisualHtml(item, specialVariant) {
   if (!item) return '';
@@ -168,13 +167,13 @@ function getItemVisualHtml(item, specialVariant) {
 
 function getCosmeticById(itemId) {
   if (!itemId) return null;
-  return COSMETIC_ITEMS.find(it => it.id === itemId.split('__')[0]) || null;
+  return COSMETIC_ITEMS.find(it => it.id === itemId.split('__').at(0)) || null;
 }
 
 function parseInventoryKey(invKey) {
   if (!invKey || invKey === 'classic' || invKey === 'default') return { baseId: invKey || '', isSpecial: false };
   const parts = invKey.split('__');
-  return { baseId: parts[0], isSpecial: parts[1] === 'special' };
+  return { baseId: parts.at(0), isSpecial: parts.at(1) === 'special' };
 }
 
 function getProfileSpecialVariant(profile, baseId) {
@@ -182,7 +181,7 @@ function getProfileSpecialVariant(profile, baseId) {
 }
 
 function getOwnedList(profile) {
-  return (profile && Array.isArray(profile.ownedItems)) ? profile.ownedItems : [];
+  return (profile && Array.isArray(profile.ownedItems)) ? profile.ownedItems : Array.of();
 }
 
 function getLuckCharges(profile = authState.profile) {
@@ -197,7 +196,7 @@ function getLuckCharges(profile = authState.profile) {
 
 function rollRandomCaseDrop(profile, luckTierId = null) {
   const tierCfg = luckTierId ? LUCK_TIERS.find(t => t.id === luckTierId) : null;
-  const allowedKeys = tierCfg ? tierCfg.allowedRarities : ['base', 'rare', 'elite', 'exceptional', 'legendary'];
+  const allowedKeys = tierCfg ? tierCfg.allowedRarities : Array.of('base', 'rare', 'elite', 'exceptional', 'legendary');
 
   const totalWeight = allowedKeys.reduce((sum, key) => sum + (RARITIES[key] ? RARITIES[key].weight : 0), 0);
   const roll = Math.random() * totalWeight;
@@ -210,15 +209,14 @@ function rollRandomCaseDrop(profile, luckTierId = null) {
   }
 
   const pool = COSMETIC_ITEMS.filter(it => it.rarity === chosenRarity);
-  const item = pool[Math.floor(Math.random() * pool.length)];
+  const item = pool.at(Math.floor(Math.random() * pool.length));
   const isSpecial = Math.random() < 0.10;
   let specialVariant = null;
   if (isSpecial) {
-    specialVariant = getProfileSpecialVariant(profile, item.id) || SPECIAL_VARIANTS[Math.floor(Math.random() * SPECIAL_VARIANTS.length)].id;
+    specialVariant = getProfileSpecialVariant(profile, item.id) || SPECIAL_VARIANTS.at(Math.floor(Math.random() * SPECIAL_VARIANTS.length)).id;
   }
   return { item, isSpecial, specialVariant, invKey: isSpecial ? (item.id + '__special') : item.id };
 }
-
 
 function renderCasePreviewGrid() {
   const grid = document.getElementById('case-preview-grid');
@@ -306,7 +304,6 @@ function openCaseLuckModal() {
   modal.classList.add('active');
 }
 
-
 async function spinStarterCase(luckTierId = null) {
   if (isCaseSpinning || !isUserLoggedIn()) return;
   const p = authState.profile;
@@ -353,7 +350,7 @@ async function spinStarterCase(luckTierId = null) {
   for (let i = 0; i < totalCards; i++) {
     const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p, luckTierId);
     const rar = RARITIES[drop.item.rarity];
-    const isSecret = drop.item.rarity === 'legendary' && i !== winIndex;
+    const isSecret = drop.item.rarity === 'legendary';
     const isSpecCard = drop.isSpecial && !isSecret;
     const card = document.createElement('div');
     card.className = 'roulette-card rarity-' + drop.item.rarity + (isSpecCard ? (' special-card-' + drop.specialVariant) : '');
@@ -365,7 +362,7 @@ async function spinStarterCase(luckTierId = null) {
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(track);
 
   void track.offsetWidth;
-  const winCardEl = track.children[winIndex];
+  const winCardEl = track.children.item(winIndex);
   const stageRect = stage.getBoundingClientRect();
   const cardCenterOffset = winCardEl ? (winCardEl.offsetLeft + winCardEl.offsetWidth / 2) : (winIndex * 112 + 56);
   const jitter = Math.floor(Math.random() * 28) - 14;
@@ -413,7 +410,7 @@ async function spinStarterCase(luckTierId = null) {
     await rtdb.ref('users/' + authState.user.uid).update({
       money: p.money,
       xp: p.xp || 0,
-      ownedItems: p.ownedItems || [],
+      ownedItems: p.ownedItems || Array.of(),
       specialVariants: p.specialVariants || {},
       luckCharges: p.luckCharges || { rare: 0, elite: 0, exceptional: 0, legendary: 0 }
     }).catch(() => {});
@@ -444,8 +441,8 @@ function renderProfileShowcase(animate = false) {
   const p = authState.profile;
   const eq = p.equipped || {};
   const dParts = (eq.diceSkin || 'classic').split('__');
-  const diceSkin = dParts[0];
-  const diceSpec = dParts[1] === 'special' ? (getProfileSpecialVariant(p, diceSkin) || 'gold') : '';
+  const diceSkin = dParts.at(0);
+  const diceSpec = dParts.at(1) === 'special' ? (getProfileSpecialVariant(p, diceSkin) || 'gold') : '';
 
   const previewWrap = document.getElementById('profile-dice-preview');
   if (previewWrap) {
@@ -460,11 +457,11 @@ function renderProfileShowcase(animate = false) {
   }
 
   const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
-  const nickEffect = fParts[0];
-  const fxSpec = fParts[1] === 'special' ? (getProfileSpecialVariant(p, nickEffect) || 'gold') : '';
+  const nickEffect = fParts.at(0);
+  const fxSpec = fParts.at(1) === 'special' ? (getProfileSpecialVariant(p, nickEffect) || 'gold') : '';
   const eParts = (eq.nickEmoji || '').split('__');
-  const emBaseId = eParts[0];
-  const emSpec = eParts[1] === 'special' ? (getProfileSpecialVariant(p, emBaseId) || 'gold') : '';
+  const emBaseId = eParts.at(0);
+  const emSpec = eParts.at(1) === 'special' ? (getProfileSpecialVariant(p, emBaseId) || 'gold') : '';
 
   const displayNick = p.nickname || authState.user.displayName || 'Игрок';
   const nickBadge = document.getElementById('profile-nick-badge');
@@ -522,7 +519,7 @@ function renderEquipPickerItems() {
   const defaultName = slot === 'diceSkin' ? 'Кости – Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без статуса';
   const defaultPreview = slot === 'diceSkin' ? buildMiniDieHtml('classic', null, 34, 5) : '◻️';
 
-  const ownedEntries = [];
+  const ownedEntries = Array.of();
   owned.forEach((invKey, orderIdx) => {
     const parsed = parseInventoryKey(invKey);
     if (filterSpecialOnly && !parsed.isSpecial) return;
@@ -543,7 +540,7 @@ function renderEquipPickerItems() {
 
   const allEntries = filterSpecialOnly
     ? ownedEntries
-    : [{ invKey: defaultId, name: defaultName, previewHtml: defaultPreview, rarityId: 'base', rarityColor: 'var(--border-color)', isSpecial: false, variant: null }, ...ownedEntries];
+    : Array.of({ invKey: defaultId, name: defaultName, previewHtml: defaultPreview, rarityId: 'base', rarityColor: 'var(--border-color)', isSpecial: false, variant: null }, ...ownedEntries);
 
   grid.innerHTML = '';
   if (allEntries.length === 0) {
@@ -599,3 +596,4 @@ function updateHotbarLabels() {
   });
   renderProfileShowcase(false);
 }
+
