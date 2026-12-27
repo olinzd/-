@@ -54,6 +54,14 @@ function isMemberActive(m, now = Date.now()) {
   return (now - Number(m.disconnectedAt)) < DISCONNECT_GRACE_MS;
 }
 
+function pickNextHostId(membersMap, excludeId = '') {
+  const now = Date.now();
+  const active = Object.values(membersMap || {})
+    .filter(m => m && m.id !== excludeId && isMemberActive(m, now))
+    .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+  return active.length > 0 ? active[0].id : '';
+}
+
 async function cleanupStaleRooms() {
   try {
     const snap = await rtdb.ref('rooms').get();
@@ -228,15 +236,29 @@ function subscribeToRoom(code) {
   net.graceTimer = setInterval(async () => {
     if (!net.roomCode) return;
     try {
-      const snap = await roomRef.child('members').get();
+      const snap = await roomRef.get();
       if (!snap.exists()) return;
+      const roomVal = snap.val() || {};
+      const membersMap = roomVal.members || {};
       const now = Date.now();
       const updates = {};
-      snap.forEach(ch => {
-        const m = ch.val();
-        if (m && m.disconnectedAt && (now - Number(m.disconnectedAt)) >= DISCONNECT_GRACE_MS) updates[ch.key] = null;
+
+      Object.entries(membersMap).forEach(([k, m]) => {
+        if (m && m.disconnectedAt && (now - Number(m.disconnectedAt)) >= DISCONNECT_GRACE_MS) {
+          updates['members/' + k] = null;
+          delete membersMap[k];
+        }
       });
-      if (Object.keys(updates).length > 0) await roomRef.child('members').update(updates);
+
+      const hostMember = membersMap[roomVal.hostId];
+      if (!hostMember || !isMemberActive(hostMember, now)) {
+        const nextHost = pickNextHostId(membersMap, roomVal.hostId);
+        if (nextHost && nextHost === net.myId) {
+          updates.hostId = nextHost;
+        }
+      }
+
+      if (Object.keys(updates).length > 0) await roomRef.update(updates);
     } catch (e) {}
   }, 5000);
 
@@ -256,7 +278,19 @@ function subscribeToRoom(code) {
     const onlineSet = new Set();
     Object.values(membersMap).forEach(m => { if (m && !m.disconnectedAt) onlineSet.add(m.id); });
     state.onlineIds = onlineSet;
+
+    if (!membersMap[data.hostId]) {
+      const nextHost = pickNextHostId(membersMap, data.hostId);
+      if (nextHost && nextHost === net.myId) {
+        roomRef.child('hostId').set(nextHost).catch(() => {});
+      }
+    }
+
+    const wasHost = net.isHost;
     net.isHost = data.hostId === net.myId;
+    if (!wasHost && net.isHost && data.status === 'lobby') {
+      showToast('👑 Теперь вы хост комнаты!');
+    }
 
     if (data.reaction && data.reaction.id && data.reaction.id !== net.lastReactionId) {
       net.lastReactionId = data.reaction.id;
@@ -405,8 +439,19 @@ function leaveOnlineRoom() {
   if (typeof setUserPresenceStatus === 'function') setUserPresenceStatus('online');
   if (net.roomCode && net.myId) {
     const roomRef = rtdb.ref('rooms/' + net.roomCode);
-    roomRef.child('members/' + net.myId).remove().then(() => {
-      roomRef.child('members').get().then(snap => { if (!snap.exists()) roomRef.remove(); }).catch(() => {});
+    const leavingId = net.myId;
+    roomRef.get().then(snap => {
+      if (!snap.exists()) return;
+      const val = snap.val() || {};
+      const members = val.members || {};
+      delete members[leavingId];
+      const nextHost = val.hostId === leavingId ? pickNextHostId(members, leavingId) : val.hostId;
+      if (Object.keys(members).length === 0) {
+        return roomRef.remove();
+      }
+      const updates = { ['members/' + leavingId]: null };
+      if (nextHost && nextHost !== val.hostId) updates.hostId = nextHost;
+      return roomRef.update(updates);
     }).catch(() => {});
   }
   net.roomCode = '';
@@ -417,3 +462,4 @@ function leaveOnlineRoom() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && net.roomCode && net.myId) setupMemberPresence(rtdb.ref('rooms/' + net.roomCode), net.myId);
 });
+
