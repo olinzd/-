@@ -15,9 +15,12 @@
 }
 .special-card-rainbow {
   border-color: transparent !important;
-  background-image: linear-gradient(var(--bg-elevated), var(--bg-elevated)), linear-gradient(to right, var(--rarity-color, #3B82F6) 10%, #EC4899 42%, #38BDF8 72%, #FACC15 95%) !important;
+  background-image:
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)),
+    linear-gradient(to top, var(--rarity-color, #3B82F6) 18%, transparent 64%),
+    linear-gradient(to right, #EF4444, #FACC15, #22C55E, #38BDF8, #A855F7, #EC4899) !important;
   background-origin: border-box !important;
-  background-clip: padding-box, border-box !important;
+  background-clip: padding-box, border-box, border-box !important;
   animation: rainbowBorderGlow 2.1s linear infinite;
 }
 .case-result-box.special-card-gold {
@@ -27,7 +30,10 @@
   background-image: linear-gradient(var(--bg-surface), var(--bg-surface)), linear-gradient(to top, var(--rarity-color, #3B82F6) 15%, #9333EA 88%) !important;
 }
 .case-result-box.special-card-rainbow {
-  background-image: linear-gradient(var(--bg-surface), var(--bg-surface)), linear-gradient(to right, var(--rarity-color, #3B82F6) 10%, #EC4899 42%, #38BDF8 72%, #FACC15 95%) !important;
+  background-image:
+    linear-gradient(var(--bg-surface), var(--bg-surface)),
+    linear-gradient(to top, var(--rarity-color, #3B82F6) 18%, transparent 64%),
+    linear-gradient(to right, #EF4444, #FACC15, #22C55E, #38BDF8, #A855F7, #EC4899) !important;
 }
 
 /* Подсветка особых рамок фона ника */
