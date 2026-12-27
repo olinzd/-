@@ -358,3 +358,161 @@ function renderScoreTable() {
   thead.innerHTML = '';
   tbody.innerHTML = '';
 
+  const headCells = Array.of({ tag: 'th', text: 'КОМБИНАЦИЯ', className: 'col-combo' });
+  state.players.forEach((p, idx) => {
+    const isActive = idx === state.currentPlayerIndex;
+    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
+    const cHex = (p.color && p.color.hex) ? p.color.hex : '#3B82F6';
+    const vis = resolveEquippedVisuals(p);
+    let cls = isActive ? 'active-col ' : '';
+    if (vis.nickEffect && vis.nickEffect !== 'default') cls += 'nick-fx-' + vis.nickEffect + ' ';
+    if (vis.fxSpec) cls += 'special-' + vis.fxSpec + ' ';
+    if (isOffline) cls += 'offline-col ';
+    headCells.push({
+      tag: 'th', text: p.name, playerObj: p, colorHex: cHex, fxHtml: vis.fxHtml,
+      emojiHtml: vis.emojiHtml, emSpec: vis.emSpec, isOffline, className: cls.trim()
+    });
+  });
+  thead.appendChild(createRow(headCells));
+
+  const totals = state.players.map(p => getPlayerTotals(p));
+  const colsCount = state.players.length + 1;
+
+  tbody.appendChild(createRow(Array.of({ text: 'Верхняя секция (бонус +35 от 63 очков)', colSpan: colsCount }), 'section-row'));
+  CATEGORIES.filter(c => c.section === 'upper').forEach(cat => tbody.appendChild(buildCategoryRow(cat, totals)));
+  tbody.appendChild(createRow(Array.of({ text: 'Промежуточный итог', className: 'col-combo' }, ...totals.map(t => ({ text: t.upperSum + ' / 63' }))), 'subtotal-row'));
+  tbody.appendChild(createRow(Array.of({ text: 'Бонус (+35)', className: 'col-combo' }, ...totals.map(t => ({ text: t.bonus > 0 ? '+35' : '0' }))), 'subtotal-row'));
+
+  tbody.appendChild(createRow(Array.of({ text: 'Нижняя секция (комбинации)', colSpan: colsCount }), 'section-row'));
+  CATEGORIES.filter(c => c.section === 'lower').forEach(cat => tbody.appendChild(buildCategoryRow(cat, totals)));
+  tbody.appendChild(createRow(Array.of({ text: 'Бонус за повторную Яхту', className: 'col-combo' }, ...totals.map(t => ({ text: t.yahtzeeBonus > 0 ? '+' + t.yahtzeeBonus : '0' }))), 'subtotal-row'));
+
+  const totalTr = document.createElement('tr');
+  totalTr.className = 'total-row';
+  const leadTd = document.createElement('td');
+  leadTd.className = 'col-combo';
+  leadTd.textContent = 'ОБЩИЙ СЧЁТ';
+  totalTr.appendChild(leadTd);
+
+  totals.forEach((t, idx) => {
+    const td = document.createElement('td');
+    const prev = state.prevTotals[idx];
+    const isChanged = typeof prev === 'number' && prev !== t.grandTotal;
+    if (isChanged) td.classList.add('is-scoring');
+    td.appendChild(createTotalScoreDisplay(t.grandTotal, isChanged));
+    totalTr.appendChild(td);
+  });
+  tbody.appendChild(totalTr);
+
+  renderMobileBottomDock(totals);
+  totals.forEach((t, idx) => { state.prevTotals[idx] = t.grandTotal; });
+  state.lastScoredCell = '';
+}
+function renderMobileBottomDock(totals) {
+  const dock = document.getElementById('mobile-bottom-dock');
+  if (!dock) return;
+  dock.innerHTML = '';
+
+  const lead = document.createElement('div');
+  lead.className = 'dock-lead';
+  lead.innerHTML = '<span>ИГРОКИ</span><span>ОБЩИЙ</span>';
+  dock.appendChild(lead);
+
+  const playersWrap = document.createElement('div');
+  playersWrap.className = 'dock-players';
+
+  state.players.forEach((p, idx) => {
+    const isActive = idx === state.currentPlayerIndex;
+    const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
+    const col = document.createElement('div');
+    col.className = 'dock-player-col' + (isActive ? ' active' : '') + (isOffline ? ' offline-col' : '');
+    col.style.position = 'relative';
+    col.style.overflow = 'hidden';
+
+    const vis = resolveEquippedVisuals(p);
+    if (vis.fxHtml) col.insertAdjacentHTML('beforeend', vis.fxHtml);
+
+    const nameRow = document.createElement('div');
+    const canOpen = isPlayerProfileClickable(p);
+    nameRow.className = 'dock-player-name' + (canOpen ? ' clickable-player-name' : '');
+    nameRow.style.position = 'relative';
+    nameRow.style.zIndex = '2';
+
+    const dot = document.createElement('span');
+    dot.className = 'player-color-dot';
+    dot.style.backgroundColor = isOffline ? '#64748B' : ((p.color && p.color.hex) ? p.color.hex : '#3B82F6');
+
+    const txt = document.createElement('span');
+    txt.textContent = p.name;
+
+    nameRow.append(dot, txt);
+    if (canOpen && typeof openPlayerProfileModal === 'function') {
+      nameRow.addEventListener('click', (e) => { e.stopPropagation(); openPlayerProfileModal(p); });
+    }
+    if (vis.emojiHtml) {
+      const em = document.createElement('span');
+      em.className = 'nick-status-emoji' + (vis.emSpec ? (' special-em-' + vis.emSpec) : '');
+      em.innerHTML = ' ' + vis.emojiHtml;
+      nameRow.appendChild(em);
+    }
+
+    const scoreRow = document.createElement('div');
+    scoreRow.className = 'dock-player-score';
+    scoreRow.style.position = 'relative';
+    scoreRow.style.zIndex = '2';
+    const curTotal = totals.at(idx) ? totals.at(idx).grandTotal : 0;
+    const prev = state.prevTotals[idx];
+    const isChanged = typeof prev === 'number' && prev !== curTotal;
+    if (isChanged) { col.style.overflow = 'visible'; col.classList.add('is-scoring'); }
+    scoreRow.appendChild(createTotalScoreDisplay(curTotal, isChanged));
+
+    col.append(nameRow, scoreRow);
+    playersWrap.appendChild(col);
+  });
+
+  dock.appendChild(playersWrap);
+}
+function updateRollControls() {
+  const activePlayer = state.players.at(state.currentPlayerIndex);
+  const nameEl = document.getElementById('current-player-name');
+  if (nameEl && activePlayer) {
+    nameEl.textContent = activePlayer.name;
+    nameEl.style.color = (activePlayer.color && activePlayer.color.hex) ? activePlayer.color.hex : '';
+  }
+
+  const roundEl = document.getElementById('current-round');
+  if (roundEl) roundEl.textContent = String(Math.min(13, state.round));
+
+  const rollBtn = document.getElementById('btn-roll');
+  const rollText = document.getElementById('roll-status-badge');
+  const myTurn = typeof isMyTurn === 'function' ? isMyTurn() : true;
+  const isPhys = state.mode === 'physical';
+  const canRoll = myTurn && !isPhys && state.rollsLeft > 0 && state.round <= 13;
+
+  if (rollBtn) {
+    rollBtn.disabled = !canRoll;
+    rollBtn.classList.toggle('can-roll', canRoll);
+  }
+  if (rollText) {
+    const used = 3 - state.rollsLeft;
+    if (isPhys) rollText.textContent = 'РЕЖИМ ЖИВЫХ КОСТЕЙ';
+    else if (!myTurn) rollText.textContent = 'ХОД СОПЕРНИКА...';
+    else if (state.rollsLeft > 0) rollText.textContent = 'БРОСОК ' + used + ' ИЗ 3 • НАЖМИ';
+    else rollText.textContent = 'ВЫБЕРИ СТРОКУ В ТАБЛИЦЕ';
+  }
+
+  const hintEl = document.getElementById('dice-hint');
+  if (hintEl) {
+    if (!myTurn) hintEl.textContent = 'Ожидайте хода соперника';
+    else if (!state.hasRolledThisTurn) hintEl.textContent = isPhys ? 'Бросьте настоящие кости и выставьте их грани' : 'Нажмите на плашку броска ниже';
+    else if (isPhys) hintEl.textContent = 'Выставьте грани кубиков стрелками или колёсиком и выберите строку';
+    else if (state.rollsLeft > 0) hintEl.textContent = 'Нажмите на нужные кубики для ХОЛДа или запишите очки';
+    else hintEl.textContent = 'Броски закончились — выберите комбинацию в таблице';
+  }
+}
+
+function renderAll(animate = false) {
+  updateRollControls();
+  renderDice(animate);
+  renderScoreTable();
+}
