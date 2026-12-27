@@ -3,7 +3,8 @@ const RARITIES = {
   rare: { id: 'rare', name: 'Редкая', color: '#A855F7', weight: 20, compMoney: 80, compXp: 120 },
   elite: { id: 'elite', name: 'Элитная', color: '#EC4899', weight: 7.5, compMoney: 150, compXp: 250 },
   exceptional: { id: 'exceptional', name: 'Исключительная', color: '#EF4444', weight: 2.0, compMoney: 300, compXp: 500 },
-  legendary: { id: 'legendary', name: 'Легендарная', color: '#F59E0B', weight: 0.5, compMoney: 600, compXp: 1000 }
+  legendary: { id: 'legendary', name: 'Легендарная', color: '#F59E0B', weight: 0.5, compMoney: 600, compXp: 1000 },
+  exclusive: { id: 'exclusive', name: 'Эксклюзивная', color: '#FF7A59', weight: 0, compMoney: 1000, compXp: 1500 }
 };
 
 const SPECIAL_VARIANTS = [
@@ -14,6 +15,8 @@ const SPECIAL_VARIANTS = [
 
 const SLOT_PREFIX = { diceSkin: 'Кости – ', nickEffect: 'Эффект – ', nickEmoji: 'Статус – ' };
 
+const TESTER_GIRL_SVG = '<svg class="status-svg-icon" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="11" fill="#FEF08A" stroke="#F59E0B" stroke-width="1.4"/><path d="M5 12c0-5 3.2-8.5 7-8.5s7 3.5 7 8.5c0 2.5-.8 4.8-2 6.2l-1.2-3.5H8.2L7 18.2C5.8 16.8 5 14.5 5 12z" fill="#EA580C"/><circle cx="12" cy="13.2" r="5.6" fill="#FFEDD5"/><path d="M6.4 12.2c1.2-2.8 3.2-4.2 5.6-4.2s4.4 1.4 5.6 4.2c-1.5-1.2-3.5-1.8-5.6-1.8s-4.1.6-5.6 1.8z" fill="#F97316"/><path d="M8.6 13.4c.5-.8 1.5-.8 2 0M13.4 13.4c.5-.8 1.5-.8 2 0" fill="none" stroke="#7C2D12" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="8.4" cy="15.1" rx="1.3" ry="0.7" fill="#FB7185" opacity="0.75"/><ellipse cx="15.6" cy="15.1" rx="1.3" ry="0.7" fill="#FB7185" opacity="0.75"/><path d="M11 16.2c.5.5 1.5.5 2 0" fill="none" stroke="#9A3412" stroke-width="1.3" stroke-linecap="round"/></svg>';
+
 const STATUS_SVGS = {
   em_whitedie: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="4" fill="#F8FAFC" stroke="#475569" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="#0F172A"/><circle cx="15.5" cy="8.5" r="1.6" fill="#0F172A"/><circle cx="12" cy="12" r="1.6" fill="#0F172A"/><circle cx="8.5" cy="15.5" r="1.6" fill="#0F172A"/><circle cx="15.5" cy="15.5" r="1.6" fill="#0F172A"/></svg>',
   em_plane: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#E0F2FE" stroke="#0284C7" stroke-width="1.8" stroke-linejoin="round" d="M21 3L3 10.5l6.5 2.5L18 6.5l-6.5 8.5v5.5l3.5-3.5 4.5 2L21 3z"/></svg>',
@@ -22,7 +25,8 @@ const STATUS_SVGS = {
   em_fire: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#EA580C" d="M12 2c1.4 4.2-2.2 6.2-2.2 9.4 0 1.6 1.1 2.6 2.5 2.6 1.5 0 2.6-1.1 2.6-2.7 2.2 2.1 3.4 4.6 3.4 7.1A6.3 6.3 0 0 1 5.7 18c0-4.6 3.7-8.8 6.3-16z"/><path fill="#FACC15" d="M12 9c1 2.6-1.2 4.1-1.2 6.2 0 1.1.8 1.9 1.8 1.9s1.9-.8 1.9-2c1.2 1.3 1.8 2.8 1.8 4.2a4.3 4.3 0 0 1-8.6 0c0-3 2.3-5.8 4.3-10.3z"/><path fill="#FEF9C3" d="M12 14.5c.5 1.3-.4 2.2-.4 3.2a1.6 1.6 0 0 0 3.2 0c0-1.3-1.2-2.3-2.8-3.2z"/></svg>',
   em_meow: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#FDE68A" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round" d="M5 9L4 3l5 3h6l5-3-1 6c1.5 1.8 2 3.8 2 6 0 4-4 6-9 6s-9-2-9-6c0-2.2.5-4.2 2-6z"/><circle cx="9" cy="13" r="1.4" fill="#1E293B"/><circle cx="15" cy="13" r="1.4" fill="#1E293B"/><path fill="#F43F5E" d="M11 15.5h2l-1 1.3z"/></svg>',
   em_demon: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5" d="M6.5 6.5C4.5 5 4 2.5 4.5 1.5 6 3 7.5 4 8.5 4.5A8 8 0 0 1 15.5 4.5C16.5 4 18 3 19.5 1.5 20 2.5 19.5 5 17.5 6.5A8 8 0 1 1 6.5 6.5z"/><path fill="#FEF08A" d="M8 11.5l3.2 1.6-2.7 1.1zm8 0l-3.2 1.6 2.7 1.1z"/><path stroke="#FEF08A" stroke-width="1.7" stroke-linecap="round" fill="none" d="M8.5 16.8c2 1.7 5 1.7 7 0"/></svg>',
-  em_death: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#0F172A" stroke="#334155" stroke-width="1.3" d="M12 2C6.8 2 4 6.6 4 12.2V21l2.8-2 2.4 2 2.8-2 2.8 2 2.4-2 2.8 2v-8.8C20 6.6 17.2 2 12 2z"/><path fill="#F8FAFC" d="M12 6.5c-2.6 0-4.5 2-4.5 4.4 0 1.6.9 3 2.2 3.7V16h4.6v-1.4c1.3-.7 2.2-2.1 2.2-3.7 0-2.4-1.9-4.4-4.5-4.4z"/><circle cx="10.3" cy="10.8" r="1.2" fill="#0F172A"/><circle cx="13.7" cy="10.8" r="1.2" fill="#0F172A"/></svg>'
+  em_death: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#0F172A" stroke="#334155" stroke-width="1.3" d="M12 2C6.8 2 4 6.6 4 12.2V21l2.8-2 2.4 2 2.8-2 2.8 2 2.4-2 2.8 2v-8.8C20 6.6 17.2 2 12 2z"/><path fill="#F8FAFC" d="M12 6.5c-2.6 0-4.5 2-4.5 4.4 0 1.6.9 3 2.2 3.7V16h4.6v-1.4c1.3-.7 2.2-2.1 2.2-3.7 0-2.4-1.9-4.4-4.5-4.4z"/><circle cx="10.3" cy="10.8" r="1.2" fill="#0F172A"/><circle cx="13.7" cy="10.8" r="1.2" fill="#0F172A"/></svg>',
+  em_tester_girl: TESTER_GIRL_SVG
 };
 
 const EFFECT_PARTICLE_SVGS = {
@@ -35,7 +39,8 @@ const EFFECT_PARTICLE_SVGS = {
   fx_treasure: '<svg viewBox="0 0 20 20" width="11" height="11"><circle cx="10" cy="10" r="6" fill="#FACC15" stroke="#B45309" stroke-width="1.5"/><circle cx="10" cy="10" r="3" fill="none" stroke="#FEF08A" stroke-width="1"/></svg>',
   fx_aurora: '<svg viewBox="0 0 20 20" width="12" height="12"><circle cx="10" cy="10" r="5" fill="#34D399" opacity="0.8"/></svg>',
   fx_lightning: '<svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 1L5 11h5l-1 8 7-10h-5l1-8z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1"/></svg>',
-  fx_hearts: '<svg viewBox="0 0 20 20" width="11" height="11"><path d="M10 17s-6-4.2-6-8.5A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6 2.5C16 12.8 10 17 10 17z" fill="#F472B6"/></svg>'
+  fx_hearts: '<svg viewBox="0 0 20 20" width="11" height="11"><path d="M10 17s-6-4.2-6-8.5A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6 2.5C16 12.8 10 17 10 17z" fill="#F472B6"/></svg>',
+  fx_tester_girl: TESTER_GIRL_SVG
 };
 
 const COSMETIC_ITEMS = [
@@ -73,9 +78,11 @@ const COSMETIC_ITEMS = [
   { id: 'em_fire', slot: 'nickEmoji', rarity: 'legendary', name: 'Пламя', desc: 'Реалистичный огонь рядом с ником' },
   { id: 'em_meow', slot: 'nickEmoji', rarity: 'legendary', name: 'Мяу', desc: 'Котик рядом с ником' },
   { id: 'em_demon', slot: 'nickEmoji', rarity: 'legendary', name: 'Демон', desc: 'Красный рогатый демон' },
-  { id: 'em_death', slot: 'nickEmoji', rarity: 'legendary', name: 'Смерть', desc: 'Смерть в капюшоне без косы' }
+  { id: 'em_death', slot: 'nickEmoji', rarity: 'legendary', name: 'Смерть', desc: 'Смерть в капюшоне без косы' },
+  { id: 'dice_tester_girl', slot: 'diceSkin', rarity: 'exclusive', name: 'Рыжик', desc: 'Эксклюзивный набор тестера на тёплом жёлтом фоне' },
+  { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжик', desc: 'Эксклюзивный фон и частицы для тестера' },
+  { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжик', desc: 'Эксклюзивный статус тестера рядом с ником' }
 ];
-
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
 let currentPickerSlot = 'diceSkin';
@@ -168,7 +175,7 @@ function renderCasePreviewGrid() {
   if (!grid) return;
   grid.innerHTML = '';
 
-  COSMETIC_ITEMS.filter(it => it.rarity !== 'legendary').forEach(it => {
+  COSMETIC_ITEMS.filter(it => it.rarity !== 'legendary' && it.rarity !== 'exclusive').forEach(it => {
     const rar = RARITIES[it.rarity];
     const card = document.createElement('div');
     card.className = 'case-preview-item rarity-' + it.rarity;
@@ -185,219 +192,6 @@ function renderCasePreviewGrid() {
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
 }
 
-function openCaseModal() {
-  if (!isUserLoggedIn()) {
-    showToast('Войдите через Google, чтобы открыть Магазин');
-    if (typeof switchHubTab === 'function') switchHubTab('profile');
-    return;
-  }
-  const modal = document.getElementById('modal-case');
-  if (!modal) return;
-  document.getElementById('case-roulette-stage')?.classList.add('hidden');
-  document.getElementById('case-result-overlay')?.classList.add('hidden');
-  const spinBtn = document.getElementById('btn-spin-case');
-  if (spinBtn) {
-    spinBtn.disabled = (authState.profile.money || 0) < CASE_PRICE || isCaseSpinning;
-    spinBtn.textContent = 'ОТКРЫТЬ ЗА ' + CASE_PRICE + ' $';
-  }
-  renderCasePreviewGrid();
-  modal.classList.add('active');
-}
-
-async function spinStarterCase() {
-  if (isCaseSpinning || !isUserLoggedIn()) return;
-  const p = authState.profile;
-  if ((p.money || 0) < CASE_PRICE) {
-    showToast('Недостаточно валюты (нужно ' + CASE_PRICE + ' $)');
-    return;
-  }
-
-  isCaseSpinning = true;
-  p.money -= CASE_PRICE;
-  renderProfileUI();
-
-  const spinBtn = document.getElementById('btn-spin-case');
-  const closeBtn = document.getElementById('btn-close-case');
-  if (spinBtn) spinBtn.disabled = true;
-  if (closeBtn) closeBtn.disabled = true;
-
-  document.getElementById('case-result-overlay')?.classList.add('hidden');
-  const stage = document.getElementById('case-roulette-stage');
-  const track = document.getElementById('case-roulette-track');
-  stage?.classList.remove('hidden');
-
-  const winDrop = rollRandomCaseDrop(p);
-  const owned = getOwnedList(p);
-  const isDuplicate = owned.includes(winDrop.invKey);
-
-  const totalCards = 38;
-  const winIndex = 32;
-  track.innerHTML = '';
-  track.style.transition = 'none';
-  track.style.transform = 'translate3d(0px, 0, 0)';
-
-  for (let i = 0; i < totalCards; i++) {
-    const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p);
-    const rar = RARITIES[drop.item.rarity];
-    const isSecret = drop.item.rarity === 'legendary' && i !== winIndex;
-    const isSpecCard = drop.isSpecial && !isSecret;
-    const card = document.createElement('div');
-    card.className = 'roulette-card rarity-' + drop.item.rarity + (isSpecCard ? (' special-card-' + drop.specialVariant) : '');
-    card.style.setProperty('--rarity-color', rar.color);
-    card.style.borderColor = rar.color;
-    card.innerHTML = '<div class="rc-icon">' + (isSecret ? '❓' : getItemVisualHtml(drop.item, isSpecCard ? drop.specialVariant : null)) + '</div><div class="rc-name">' + (isSecret ? 'Секретный предмет' : getFullItemTitle(drop.item)) + '</div><div class="rc-badge" style="color:' + rar.color + '">' + (isSpecCard ? '✦ ОСОБАЯ' : rar.name) + '</div>';
-    track.appendChild(card);
-  }
-  if (typeof attachCanvasSkins === 'function') attachCanvasSkins(track);
-  void track.offsetWidth;
-  const winCardEl = track.children[winIndex];
-  const stageRect = stage.getBoundingClientRect();
-  const cardCenterOffset = winCardEl ? (winCardEl.offsetLeft + winCardEl.offsetWidth / 2) : (winIndex * 112 + 56);
-  const jitter = Math.floor(Math.random() * 28) - 14;
-  const targetX = Math.round((stageRect.width / 2) - cardCenterOffset + jitter);
-  const stepWidth = winCardEl ? (winCardEl.offsetWidth + 8) : 112;
-
-  let lastTickIdx = -1;
-  const spinDuration = 4200;
-  const startTs = performance.now();
-
-  function tickLoop(now) {
-    const progress = Math.min(1, (now - startTs) / spinDuration);
-    const eased = 1 - Math.pow(1 - progress, 4);
-    const curIdx = Math.floor(Math.abs(targetX * eased) / stepWidth);
-    if (curIdx !== lastTickIdx) { lastTickIdx = curIdx; sound.tick(); }
-    if (progress < 1) requestAnimationFrame(tickLoop);
-  }
-
-  requestAnimationFrame(() => {
-    track.style.transition = 'transform ' + spinDuration + 'ms cubic-bezier(0.12, 0.85, 0.18, 1)';
-    track.style.transform = 'translate3d(' + targetX + 'px, 0, 0)';
-    requestAnimationFrame(tickLoop);
-  });
-
-  setTimeout(async () => {
-    const rar = RARITIES[winDrop.item.rarity];
-    let compMoney = 0, compXp = 0;
-    if (isDuplicate) {
-      const mult = winDrop.isSpecial ? 2 : 1;
-      compMoney = rar.compMoney * mult;
-      compXp = rar.compXp * mult;
-      p.money = (p.money || 0) + compMoney;
-      p.xp = (p.xp || 0) + compXp;
-      sound.score();
-    } else {
-      p.ownedItems = [...owned, winDrop.invKey];
-      if (winDrop.isSpecial && winDrop.specialVariant) {
-        p.specialVariants = Object.assign({}, p.specialVariants, { [winDrop.item.id]: winDrop.specialVariant });
-      }
-      if (typeof sound.caseDrop === 'function') sound.caseDrop();
-      else sound.combo();
-      if (winDrop.item.rarity === 'legendary' || winDrop.item.rarity === 'exceptional') launchConfetti();
-    }
-
-    await rtdb.ref('users/' + authState.user.uid).update({
-      money: p.money, xp: p.xp || 0, ownedItems: p.ownedItems || [], specialVariants: p.specialVariants || {}
-    }).catch(() => {});
-    renderProfileUI();
-
-    const overlay = document.getElementById('case-result-overlay');
-    const resBox = document.getElementById('case-result-box');
-    if (overlay && resBox) {
-      const specObj = winDrop.isSpecial ? SPECIAL_VARIANTS.find(s => s.id === winDrop.specialVariant) : null;
-      resBox.className = 'case-result-box rarity-' + winDrop.item.rarity + (winDrop.isSpecial ? (' special-card-' + winDrop.specialVariant) : '');
-      resBox.style.setProperty('--rarity-color', rar.color);
-      resBox.style.borderColor = rar.color;
-      resBox.innerHTML = '<div class="cr-icon">' + getItemVisualHtml(winDrop.item, winDrop.isSpecial ? winDrop.specialVariant : null) + '</div><div class="cr-title" style="color:' + rar.color + '">' + getFullItemTitle(winDrop.item) + (specObj ? (' (' + specObj.badge + ')') : '') + '</div><div class="cr-desc">' + winDrop.item.desc + '</div>' + (isDuplicate ? '<div class="cr-dup-banner">♻️ ДУБЛИКАТ РАСПЫЛЁН: <strong>+' + compMoney + ' $</strong> и <strong>+' + compXp + ' XP</strong></div>' : '<div class="cr-new-banner">✨ ДОБАВЛЕНО В ИНВЕНТАРЬ!</div>');
-      overlay.classList.remove('hidden');
-      if (typeof attachCanvasSkins === 'function') attachCanvasSkins(resBox);
-    }
-
-    isCaseSpinning = false;
-    if (spinBtn) { spinBtn.disabled = (p.money || 0) < CASE_PRICE; spinBtn.textContent = 'ОТКРЫТЬ ЕЩЁ (' + CASE_PRICE + ' $)'; }
-    if (closeBtn) closeBtn.disabled = false;
-  }, spinDuration + 180);
-}
-function renderProfileShowcase(animate = false) {
-  if (!isUserLoggedIn()) return;
-  const p = authState.profile;
-  const eq = p.equipped || {};
-  const dParts = (eq.diceSkin || 'classic').split('__');
-  const diceSkin = dParts[0];
-  const diceSpec = dParts[1] === 'special' ? (getProfileSpecialVariant(p, diceSkin) || 'gold') : '';
-
-  const previewWrap = document.getElementById('profile-dice-preview');
-  if (previewWrap) {
-    previewWrap.innerHTML = buildMiniDieHtml(diceSkin, diceSpec, 48, profilePreviewFace);
-    if (typeof attachCanvasSkins === 'function') attachCanvasSkins(previewWrap);
-    const cvs = previewWrap.querySelector('canvas');
-    if (animate && cvs) {
-      cvs.classList.remove('die-wobble', 'rolling');
-      void cvs.offsetWidth;
-      cvs.classList.add('die-wobble');
-    }
-  }
-
-  const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
-  const nickEffect = fParts[0];
-  const fxSpec = fParts[1] === 'special' ? (getProfileSpecialVariant(p, nickEffect) || 'gold') : '';
-  const eParts = (eq.nickEmoji || '').split('__');
-  const emBaseId = eParts[0];
-  const emSpec = eParts[1] === 'special' ? (getProfileSpecialVariant(p, emBaseId) || 'gold') : '';
-
-  const displayNick = p.nickname || authState.user.displayName || 'Игрок';
-  const nickBadge = document.getElementById('profile-nick-badge');
-  if (nickBadge) {
-    nickBadge.className = 'profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '');
-    nickBadge.innerHTML = '';
-    if (nickEffect && nickEffect !== 'default') nickBadge.insertAdjacentHTML('beforeend', buildNickEffectLayerHtml(nickEffect, fxSpec, 7));
-
-    const strongEl = document.createElement('strong');
-    strongEl.id = 'profile-nickname-text';
-    strongEl.className = 'profile-nick-val';
-    strongEl.style.position = 'relative';
-    strongEl.style.zIndex = '2';
-    strongEl.textContent = displayNick;
-    nickBadge.appendChild(strongEl);
-
-    if (emBaseId) {
-      const stSpan = document.createElement('span');
-      stSpan.className = 'nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '');
-      stSpan.style.position = 'relative';
-      stSpan.style.zIndex = '2';
-      stSpan.innerHTML = getStatusIconHtml(emBaseId);
-      nickBadge.appendChild(stSpan);
-    }
-  }
-  const mobDie = document.getElementById('mob-shop-mini-die');
-  const mobNick = document.getElementById('mob-shop-nick');
-  if (mobDie) {
-    mobDie.innerHTML = buildMiniDieHtml(diceSkin, diceSpec, 22, 5);
-    if (typeof attachCanvasSkins === 'function') attachCanvasSkins(mobDie);
-  }
-  if (mobNick) mobNick.textContent = displayNick;
-}
-
-function rollProfilePreviewDie() {
-  sound.roll();
-  let next = Math.floor(Math.random() * 6) + 1;
-  if (next === profilePreviewFace) next = (next % 6) + 1;
-  profilePreviewFace = next;
-  renderProfileShowcase(true);
-}
-
-function renderEquipPickerItems() {
-  if (!isUserLoggedIn()) return;
-  const grid = document.getElementById('hotbar-picker-grid');
-  if (!grid) return;
-  const slot = currentPickerSlot;
-  const p = authState.profile;
-  const owned = getOwnedList(p);
-  const currentVal = (p.equipped || {})[slot] || (slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '');
-
-  document.querySelectorAll('.picker-sort-btn[data-sort]').forEach(btn => btn.classList.toggle('active', btn.dataset.sort === currentPickerSort));
-
-  const defaultId = slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '';
-  const defaultName = slot === 'diceSkin' ? 'Кости – Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без статуса';
   const defaultPreview = slot === 'diceSkin' ? buildMiniDieHtml('classic', null, 34, 5) : '◻️';
 
   const ownedEntries = [];
@@ -428,7 +222,6 @@ function renderEquipPickerItems() {
     grid.innerHTML = '<p class="dice-hint" style="grid-column:1/-1;padding:12px;">Особых предметов в этой категории пока нет</p>';
     return;
   }
-
   allEntries.forEach(ent => {
     const isEquipped = ent.invKey === currentVal;
     const btn = document.createElement('button');
@@ -449,7 +242,6 @@ function renderEquipPickerItems() {
   });
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
 }
-
 function openEquipPicker(slot) {
   if (!isUserLoggedIn()) return;
   const picker = document.getElementById('hotbar-picker-popover');
