@@ -139,6 +139,18 @@ function bindEvents() {
     document.getElementById('online-choice-step')?.classList.remove('hidden');
   });
   on('btn-join-room', 'click', () => joinOnlineRoom());
+  on('room-code-input', 'keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      joinOnlineRoom();
+    }
+  });
+  on('profile-nickname-input', 'keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveProfileNickname();
+    }
+  });
   on('btn-start-online', 'click', startOnlineGame);
   on('btn-copy-code', 'click', () => {
     navigator.clipboard?.writeText(net.roomCode);
