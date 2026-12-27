@@ -3,13 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Яхта</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Яхта">
+  <title>ЯХТА — Игра в кости</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="css/01-base.css">
   <link rel="stylesheet" href="css/02-hub-auth-shop.css">
   <link rel="stylesheet" href="css/03-game.css">
@@ -17,194 +14,172 @@
   <link rel="stylesheet" href="css/05-skins-fx.css">
 </head>
 <body>
-  <div id="toast-layer" class="toast-layer"></div>
-  <div id="confetti-layer" class="confetti-layer"></div>
-  <div id="reactions-layer" class="reactions-layer"></div>
+  <header id="pc-topbar" class="pc-topbar">
+    <div id="brand-home" class="brand">
+      <img src="favicon.ico" alt="Яхта" class="brand-logo">
+      <span class="brand-title">ЯХТА</span>
+    </div>
 
+    <nav class="pc-nav-tabs">
+      <button type="button" class="pc-nav-btn" data-hub-tab="shop">МАГАЗИН</button>
+      <button type="button" class="pc-nav-btn active" data-hub-tab="play">ИГРАТЬ</button>
+      <button type="button" class="pc-nav-btn" data-hub-tab="profile">ПРОФИЛЬ</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" id="btn-rules" class="btn btn-secondary btn-sm">📖 ПРАВИЛА</button>
+      <button type="button" id="btn-topbar-profile" class="btn btn-secondary btn-sm profile-nav-btn">ВОЙТИ</button>
+      <button type="button" id="btn-settings" class="icon-btn" aria-label="Настройки">⚙️</button>
+    </div>
+  </header>
   <div class="app-shell">
-    <header id="pc-topbar" class="pc-topbar">
-      <div class="brand" data-nav-tab="play">
-        <span class="brand-title">ЯХТА</span>
-        <img src="logo.svg" alt="Логотип Яхта" class="brand-logo">
-      </div>
-
-      <nav class="pc-nav-tabs">
-        <button type="button" id="btn-pc-shop-tab" class="pc-nav-btn shop-locked" data-nav-tab="shop" aria-disabled="true">🔒 МАГАЗИН</button>
-        <button type="button" class="pc-nav-btn active" data-nav-tab="play">ИГРАТЬ</button>
-        <button type="button" id="btn-pc-profile-tab" class="pc-nav-btn" data-nav-tab="profile">ВХОД</button>
-      </nav>
-
-      <div class="topbar-actions">
-        <button type="button" id="btn-pc-rules" class="btn btn-secondary btn-sm">📖 ПРАВИЛА</button>
-        <button type="button" id="btn-pc-profile" class="btn btn-primary btn-sm profile-nav-btn" data-nav-tab="profile">ВОЙТИ</button>
-        <button type="button" id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
-      </div>
-    </header>
-    <main id="screen-setup" class="screen active">
-      <section id="view-shop" class="hub-view">
-        <div class="mob-shop-header">
-          <button type="button" id="mob-shop-profile-btn" class="mob-shop-profile-chip" data-nav-tab="profile">
-            <span id="mob-shop-mini-die" class="mob-shop-die-slot">🎲</span>
-            <span id="mob-shop-nick" class="mob-shop-nick-txt">Профиль</span>
-          </button>
-          <span class="shop-balance-pill">БАЛАНС: <strong id="shop-balance-val">0 $</strong></span>
-        </div>
-
-        <div class="shop-header pc-only-flex">
-          <h2 class="shop-title">МАГАЗИН</h2>
-          <span class="shop-balance-pill">БАЛАНС: <strong id="pc-shop-balance-val">0 $</strong></span>
-        </div>
-
-        <div class="shop-grid">
-          <div class="case-card">
-            <div class="case-emoji">📦</div>
-            <div class="case-info">
-              <span class="tile-badge">КОЛЛЕКЦИЯ №1</span>
-              <h3 class="case-name">ДЕБЮТНЫЙ КЕЙС</h3>
-              <p class="case-desc">Скины кубиков, эффекты и статусы ника</p>
-            </div>
-            <button type="button" id="btn-buy-case-1" class="btn btn-primary btn-sm">100 $ • ОТКРЫТЬ</button>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-play" class="hub-view active">
+    <section id="screen-setup" class="screen active">
+      <div id="view-play" class="hub-view active">
         <div class="play-top-bar">
-          <div class="hero-header pc-only-block">
-            <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
-            <p class="hero-subtitle">От 2 до 8 игроков</p>
+          <div class="pc-only-block">
+            <h1 class="hero-title">ВЫБЕРИ РЕЖИМ</h1>
+            <p class="hero-subtitle">Бросай 5 кубиков, собирай комбинации и обгоняй соперников</p>
           </div>
-          <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
+          <button type="button" id="btn-mob-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
+          <button type="button" id="btn-mob-settings" class="icon-btn mob-only-btn" aria-label="Настройки">⚙️</button>
         </div>
 
         <div class="modes-grid">
           <button type="button" class="mode-tile" data-mode="virtual">
             <div class="tile-emoji-box">🎲</div>
             <div class="tile-body">
-              <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
+              <span class="tile-badge">1–8 ИГРОКОВ • ОДИН ЭКРАН</span>
               <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
-              <p class="tile-desc">Автоматический генератор бросков для игры компанией на одном устройстве.</p>
-              <span class="tile-cta pc-only-cta">ИГРАТЬ →</span>
+              <p class="tile-desc">Бросайте 3D-кубики прямо на экране, фиксируйте нужные кости и собирайте Яхту.</p>
+              <span class="tile-cta pc-only-cta">НАСТРОИТЬ →</span>
             </div>
           </button>
 
           <button type="button" class="mode-tile" data-mode="physical">
-            <div class="tile-emoji-box">✋</div>
+            <div class="tile-emoji-box">🖐️</div>
             <div class="tile-body">
-              <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
+              <span class="tile-badge">УМНЫЙ БЛОКНОТ • НАСТОЛКА</span>
               <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
-              <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте значения и ведите подсчёт.</p>
-              <span class="tile-cta pc-only-cta">ОТКРЫТЬ →</span>
+              <p class="tile-desc">Кидайте настоящие физические кубики, выставляйте грани стрелками или колёсиком.</p>
+              <span class="tile-cta pc-only-cta">НАСТРОИТЬ →</span>
             </div>
           </button>
 
           <button type="button" class="mode-tile" data-mode="online">
             <div class="tile-emoji-box">🌐</div>
             <div class="tile-body">
-              <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
-              <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
-              <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с разных телефонов.</p>
-              <span class="tile-cta pc-only-cta">ВОЙТИ →</span>
+              <span class="tile-badge">МУЛЬТИПЛЕЕР • КОД КОМНАТЫ</span>
+              <h2 class="tile-title">ОНЛАЙН-ИГРА</h2>
+              <p class="tile-desc">Создайте комнату по 4-значному коду и соревнуйтесь с друзьями в реальном времени.</p>
+              <span class="tile-cta pc-only-cta">ПОДКЛЮЧИТЬСЯ →</span>
             </div>
           </button>
         </div>
-      </section>
-      <section id="view-guest-auth" class="hub-view">
-        <div class="profile-card-box text-center">
-          <div class="guest-lock-icon">🔐</div>
-          <h2 class="modal-display-title">ВХОД В АККАУНТ</h2>
-          <p class="dice-hint">Войдите через Google, чтобы открыть Магазин, копить XP и $ в мультиплеере и настраивать скины.</p>
-          <button type="button" id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
-          <button type="button" id="btn-guest-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
+      </div>
+
+      <div id="view-shop" class="hub-view">
+        <div class="mob-shop-header">
+          <button type="button" id="btn-mob-shop-profile" class="mob-shop-profile-chip">
+            <span id="mob-shop-mini-die" class="mob-shop-die-slot">🎲</span>
+            <span id="mob-shop-nick" class="mob-shop-nick-txt">Профиль</span>
+          </button>
+          <span class="shop-balance-pill">БАЛАНС: <strong id="mob-shop-balance">0 $</strong></span>
         </div>
-      </section>
 
-      <section id="view-profile" class="hub-view">
+        <div class="shop-header pc-only-flex">
+          <h1 class="shop-title">МАГАЗИН КЕЙСОВ</h1>
+          <span class="shop-balance-pill">БАЛАНС: <strong id="shop-balance-val">0 $</strong></span>
+        </div>
+        <div id="shop-cases-grid" class="shop-grid"></div>
+      </div>
+
+      <div id="view-profile" class="hub-view">
         <div class="profile-stage-wrap">
-          <div class="profile-card-box">
-            <div class="profile-top-row">
-              <div id="profile-dice-preview" class="profile-dice-preview dice-skin-classic" title="Нажмите, чтобы бросить кубик">
-                <div class="die profile-demo-die" id="profile-demo-die"></div>
-              </div>
+          <div id="profile-guest-box" class="profile-card-box text-center">
+            <div class="guest-lock-icon">🔒</div>
+            <h2 class="modal-display-title">ПРОФИЛЬ И МАГАЗИН</h2>
+            <p class="dice-hint">Войдите через Google, чтобы копить опыт, открывать кейсы со скинами и сохранять рекорды.</p>
+            <button type="button" id="btn-google-login" class="btn btn-primary btn-lg w-full">ВОЙТИ ЧЕРЕЗ GOOGLE</button>
+          </div>
 
+          <div id="profile-auth-box" class="profile-card-box hidden">
+            <div class="profile-top-row">
+              <div id="profile-dice-preview" class="profile-dice-preview" title="Нажми, чтобы сменить грань"></div>
               
-                <div id="profile-nick-view-row" class="profile-nick-display">
-                  <span id="profile-nick-badge" class="profile-nick-badge">
+                <div id="profile-nick-display" class="profile-nick-display">
+                  <div id="profile-nick-badge" class="profile-nick-badge">
                     <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
-                  </span>
-                  <button id="btn-edit-nickname" type="button" class="icon-btn-mini" title="Изменить никнейм">✏️</button>
+                  </div>
+                  <button type="button" id="btn-edit-nick" class="icon-btn-mini" title="Изменить ник">✏️</button>
                 </div>
-                <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
-                  <input id="profile-nickname-input" type="text" class="player-input" maxlength="16" placeholder="Новый никнейм">
-                  <button id="btn-save-nickname" type="button" class="btn btn-primary btn-sm">ОК</button>
+                <div id="profile-nick-edit" class="profile-nick-edit hidden">
+                  <input type="text" id="profile-nickname-input" class="input-field" maxlength="16" placeholder="Новый ник">
+                  <button type="button" id="btn-save-nick" class="btn btn-primary btn-sm">ОК</button>
+                  <button type="button" id="btn-cancel-nick" class="btn btn-secondary btn-sm">✕</button>
                 </div>
               </div>
             </div>
 
             <div class="mc-xp-section">
               <div class="mc-xp-header">
-                <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
-                <span id="profile-xp-label" class="mc-xp-text">0 / 200 XP</span>
+                <span id="profile-level-num" class="mc-lvl-num">УРОВЕНЬ 1</span>
+                <span id="profile-xp-text" class="mc-xp-text">0 / 100 XP</span>
               </div>
               <div class="mc-xp-bar">
-                <div id="profile-xp-fill" class="mc-xp-fill" style="width: 0%;"></div>
+                <div id="profile-xp-fill" class="mc-xp-fill" style="width:0%"></div>
                 <div class="mc-xp-segments"></div>
               </div>
             </div>
 
             <div class="profile-wallet-row">
-              <span class="wallet-label">БАЛАНС:</span>
-              <span id="profile-money" class="profile-wallet-badge">0 $</span>
+              <span class="wallet-label">КОШЕЛЁК</span>
+              <span id="profile-balance-val" class="profile-wallet-badge">0 $</span>
             </div>
 
             <div class="profile-stats-grid">
-              <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">ИГР</div></div>
-              <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">ПОБЕД</div></div>
-              <div class="stat-box"><div class="stat-val" id="stat-yahtzees">0</div><div class="stat-lbl">ЯХТ</div></div>
-              <div class="stat-box"><div class="stat-val" id="stat-record">0</div><div class="stat-lbl">РЕКОРД</div></div>
+              <div class="stat-box"><div id="stat-games" class="stat-val">0</div><div class="stat-lbl">Партий</div></div>
+              <div class="stat-box"><div id="stat-wins" class="stat-val">0</div><div class="stat-lbl">Побед</div></div>
+              <div class="stat-box"><div id="stat-yahtzees" class="stat-val">0</div><div class="stat-lbl">Яхт</div></div>
+              <div class="stat-box"><div id="stat-highscore" class="stat-val">0</div><div class="stat-lbl">Рекорд</div></div>
             </div>
 
             <div class="hotbar-section">
+              <div class="hotbar-grid">
+                <button type="button" class="hotbar-slot" data-slot="diceSkin">
+                  <span class="hotbar-icon">🎲</span>
+                  <span class="hotbar-name">КУБИК</span>
+                  <span id="equipped-dice-label" class="hotbar-item-lbl">Классический</span>
+                </button>
+                <button type="button" class="hotbar-slot" data-slot="nickEffect">
+                  <span class="hotbar-icon">✨</span>
+                  <span class="hotbar-name">ЭФФЕКТ</span>
+                  <span id="equipped-bg-label" class="hotbar-item-lbl">Без эффекта</span>
+                </button>
+                <button type="button" class="hotbar-slot" data-slot="nickEmoji">
+                  <span class="hotbar-icon">😎</span>
+                  <span class="hotbar-name">СТАТУС</span>
+                  <span id="equipped-emoji-label" class="hotbar-item-lbl">Без статуса</span>
+                </button>
+              </div>
+
               <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
                 <div class="picker-header">
-                  <span id="hotbar-picker-title" class="field-label" style="margin:0;">ИНВЕНТАРЬ</span>
+                  <strong id="picker-title">ВЫБОР ПРЕДМЕТА</strong>
                   <div class="picker-sort-group">
-                    <button type="button" id="btn-filter-special" class="picker-sort-btn">✦ Особые</button>
-                    <button type="button" class="picker-sort-btn active" data-sort="rarity">По шансу</button>
-                    <button type="button" class="picker-sort-btn" data-sort="newest">Новые</button>
+                    <button type="button" class="picker-sort-btn active" data-sort="rarity">ПО РЕДКОСТИ</button>
+                    <button type="button" class="picker-sort-btn" data-sort="name">ПО ИМЕНИ</button>
                     <button type="button" id="btn-close-picker" class="icon-btn-mini">✕</button>
                   </div>
                 </div>
                 <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
               </div>
-
-              <span class="field-label">КАСТОМИЗАЦИЯ</span>
-              <div class="hotbar-grid">
-                <button type="button" class="hotbar-slot" data-slot="diceSkin">
-                  <span class="hotbar-icon">🎲</span>
-                  <span class="hotbar-name">Кубики</span>
-                  <span class="hotbar-item-lbl" id="hotbar-lbl-diceSkin">Классика</span>
-                </button>
-                <button type="button" class="hotbar-slot" data-slot="nickEffect">
-                  <span class="hotbar-icon">✨</span>
-                  <span class="hotbar-name">Эффект ника</span>
-                  <span class="hotbar-item-lbl" id="hotbar-lbl-nickEffect">Нет</span>
-                </button>
-                <button type="button" class="hotbar-slot" data-slot="nickEmoji">
-                  <span class="hotbar-icon">🏷️</span>
-                  <span class="hotbar-name">Статус ника</span>
-                  <span class="hotbar-item-lbl" id="hotbar-lbl-nickEmoji">Нет</span>
-                </button>
-              </div>
             </div>
-
-            <button id="btn-mob-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
           </div>
 
-          <button id="btn-google-logout" class="btn btn-secondary profile-side-logout">🚪 ВЫЙТИ</button>
+          <button type="button" id="btn-google-logout" class="btn btn-secondary profile-side-logout hidden">ВЫЙТИ ИЗ АККАУНТА</button>
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
 
@@ -241,208 +216,185 @@
             </div>
 
             <div id="dice-container" class="dice-container"></div>
-            <p id="dice-hint" class="dice-hint">Нажмите на плашку броска выше</p>
+            <p id="dice-hint" class="dice-hint">Нажмите на плашку броска ниже</p>
           </div>
         </section>
 
         <section class="scorecard-panel">
           <div class="table-wrapper">
-            <table id="score-table" class="score-table"></table>
+            <table id="score-table" class="score-table">
+              <thead id="score-thead"></thead>
+              <tbody id="score-tbody"></tbody>
+            </table>
           </div>
-          <div id="mobile-bottom-dock" class="mobile-bottom-dock"></div>
         </section>
       </div>
+
+      <div id="mobile-bottom-dock" class="mobile-bottom-dock"></div>
     </main>
   </div>
 
-  <nav id="ios-bottom-nav" class="ios-bottom-nav" aria-label="Навигация">
+  <nav class="ios-bottom-nav">
     <div id="ios-nav-pill" class="ios-nav-pill"></div>
-    <button type="button" id="btn-ios-shop-tab" class="ios-nav-item shop-locked" data-nav-tab="shop" data-tab-idx="0" aria-disabled="true">
-      <span class="ios-nav-ico">🔒</span>
+    <button type="button" class="ios-nav-item" data-hub-tab="shop">
+      <span class="ios-nav-ico">🛍️</span>
       <span class="ios-nav-lbl">Магазин</span>
     </button>
-    <button type="button" class="ios-nav-item active" data-nav-tab="play" data-tab-idx="1">
-      <img src="logo.svg" alt="Играть" class="ios-nav-logo">
+    <button type="button" class="ios-nav-item active" data-hub-tab="play">
+      <img src="favicon.ico" alt="Играть" class="ios-nav-logo">
       <span class="ios-nav-lbl">Играть</span>
     </button>
-    <button type="button" class="ios-nav-item" data-nav-tab="profile" data-tab-idx="2">
+    <button type="button" class="ios-nav-item" data-hub-tab="profile">
       <span class="ios-nav-ico">👤</span>
-      <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
+      <span class="ios-nav-lbl">Профиль</span>
     </button>
   </nav>
   <div id="modal-mode-setup" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="setup-modal-title" class="modal-display-title">НАСТРОЙКА ПАРТИИ</h2>
-        <button id="btn-close-setup" class="icon-btn">✕</button>
+        <h2 id="setup-modal-title" class="modal-display-title">НАСТРОЙКА ИГРЫ</h2>
+        <button type="button" id="btn-close-setup" class="icon-btn">✕</button>
       </div>
-
-      <div id="local-setup-box">
-        <div class="players-section">
-          <div class="section-label">
-            <span>ИГРОКИ (<span id="player-count">2</span> / 8)</span>
-            <button id="btn-add-player" class="btn-link">+ ДОБАВИТЬ ИГРОКА</button>
-          </div>
-          <div id="players-list" class="players-list"></div>
-        </div>
-        <button id="btn-start-game" class="btn btn-primary btn-lg w-full">НАЧАТЬ ПАРТИЮ</button>
+      <div id="local-setup-body" class="modal-body-stack">
+        <div id="players-inputs-list" class="players-inputs-list"></div>
+        <button type="button" id="btn-add-player" class="btn btn-secondary w-full">+ ДОБАВИТЬ ИГРОКА</button>
+        <button type="button" id="btn-start-game" class="btn btn-primary btn-lg w-full">НАЧАТЬ ПАРТИЮ</button>
       </div>
-
-      <div id="online-setup-box" class="hidden">
-        <div id="online-name-section" class="players-section">
-          <div class="section-label"><span>ВАШЕ ИМЯ В КОМНАТЕ</span></div>
-          <input id="online-my-name" type="text" class="player-input w-full" maxlength="16" placeholder="Введите ваше имя">
+      <div id="online-setup-body" class="modal-body-stack hidden">
+        <div id="online-name-wrap">
+          <label class="field-label" for="online-my-name">ВАШЕ ИМЯ</label>
+          <input type="text" id="online-my-name" class="input-field" maxlength="16" placeholder="Введите имя">
         </div>
-
-        <div id="online-choice-step" class="online-choice-grid">
-          <button id="btn-choose-create" class="btn btn-primary btn-lg w-full">✨ СОЗДАТЬ КОМНАТУ</button>
-          <button id="btn-choose-join" class="btn btn-secondary btn-lg w-full">🔑 ВОЙТИ ПО КОДУ</button>
+        <div id="online-choice-step" class="modal-body-stack">
+          <button type="button" id="btn-create-room" class="btn btn-primary btn-lg w-full">СОЗДАТЬ КОМНАТУ</button>
+          <button type="button" id="btn-open-join" class="btn btn-secondary btn-lg w-full">ВОЙТИ ПО КОДУ</button>
         </div>
-
-        <div id="online-join-step" class="hidden">
-          <div class="players-section">
-            <div class="section-label">
-              <span>4-ЗНАЧНЫЙ КОД КОМНАТЫ</span>
-              <button id="btn-back-online-choice" class="btn-link">← НАЗАД</button>
-            </div>
-            <input id="room-code-input" type="text" inputmode="numeric" maxlength="4" class="player-input code-input w-full" placeholder="0000">
-          </div>
-          <button id="btn-join-room" class="btn btn-primary btn-lg w-full">ПОДКЛЮЧИТЬСЯ</button>
+        <div id="online-join-step" class="modal-body-stack hidden">
+          <label class="field-label" for="room-code-input">4-ЗНАЧНЫЙ КОД КОМНАТЫ</label>
+          <input type="text" id="room-code-input" class="input-field code-input" maxlength="4" inputmode="numeric" placeholder="0000">
+          <button type="button" id="btn-join-room" class="btn btn-primary btn-lg w-full">ПОДКЛЮЧИТЬСЯ</button>
+          <button type="button" id="btn-back-online-choice" class="btn-link">← Назад</button>
         </div>
-
-        <div id="online-lobby" class="hidden">
-          <div class="room-banner">
-            <div>
-              <span class="turn-label">КОД КОМНАТЫ</span>
-              <span id="lobby-room-code" class="room-code-display">----</span>
-            </div>
-            <div class="room-banner-actions">
-              <button id="btn-copy-code" class="btn btn-secondary btn-sm">📋 КОД</button>
-              <button id="btn-copy-link" class="btn btn-secondary btn-sm">🔗 ССЫЛКА</button>
-            </div>
+        <div id="online-lobby" class="modal-body-stack hidden">
+          <div class="room-code-box">
+            <span class="field-label">КОД КОМНАТЫ</span>
+            <strong id="lobby-room-code" class="room-code-digits">----</strong>
           </div>
-
-          <div class="players-section">
-            <div class="section-label"><span>УЧАСТНИКИ (<span id="lobby-count">1</span> / 8)</span></div>
-            <div id="lobby-players-list" class="players-list"></div>
-          </div>
-
-          <p id="lobby-wait-text" class="dice-hint text-center" style="margin-bottom: 14px;">Ожидаем, пока хост начнёт игру...</p>
-          <button id="btn-start-online" class="btn btn-primary btn-lg w-full hidden" disabled>НАЧАТЬ ОНЛАЙН-ИГРУ</button>
+          <div class="field-label">ИГРОКИ В КОМНАТЕ (<span id="lobby-count">1</span>/8)</div>
+          <div id="lobby-players-list" class="lobby-players-list"></div>
+          <p id="lobby-wait-text" class="dice-hint text-center">Ожидаем игроков...</p>
+          <button type="button" id="btn-start-online" class="btn btn-primary btn-lg w-full hidden">НАЧАТЬ ПАРТИЮ</button>
+          <button type="button" id="btn-leave-room" class="btn btn-secondary w-full">ПОКИНУТЬ КОМНАТУ</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="modal-case" class="modal-backdrop">
-    <div class="modal-card xwide case-fixed-modal">
+  <div id="modal-case-open" class="modal-backdrop">
+    <div class="modal-card text-center">
       <div class="modal-header">
-        <h2>📦 ДЕБЮТНЫЙ КЕЙС</h2>
-        <button id="btn-close-case" class="icon-btn">✕</button>
+        <h2 id="case-open-title" class="modal-display-title">ОТКРЫТИЕ КЕЙСА</h2>
+        <button type="button" id="btn-close-case" class="icon-btn">✕</button>
       </div>
-      <div id="case-roulette-stage" class="case-roulette-stage hidden">
+      <div id="case-roulette-stage" class="case-roulette-stage">
         <div class="roulette-pointer">▼</div>
         <div id="case-roulette-track" class="case-roulette-track"></div>
       </div>
-      <div class="case-grid-viewport">
-        <div id="case-preview-grid" class="case-preview-grid"></div>
-        <div id="case-result-overlay" class="case-result-overlay hidden">
-          <div id="case-result-box" class="case-result-box"></div>
-        </div>
+      <div id="case-reward-box" class="case-reward-box hidden">
+        <div id="reward-preview-slot" class="reward-preview-slot"></div>
+        <h3 id="reward-item-name" class="reward-item-name">Предмет</h3>
+        <span id="reward-rarity-badge" class="reward-rarity-badge">ОБЫЧНЫЙ</span>
+        <p id="reward-dup-note" class="dice-hint hidden"></p>
       </div>
-      <button id="btn-spin-case" class="btn btn-primary btn-lg w-full case-spin-footer-btn">ОТКРЫТЬ ЗА 100 $</button>
+      <button type="button" id="btn-claim-reward" class="btn btn-primary btn-lg w-full hidden">ОТЛИЧНО!</button>
     </div>
   </div>
+
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>НАСТРОЙКИ</h2>
-        <button id="btn-close-settings" class="icon-btn">✕</button>
+        <h2 class="modal-display-title">НАСТРОЙКИ</h2>
+        <button type="button" id="btn-close-settings" class="icon-btn">✕</button>
       </div>
       <div class="modal-body-stack">
         <div class="setting-row">
-          <div><span class="setting-title">Тема оформления</span><span class="setting-desc">Светлая или тёмная</span></div>
-          <div class="theme-switcher-3">
-            <button type="button" class="theme-opt-btn" data-theme-val="light">☀️ Светлая</button>
-            <button type="button" class="theme-opt-btn" data-theme-val="dark">🌙 Тёмная</button>
-          </div>
+          <span>Тема оформления</span>
+          <button type="button" id="btn-toggle-theme" class="btn btn-secondary btn-sm">🌙 ТЁМНАЯ</button>
         </div>
         <div class="setting-row">
-          <div><span class="setting-title">Звуки</span><span class="setting-desc">Эффекты бросков и очков</span></div>
-          <div class="volume-control">
-            <input type="range" id="range-volume" min="0" max="100" value="80">
-            <span id="volume-percent-label" class="volume-percent">80%</span>
-            <label class="switch"><input type="checkbox" id="toggle-sound" checked><span class="slider"></span></label>
-          </div>
+          <span>Звуковые эффекты</span>
+          <button type="button" id="btn-toggle-sound" class="btn btn-secondary btn-sm">🔊 ВКЛ</button>
         </div>
         <div class="setting-row">
-          <div><span class="setting-title">Вибрация</span><span class="setting-desc">Тактильный отклик на телефоне</span></div>
-          <label class="switch"><input type="checkbox" id="toggle-haptics" checked><span class="slider"></span></label>
+          <span>Правила и комбинации</span>
+          <button type="button" id="btn-settings-rules" class="btn btn-secondary btn-sm">📖 ОТКРЫТЬ</button>
         </div>
-        <div class="setting-row">
-          <div><span class="setting-title">Подсказки очков</span><span class="setting-desc">Показывать возможные очки в таблице</span></div>
-          <label class="switch"><input type="checkbox" id="toggle-hints" checked><span class="slider"></span></label>
-        </div>
+        <button type="button" id="btn-settings-exit-game" class="btn btn-secondary w-full hidden">ВЫЙТИ В МЕНЮ</button>
       </div>
     </div>
   </div>
 
   <div id="modal-rules" class="modal-backdrop">
-    <div class="modal-card wide">
+    <div class="modal-card modal-card-wide">
       <div class="modal-header">
-        <h2>ПРАВИЛА И КОМБИНАЦИИ</h2>
-        <button id="btn-close-rules" class="icon-btn">✕</button>
+        <h2 class="modal-display-title">ПРАВИЛА И КОМБИНАЦИИ</h2>
+        <button type="button" id="btn-close-rules" class="icon-btn">✕</button>
       </div>
-      <div class="rules-slider-bar" role="tablist">
+      <div class="rules-slider-bar">
         <div id="rules-slider-pill" class="rules-slider-pill"></div>
-        <button type="button" class="rules-slider-btn active" data-rules-slide="0">🎲 КОМБИНАЦИИ</button>
-        <button type="button" class="rules-slider-btn" data-rules-slide="1">📖 КАК ИГРАТЬ</button>
+        <button type="button" class="rules-slider-btn active" data-rules-slide="0">КОМБИНАЦИИ</button>
+        <button type="button" class="rules-slider-btn" data-rules-slide="1">КАК ИГРАТЬ</button>
       </div>
-      <div id="rules-slide-0" class="rules-slide-panel active"><div id="visual-combos-list" class="combos-visual-grid"></div></div>
-      <div id="rules-slide-1" class="rules-slide-panel"><div id="how-to-play-list" class="howto-cards-list"></div></div>
+      <div id="rules-slide-0" class="rules-slide active">
+        <div id="visual-combos-list" class="visual-combos-list"></div>
+      </div>
+      <div id="rules-slide-1" class="rules-slide">
+        <div id="how-to-play-list" class="how-to-play-list"></div>
+      </div>
     </div>
   </div>
 
   <div id="modal-gameover" class="modal-backdrop">
     <div class="modal-card text-center">
-      <h2 style="font-family: 'Days One', sans-serif; margin-bottom: 14px;">👑 ИТОГИ ПАРТИИ</h2>
-      <div id="leaderboard" class="leaderboard"></div>
-      <div id="match-rewards-box" class="match-rewards-box hidden"></div>
-      <div class="gameover-actions">
-        <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
-        <button class="btn btn-secondary w-full" id="btn-to-menu">В ГЛАВНОЕ МЕНЮ</button>
+      <h2 class="modal-display-title">ИГРА ОКОНЧЕНА</h2>
+      <div id="winner-banner" class="winner-banner"></div>
+      <div id="gameover-rewards" class="gameover-rewards hidden"></div>
+      <div id="final-standings" class="final-standings"></div>
+      <div class="modal-actions-row">
+        <button type="button" id="btn-play-again" class="btn btn-primary btn-lg">ЕЩЁ РАЗ</button>
+        <button type="button" id="btn-back-menu" class="btn btn-secondary btn-lg">В МЕНЮ</button>
       </div>
     </div>
   </div>
 
   <div id="modal-player-profile" class="modal-backdrop">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2 class="modal-display-title">ПРОФИЛЬ ИГРОКА</h2>
-      <button type="button" id="btn-close-player-profile" class="icon-btn">✕</button>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-display-title">ПРОФИЛЬ ИГРОКА</h2>
+        <button type="button" id="btn-close-player-profile" class="icon-btn">✕</button>
+      </div>
+      <div id="player-profile-modal-body" class="modal-body-stack"></div>
     </div>
-    <div id="player-profile-modal-body" class="modal-body-stack"></div>
   </div>
-</div>
 
-  <script>
-    ['app', 'auth', 'database'].forEach(function(mod) {
-      var host = ['www', 'gstatic', 'com'].join('.');
-      document.write('<scr' + 'ipt src="https://' + host + '/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
-    });
-    var cdnHost = ['cdnjs', 'cloudflare', 'com'].join('.');
-    document.write('<scr' + 'ipt src="https://' + cdnHost + '/ajax/libs/three.js/r128/three.min.js"></scr' + 'ipt>');
-  </script>
+  <div id="reactions-layer" class="reactions-layer"></div>
+  <div id="confetti-layer" class="confetti-layer"></div>
+  <div id="toast-layer" class="toast-layer"></div>
+
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://cloudflare.com"></script>
   <script src="js/01-config.js"></script>
   <script src="js/02-state-rules.js"></script>
   <script src="js/03-fx-rules-ui.js"></script>
   <script src="js/04-auth-shop.js"></script>
   <script src="js/05-cosmetics.js"></script>
-  <script src="js/11-textures-skins.js"></script>
-  <script src="js/10-scene3d.js"></script>
   <script src="js/06-game-render.js"></script>
   <script src="js/07-game-core.js"></script>
   <script src="js/08-network.js"></script>
   <script src="js/09-main.js"></script>
+  <script src="js/10-scene3d.js"></script>
+  <script src="js/11-textures-skins.js"></script>
 </body>
 </html>
