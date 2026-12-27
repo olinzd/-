@@ -8,6 +8,7 @@ const net = {
   lastGameId: '',
   lastWasMyTurn: false,
   lastReactionId: '',
+  lastAnimKey: '',
   graceTimer: null
 };
 
@@ -128,6 +129,7 @@ async function createOnlineRoom() {
   net.lastGameId = '';
   net.lastWasMyTurn = false;
   net.lastReactionId = '';
+  net.lastAnimKey = '';
 
   const roomRef = rtdb.ref('rooms/' + code);
   await roomRef.set({
@@ -168,6 +170,7 @@ async function joinOnlineRoom(forcedCode, forcedName) {
   net.lastGameId = '';
   net.lastWasMyTurn = false;
   net.lastReactionId = '';
+  net.lastAnimKey = '';
 
   const existing = members[myId] || {};
   await roomRef.child('members/' + myId).set({
@@ -290,6 +293,7 @@ function applyIncomingGameState(gs) {
   if (gs.actionId && gs.actionId === state.lastActionId) return;
   const isNewGame = net.lastGameId !== gs.gameId;
   net.lastGameId = gs.gameId;
+  if (isNewGame) net.lastAnimKey = '';
 
   state.mode = 'online';
   state.players = gs.players || [];
@@ -314,7 +318,12 @@ function applyIncomingGameState(gs) {
   }
 
   checkSpecialCombos();
-  renderAll(Boolean(gs.animate));
+
+  const animKey = gs.gameId + '_' + state.round + '_' + state.currentPlayerIndex + '_' + state.rollsLeft + '_' + state.dice.join('');
+  const shouldAnimate = Boolean(gs.animate) && state.hasRolledThisTurn && net.lastAnimKey !== animKey;
+  if (shouldAnimate) net.lastAnimKey = animKey;
+
+  renderAll(shouldAnimate);
 
   if (gs.toastMsg && gs.toastMsg !== net.lastToast) { net.lastToast = gs.toastMsg; showToast(gs.toastMsg); }
   if (state.round > 13 && !document.getElementById('modal-gameover')?.classList.contains('active')) endGame();
