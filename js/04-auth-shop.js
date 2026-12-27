@@ -72,20 +72,15 @@ function generateRandomFriendCode() {
 
 async function ensureUserFriendCode(uid, currentCode) {
   if (isValidFirebaseKey(currentCode)) {
-    await rtdb.ref('friendCodes/' + currentCode).set(uid).catch(() => {});
+    rtdb.ref('friendCodes/' + currentCode).set(uid).catch(() => {});
     return currentCode;
   }
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const candidate = generateRandomFriendCode();
-    const snap = await rtdb.ref('friendCodes/' + candidate).get();
-    if (!snap.exists()) {
-      await rtdb.ref('friendCodes/' + candidate).set(uid).catch(() => {});
-      await rtdb.ref('users/' + uid + '/friendCode').set(candidate).catch(() => {});
-      return candidate;
-    }
-  }
-  return generateRandomFriendCode();
+  const candidate = generateRandomFriendCode();
+  await rtdb.ref('users/' + uid + '/friendCode').set(candidate).catch(() => {});
+  rtdb.ref('friendCodes/' + candidate).set(uid).catch(() => {});
+  return candidate;
 }
+
 
 function setUserPresenceStatus(statusStr) {
   if (!authState.user) return;
