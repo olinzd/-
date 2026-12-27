@@ -415,6 +415,16 @@
     </div>
   </div>
 
+  <div id="modal-player-profile" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-display-title">ПРОФИЛЬ ИГРОКА</h2>
+      <button type="button" id="btn-close-player-profile" class="icon-btn">✕</button>
+    </div>
+    <div id="player-profile-modal-body" class="modal-body-stack"></div>
+  </div>
+</div>
+
   <script>
     ['app', 'auth', 'database'].forEach(function(mod) {
       var host = ['www', 'gstatic', 'com'].join('.');
