@@ -1,4 +1,5 @@
 let prevColWidths = [];
+let colAnimRaf = 0;
 
 function resolveEquippedVisuals(playerObj) {
   let eq = (playerObj && playerObj.equipped) ? playerObj.equipped : null;
@@ -172,25 +173,33 @@ function applyColumnWidths(table) {
     }
   }
 
-  const canAnimate = prevColWidths.length === nextWidths.length;
-  for (let i = 0; i < nextWidths.length; i++) {
-    const col = colgroup.children.item(i);
-    if (canAnimate) col.style.width = prevColWidths[i] + '%';
+  if (colAnimRaf) cancelAnimationFrame(colAnimRaf);
+  const startWidths = prevColWidths.slice();
+  const canAnimate = startWidths.length === nextWidths.length &&
+    startWidths.some((w, idx) => Math.abs(w - nextWidths[idx]) > 0.15);
+
+  if (!canAnimate) {
+    for (let i = 0; i < nextWidths.length; i++) {
+      colgroup.children.item(i).style.width = nextWidths[i].toFixed(3) + '%';
+    }
+    prevColWidths = nextWidths.slice();
+    return;
   }
 
-  if (canAnimate) {
-    void table.offsetWidth;
-    requestAnimationFrame(() => {
-      for (let i = 0; i < nextWidths.length; i++) {
-        colgroup.children.item(i).style.width = nextWidths[i] + '%';
-      }
-    });
-  } else {
+  const duration = 380;
+  const startTs = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - startTs) / duration);
+    const ease = 1 - Math.pow(1 - p, 3);
     for (let i = 0; i < nextWidths.length; i++) {
-      colgroup.children.item(i).style.width = nextWidths[i] + '%';
+      const cur = startWidths[i] + (nextWidths[i] - startWidths[i]) * ease;
+      colgroup.children.item(i).style.width = cur.toFixed(3) + '%';
     }
+    prevColWidths = nextWidths.map((w, i) => startWidths[i] + (w - startWidths[i]) * ease);
+    if (p < 1) colAnimRaf = requestAnimationFrame(step);
+    else colAnimRaf = 0;
   }
-  prevColWidths = nextWidths;
+  colAnimRaf = requestAnimationFrame(step);
 }
 
 function getFireSizePx(total) {
@@ -198,9 +207,10 @@ function getFireSizePx(total) {
   return Math.round(Math.min(72, 24 + (total - 150) * 0.24));
 }
 
-function createTotalScoreDisplay(total, isChanged) {
+function createTotalScoreDisplay(total, prevTotal) {
   const wrap = document.createElement('span');
   wrap.className = 'total-score-wrap';
+  const isChanged = typeof prevTotal === 'number' && prevTotal !== total && total > 0;
 
   const firePx = getFireSizePx(total);
   let fireEl = null;
@@ -214,10 +224,24 @@ function createTotalScoreDisplay(total, isChanged) {
 
   const numEl = document.createElement('span');
   numEl.className = 'total-score-num';
-  numEl.textContent = String(total);
+  numEl.textContent = String(isChanged ? prevTotal : total);
   wrap.appendChild(numEl);
 
-  if (isChanged && total > 0) {
+  if (isChanged) {
+    const startVal = prevTotal;
+    const diff = total - startVal;
+    const countDuration = Math.min(950, Math.max(420, Math.abs(diff) * 18));
+    const startTs = performance.now();
+
+    function tickCount(now) {
+      const p = Math.min(1, (now - startTs) / countDuration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      numEl.textContent = String(Math.round(startVal + diff * ease));
+      if (p < 1) requestAnimationFrame(tickCount);
+      else numEl.textContent = String(total);
+    }
+    requestAnimationFrame(tickCount);
+
     const ratio = Math.min(1, total / 300);
     const scale = (1.12 + ratio * 0.58).toFixed(2);
     const wobble = (3.5 + ratio * 7.5).toFixed(1) + 'deg';
@@ -236,7 +260,6 @@ function createTotalScoreDisplay(total, isChanged) {
   }
   return wrap;
 }
-
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
@@ -311,7 +334,6 @@ function createRow(cellsData, rowClass = '') {
   });
   return tr;
 }
-
 function buildCategoryRow(cat, totals) {
   const cells = Array.of({ text: cat.name, className: 'col-combo' });
   state.players.forEach((player, pIdx) => {
@@ -399,7 +421,7 @@ function renderScoreTable() {
     const prev = state.prevTotals[idx];
     const isChanged = typeof prev === 'number' && prev !== t.grandTotal;
     if (isChanged) td.classList.add('is-scoring');
-    td.appendChild(createTotalScoreDisplay(t.grandTotal, isChanged));
+    td.appendChild(createTotalScoreDisplay(t.grandTotal, prev));
     totalTr.appendChild(td);
   });
   tbody.appendChild(totalTr);
@@ -464,7 +486,7 @@ function renderMobileBottomDock(totals) {
     const prev = state.prevTotals[idx];
     const isChanged = typeof prev === 'number' && prev !== curTotal;
     if (isChanged) { col.style.overflow = 'visible'; col.classList.add('is-scoring'); }
-    scoreRow.appendChild(createTotalScoreDisplay(curTotal, isChanged));
+    scoreRow.appendChild(createTotalScoreDisplay(curTotal, prev));
 
     col.append(nameRow, scoreRow);
     playersWrap.appendChild(col);
@@ -472,6 +494,7 @@ function renderMobileBottomDock(totals) {
 
   dock.appendChild(playersWrap);
 }
+
 function updateRollControls() {
   const activePlayer = state.players.at(state.currentPlayerIndex);
   const nameEl = document.getElementById('current-player-name');
