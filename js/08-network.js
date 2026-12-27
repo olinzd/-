@@ -310,7 +310,10 @@ function applyIncomingGameState(gs) {
   if (gs.actionId && gs.actionId === state.lastActionId) return;
   const isNewGame = net.lastGameId !== gs.gameId;
   net.lastGameId = gs.gameId;
-  if (isNewGame) net.lastAnimKey = '';
+  if (isNewGame) {
+    net.lastAnimKey = '';
+    net.lastWasMyTurn = false;
+  }
 
   state.mode = 'online';
   state.players = gs.players || [];
@@ -337,6 +340,11 @@ function applyIncomingGameState(gs) {
     window.scrollTo(0, 0);
   }
 
+  const nowMyTurn = isMyTurn() && state.round <= 13;
+  if (nowMyTurn && !net.lastWasMyTurn) {
+    if (typeof sound !== 'undefined' && sound.myTurn) sound.myTurn();
+  }
+  net.lastWasMyTurn = nowMyTurn;
 
   checkSpecialCombos();
 
@@ -349,6 +357,7 @@ function applyIncomingGameState(gs) {
   if (gs.toastMsg && gs.toastMsg !== net.lastToast) { net.lastToast = gs.toastMsg; showToast(gs.toastMsg); }
   if (state.round > 13 && !document.getElementById('modal-gameover')?.classList.contains('active')) endGame();
 }
+
 
 async function broadcastState(animate = false, toastMsg = '') {
   if (!net.roomCode) return;
