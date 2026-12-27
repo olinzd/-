@@ -126,6 +126,7 @@ function shiftDieValue(index, delta) {
   if (next > 6) next = 1;
   if (next < 1) next = 6;
   state.dice[index] = next;
+  state.wobbleDieIndex = index;
   checkSpecialCombos();
   renderDice(false);
   renderScoreTable();
