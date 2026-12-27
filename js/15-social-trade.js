@@ -260,6 +260,25 @@ function getSortedFriendsEntries() {
   }).sort((a, b) => a.meta.rank - b.meta.rank);
 }
 
+function getJoinableFriendRoomCode(friendData) {
+  if (!friendData || !friendData.activeRoom || !friendData.activeRoom.code) return '';
+  if (friendData.presence === 'offline') return '';
+  const ar = friendData.activeRoom;
+  if (ar.updatedAt && (Date.now() - Number(ar.updatedAt)) > 30 * 60 * 1000) return '';
+  const code = String(ar.code);
+  if (!/^\d{4}$/.test(code) || code === net.roomCode) return '';
+  const myUid = isUserLoggedIn() ? authState.user.uid : '';
+  const members = Array.isArray(ar.memberIds) ? ar.memberIds : Array.of();
+  if (ar.status === 'lobby') {
+    if (members.length >= 8 && !members.includes(myUid)) return '';
+    return code;
+  }
+  if (ar.status === 'playing' && myUid && members.includes(myUid)) {
+    return code;
+  }
+  return '';
+}
+
 function renderFriendsListRows() {
   const list = document.getElementById('friends-live-list');
   if (!list) return;
@@ -277,13 +296,17 @@ function renderFriendsListRows() {
     const row = document.createElement('div');
     row.className = 'friend-row';
     const name = data.nickname || 'Игрок';
+    const joinCode = !inMatch ? getJoinableFriendRoomCode(data) : '';
 
     let actionsHtml = '';
+    if (joinCode) {
+      actionsHtml += '<button type="button" class="btn btn-primary btn-sm" title="Подключиться к игре" data-join-fr-room="' + joinCode + '">🎮 ПОДКЛЮЧИТЬСЯ</button>';
+    }
     if (!inMatch) {
       if (net.roomCode && data.presence === 'online') {
-        actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" title="Пригласить в комнату" data-inv-uid="' + uid + '">🎮</button>';
+        actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" title="Пригласить в комнату" data-inv-uid="' + uid + '">📩</button>';
       }
-      actionsHtml += '<button type="button" class="btn btn-primary btn-sm" title="Обмен предметами" data-trade-uid="' + uid + '">🔄 ТРЕЙД</button>';
+      actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" title="Обмен предметами" data-trade-uid="' + uid + '">🔄 ТРЕЙД</button>';
     }
     actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" title="Удалить из друзей" data-del-uid="' + uid + '">🗑️</button>';
 
@@ -298,6 +321,13 @@ function renderFriendsListRows() {
       '<div class="friend-actions">' + actionsHtml + '</div>';
 
     row.querySelector('.friend-name').textContent = name;
+    row.querySelector('[data-join-fr-room]')?.addEventListener('click', (e) => {
+      const targetCode = e.currentTarget.dataset.joinFrRoom;
+      socialState.friendsModalOpen = false;
+      document.getElementById('modal-friends')?.classList.remove('active');
+      if (typeof openModeSetup === 'function') openModeSetup('online');
+      if (typeof joinOnlineRoom === 'function') joinOnlineRoom(targetCode);
+    });
     row.querySelector('[data-inv-uid]')?.addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       const myNick = authState.profile.nickname || authState.user.displayName || 'Игрок';
@@ -551,8 +581,8 @@ async function executeAtomicTradeSwap(offer) {
   if (!senderSnap.exists()) { showToast('Игрок не найден'); return; }
 
   const sData = senderSnap.val();
-  const sOwned = Array.isArray(sData.ownedItems) ? [...sData.ownedItems] : Array.of();
-  const mOwned = Array.isArray(authState.profile.ownedItems) ? [...authState.profile.ownedItems] : Array.of();
+  const sOwned = Array.isArray(sData.ownedItems) ? Array.of(...sData.ownedItems) : Array.of();
+  const mOwned = Array.isArray(authState.profile.ownedItems) ? Array.of(...authState.profile.ownedItems) : Array.of();
 
   const giveItems = offer.giveItems || Array.of();
   const wantItems = offer.wantItems || Array.of();
