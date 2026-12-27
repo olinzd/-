@@ -1,7 +1,7 @@
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAyMCMRsJSjFqPvwxZyQM8aiPwfABXO75w',
-  authDomain: ['yacht-3187e', 'firebaseapp', 'com'].join('.'),
-  databaseURL: 'https://' + ['yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app'].join('.'),
+  authDomain: Array.of('yacht-3187e', 'firebaseapp', 'com').join('.'),
+  databaseURL: 'https://' + Array.of('yacht-3187e-default-rtdb', 'europe-west1', 'firebasedatabase', 'app').join('.'),
   projectId: 'yacht-3187e'
 };
 
@@ -81,7 +81,6 @@ async function ensureUserFriendCode(uid, currentCode) {
   return candidate;
 }
 
-
 function setUserPresenceStatus(statusStr) {
   if (!authState.user) return;
   const uid = authState.user.uid;
@@ -112,6 +111,78 @@ function updateShopAccessLock() {
     if (typeof switchHubTab === 'function') switchHubTab('profile');
   }
 }
+async function renderProfileActiveGames() {
+  const box = document.getElementById('profile-active-games-box');
+  const list = document.getElementById('profile-active-games-list');
+  if (!box || !list) return;
+
+  if (!isUserLoggedIn() || !authState.profile.activeRooms) {
+    box.classList.add('hidden');
+    list.innerHTML = '';
+    return;
+  }
+
+  const myUid = authState.user.uid;
+  const entries = Object.values(authState.profile.activeRooms || {});
+  const validRooms = Array.of();
+
+  for (const item of entries) {
+    if (!item || !item.code) continue;
+    const code = String(item.code);
+    try {
+      const snap = await rtdb.ref('rooms/' + code).get();
+      if (!snap.exists()) {
+        rtdb.ref('users/' + myUid + '/activeRooms/' + code).remove().catch(() => {});
+        continue;
+      }
+      const rData = snap.val() || {};
+      const gsPlayers = (rData.gameState && Array.isArray(rData.gameState.players)) ? rData.gameState.players : Array.of();
+      const inMembers = Boolean(rData.members && rData.members[myUid]);
+      const inGame = rData.status === 'playing' && gsPlayers.some(pl => pl && pl.peerId === myUid);
+
+      if (!inMembers && !inGame) {
+        rtdb.ref('users/' + myUid + '/activeRooms/' + code).remove().catch(() => {});
+        continue;
+      }
+      validRooms.push({
+        code,
+        status: rData.status || 'lobby',
+        round: (rData.gameState && rData.gameState.round) ? rData.gameState.round : 1,
+        playersCount: inGame ? gsPlayers.length : Object.keys(rData.members || {}).length
+      });
+    } catch (e) {}
+  }
+
+  if (validRooms.length === 0) {
+    box.classList.add('hidden');
+    list.innerHTML = '';
+    return;
+  }
+
+  list.innerHTML = '';
+  validRooms.forEach(rm => {
+    const row = document.createElement('div');
+    row.className = 'friend-row';
+    const statusTxt = rm.status === 'playing' ? ('Партия • Раунд ' + rm.round + '/13') : ('Лобби • Игроков: ' + rm.playersCount);
+    row.innerHTML =
+      '<div class="friend-info">' +
+        '<span class="friend-status-dot in_game"></span>' +
+        '<div class="friend-name-col">' +
+          '<span class="friend-name">Комната #' + rm.code + '</span>' +
+          '<span class="friend-state-txt">' + statusTxt + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="btn btn-primary btn-sm">ПОДКЛЮЧИТЬСЯ</button>';
+
+    row.querySelector('button')?.addEventListener('click', () => {
+      if (typeof openModeSetup === 'function') openModeSetup('online');
+      if (typeof joinOnlineRoom === 'function') joinOnlineRoom(rm.code);
+    });
+    list.appendChild(row);
+  });
+
+  box.classList.remove('hidden');
+}
 function renderProfileUI() {
   const logged = isUserLoggedIn();
   const pcNavBtn = document.getElementById('btn-pc-profile');
@@ -135,6 +206,7 @@ function renderProfileUI() {
     }
     if (typeof renderBattlepassUI === 'function') renderBattlepassUI();
     if (typeof renderDailyQuestsUI === 'function') renderDailyQuestsUI();
+    renderProfileActiveGames();
     return;
   }
 
@@ -185,6 +257,7 @@ function renderProfileUI() {
   if (typeof renderBattlepassUI === 'function') renderBattlepassUI();
   if (typeof renderDailyQuestsUI === 'function') renderDailyQuestsUI();
   if (typeof renderFriendsSectionUI === 'function') renderFriendsSectionUI();
+  renderProfileActiveGames();
 
   const spinBtn = document.getElementById('btn-spin-case');
   const luckBtn = document.getElementById('btn-open-luck-picker');
@@ -196,7 +269,6 @@ function renderProfileUI() {
     luckBtn.disabled = !hasMoney;
   }
 }
-
 function subscribeUserProfile(user) {
   if (authState.profileRef) {
     authState.profileRef.off();
@@ -223,13 +295,15 @@ function subscribeUserProfile(user) {
         wins: 0,
         yahtzees: 0,
         highScore: 0,
-        ownedItems: [],
+        ownedItems: Array.of(),
         specialVariants: {},
         luckCharges: { rare: 0, elite: 0, exceptional: 0, legendary: 0 },
         equipped: { diceSkin: 'classic', nickEffect: 'default', nickEmoji: '' },
         battlepass: { owned: false, xp: 0, claimedFree: {}, claimedPrem: {} },
         friends: {},
         friendRequests: {},
+        activeRoom: null,
+        activeRooms: {},
         roomInvite: null,
         tradeOffer: null,
         createdAt: Date.now()
@@ -278,7 +352,6 @@ async function saveProfileNickname() {
   toggleNicknameEdit(false);
   showToast('Никнейм сохранён: ' + raw);
 }
-
 async function loginWithGoogle() {
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
@@ -389,4 +462,3 @@ fbAuth.onAuthStateChanged((user) => {
     renderProfileUI();
   }
 });
-
