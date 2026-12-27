@@ -2,6 +2,8 @@ function applyThemeName(themeName) {
   const theme = THEMES.includes(themeName) ? themeName : 'dark';
   state.themeIndex = THEMES.indexOf(theme);
   document.documentElement.setAttribute('data-theme', theme);
+  if (typeof syncScene3DTheme === 'function') syncScene3DTheme();
+  if (typeof attachCanvasSkins === 'function') attachCanvasSkins(document);
   document.querySelectorAll('.theme-opt-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.themeVal === theme);
   });
