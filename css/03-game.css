@@ -50,6 +50,7 @@ body.in-game-mode .app-shell {
 #screen-game:not(.is-physical-mode) .reactions-popover {
   pointer-events: auto; top: auto; bottom: 64px; right: 0;
 }
+
 /* Режим Живых костей на ПК — классическая левая панель без 3D-сцены */
 #screen-game.is-physical-mode .game-layout {
   position: relative; z-index: 2;
@@ -102,6 +103,7 @@ body.in-game-mode .app-shell {
   display: flex; align-items: center; justify-content: center; transition: transform 0.14s ease, border-color 0.14s ease;
 }
 .reaction-choice-btn:hover { transform: scale(1.12); border-color: var(--accent-primary); }
+
 .dice-container { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 112px; padding: 4px 0; }
 .die-slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .scroll-arrow { width: 44px; height: 24px; border-radius: 8px; border: 1.5px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); font-size: 11px; cursor: pointer; }
@@ -115,25 +117,13 @@ body.in-game-mode .app-shell {
 }
 .die.held { transform: translateY(-8px); border-color: #FACC15 !important; }
 @media (hover: hover) and (min-width: 821px) {
-  .die:not(.held):hover {
-    transform: translateY(-3px) scale(1.06);
-  }
-  .die.held:hover {
-    transform: translateY(-10px) scale(1.05);
-  }
+  .die:not(.held):hover { transform: translateY(-3px) scale(1.06); }
+  .die.held:hover { transform: translateY(-10px) scale(1.05); }
 }
-.clickable-player-name {
-  cursor: pointer;
-  transition: opacity 0.16s ease;
-}
-.clickable-player-name:hover {
-  opacity: 0.82;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .pip { width: 10px; height: 10px; border-radius: 50%; background: var(--dice-pip, #0F172A); align-self: center; justify-self: center; }
 
+.clickable-player-name { cursor: pointer; transition: opacity 0.16s ease; }
+.clickable-player-name:hover { opacity: 0.82; text-decoration: underline; text-underline-offset: 3px; }
 .scorecard-panel { background: var(--bg-surface); border: 3px solid var(--border-color); border-radius: 22px; overflow: hidden; box-shadow: var(--card-shadow); }
 .table-wrapper { overflow-x: auto; }
 .table-wrapper.no-hscroll { overflow-x: hidden; }
@@ -147,6 +137,7 @@ body.in-game-mode .app-shell {
 .section-row td { background: var(--bg-subtle); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); text-align: left !important; padding: 4px 10px; }
 .active-col { background: var(--bg-subtle) !important; border-bottom: 3px solid var(--accent-primary) !important; }
 .active-col-cell { background: rgba(59, 130, 246, 0.06); }
+
 .score-cell { cursor: pointer; font-family: 'Days One', sans-serif; font-size: 15px; }
 .score-cell.available { background-color: rgba(34, 197, 94, 0.24) !important; color: #4ADE80 !important; box-shadow: inset 0 0 0 1.5px rgba(34, 197, 94, 0.5); }
 [data-theme="light"] .score-cell.available { background-color: rgba(22, 163, 74, 0.18) !important; color: #15803D !important; }
