@@ -37,6 +37,7 @@ const EFFECT_PARTICLE_SVGS = {
   fx_lightning: '<svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 1L5 11h5l-1 8 7-10h-5l1-8z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1"/></svg>',
   fx_hearts: '<svg viewBox="0 0 20 20" width="11" height="11"><path d="M10 17s-6-4.2-6-8.5A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6 2.5C16 12.8 10 17 10 17z" fill="#F472B6"/></svg>'
 };
+
 const COSMETIC_ITEMS = [
   { id: 'dice_diy', slot: 'diceSkin', rarity: 'base', name: 'Самоделка', desc: 'Деревянные кубики из внутренней древесины' },
   { id: 'dice_puzzle', slot: 'diceSkin', rarity: 'base', name: 'Головоломка', desc: 'Цвета кубика Рубика по числам 1–6' },
@@ -111,7 +112,8 @@ function buildNickEffectLayerHtml(fxId, specialVariant, count = 9) {
 
 function buildMiniDieHtml(skinId, specialVariant, sizePx = 32, faceNum = 5) {
   const isAnim = (typeof ANIMATED_SKINS !== 'undefined' && ANIMATED_SKINS.has(skinId)) || specialVariant === 'gold' || specialVariant === 'rainbow';
-  return '<canvas class="skin-2d-canvas" width="128" height="128" data-skin="' + skinId + '" data-spec="' + (specialVariant || '') + '" data-face="' + faceNum + '" data-anim="' + (isAnim ? '1' : '0') + '" style="width:' + sizePx + 'px;height:' + sizePx + 'px;border-radius:6px;display:block;"></canvas>';
+  const specCls = specialVariant ? (' special-die-' + specialVariant) : '';
+  return '<canvas class="skin-2d-canvas' + specCls + '" width="128" height="128" data-skin="' + skinId + '" data-spec="' + (specialVariant || '') + '" data-face="' + faceNum + '" data-anim="' + (isAnim ? '1' : '0') + '" style="width:' + sizePx + 'px;height:' + sizePx + 'px;border-radius:6px;display:block;"></canvas>';
 }
 
 function getItemVisualHtml(item, specialVariant) {
@@ -160,6 +162,7 @@ function rollRandomCaseDrop(profile) {
   }
   return { item, isSpecial, specialVariant, invKey: isSpecial ? (item.id + '__special') : item.id };
 }
+
 function renderCasePreviewGrid() {
   const grid = document.getElementById('case-preview-grid');
   if (!grid) return;
@@ -237,14 +240,15 @@ async function spinStarterCase() {
     const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p);
     const rar = RARITIES[drop.item.rarity];
     const isSecret = drop.item.rarity === 'legendary' && i !== winIndex;
+    const isSpecCard = drop.isSpecial && !isSecret;
     const card = document.createElement('div');
-    card.className = 'roulette-card rarity-' + drop.item.rarity + (drop.isSpecial && !isSecret ? (' special-' + drop.specialVariant) : '');
+    card.className = 'roulette-card rarity-' + drop.item.rarity + (isSpecCard ? (' special-card-' + drop.specialVariant) : '');
+    card.style.setProperty('--rarity-color', rar.color);
     card.style.borderColor = rar.color;
-    card.innerHTML = '<div class="rc-icon">' + (isSecret ? '❓' : getItemVisualHtml(drop.item, drop.isSpecial ? drop.specialVariant : null)) + '</div><div class="rc-name">' + (isSecret ? 'Секретный предмет' : getFullItemTitle(drop.item)) + '</div><div class="rc-badge" style="color:' + rar.color + '">' + (drop.isSpecial && !isSecret ? '✦ ОСОБАЯ' : rar.name) + '</div>';
+    card.innerHTML = '<div class="rc-icon">' + (isSecret ? '❓' : getItemVisualHtml(drop.item, isSpecCard ? drop.specialVariant : null)) + '</div><div class="rc-name">' + (isSecret ? 'Секретный предмет' : getFullItemTitle(drop.item)) + '</div><div class="rc-badge" style="color:' + rar.color + '">' + (isSpecCard ? '✦ ОСОБАЯ' : rar.name) + '</div>';
     track.appendChild(card);
   }
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(track);
-
   void track.offsetWidth;
   const winCardEl = track.children[winIndex];
   const stageRect = stage.getBoundingClientRect();
@@ -300,7 +304,8 @@ async function spinStarterCase() {
     const resBox = document.getElementById('case-result-box');
     if (overlay && resBox) {
       const specObj = winDrop.isSpecial ? SPECIAL_VARIANTS.find(s => s.id === winDrop.specialVariant) : null;
-      resBox.className = 'case-result-box rarity-' + winDrop.item.rarity + (winDrop.isSpecial ? (' special-' + winDrop.specialVariant) : '');
+      resBox.className = 'case-result-box rarity-' + winDrop.item.rarity + (winDrop.isSpecial ? (' special-card-' + winDrop.specialVariant) : '');
+      resBox.style.setProperty('--rarity-color', rar.color);
       resBox.style.borderColor = rar.color;
       resBox.innerHTML = '<div class="cr-icon">' + getItemVisualHtml(winDrop.item, winDrop.isSpecial ? winDrop.specialVariant : null) + '</div><div class="cr-title" style="color:' + rar.color + '">' + getFullItemTitle(winDrop.item) + (specObj ? (' (' + specObj.badge + ')') : '') + '</div><div class="cr-desc">' + winDrop.item.desc + '</div>' + (isDuplicate ? '<div class="cr-dup-banner">♻️ ДУБЛИКАТ РАСПЫЛЁН: <strong>+' + compMoney + ' $</strong> и <strong>+' + compXp + ' XP</strong></div>' : '<div class="cr-new-banner">✨ ДОБАВЛЕНО В ИНВЕНТАРЬ!</div>');
       overlay.classList.remove('hidden');
@@ -428,7 +433,8 @@ function renderEquipPickerItems() {
     const isEquipped = ent.invKey === currentVal;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'picker-item-btn rarity-' + ent.rarityId + (ent.isSpecial ? (' special-' + ent.variant) : '');
+    btn.className = 'picker-item-btn rarity-' + ent.rarityId + (ent.isSpecial ? (' special-card-' + ent.variant) : '');
+    btn.style.setProperty('--rarity-color', ent.rarityColor);
     btn.style.borderColor = ent.rarityColor;
     btn.innerHTML = (isEquipped ? '<span class="picker-check-badge">✓</span>' : '') + '<div class="pi-icon">' + ent.previewHtml + '</div><span class="pi-name">' + ent.name + (ent.isSpecial ? ' ✦' : '') + '</span>';
     btn.addEventListener('click', async () => {
