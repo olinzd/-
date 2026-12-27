@@ -11,7 +11,7 @@
 }
 #screen-game:not(.is-physical-mode) .scorecard-panel {
   pointer-events: auto;
-  width: 620px; max-width: 48vw; flex-shrink: 0;
+  width: 720px; max-width: 52vw; flex-shrink: 0;
 }
 #screen-game:not(.is-physical-mode) .dice-panel {
   display: contents;
@@ -105,16 +105,16 @@
 .table-wrapper { overflow-x: auto; }
 .table-wrapper.no-hscroll { overflow-x: hidden; }
 .score-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.score-table th, .score-table td { border-bottom: 1.5px solid var(--border-color); border-right: 1.5px solid var(--border-color); padding: 4px 6px; text-align: center; position: relative; line-height: 1.18; font-size: 12.5px; }
+.score-table th, .score-table td { border-bottom: 1.5px solid var(--border-color); border-right: 1.5px solid var(--border-color); padding: 7px 9px; text-align: center; position: relative; line-height: 1.25; font-size: 14px; }
 .score-table th:last-child, .score-table td:last-child { border-right: none; }
-.score-table thead th { background: var(--bg-elevated); font-family: 'Fira Sans Condensed', sans-serif; font-weight: 800; font-size: 12.5px; padding: 6px 5px; }
-.col-combo { text-align: left !important; font-weight: 700; font-size: 12px; background: var(--bg-subtle); }
+.score-table thead th { background: var(--bg-elevated); font-family: 'Fira Sans Condensed', sans-serif; font-weight: 800; font-size: 14px; padding: 9px 8px; }
+.col-combo { text-align: left !important; font-weight: 700; font-size: 13.5px; background: var(--bg-subtle); }
 .player-color-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 .section-row td { background: var(--bg-subtle); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); text-align: left !important; padding: 3px 8px; }
 .active-col { background: var(--bg-subtle) !important; border-bottom: 3px solid var(--accent-primary) !important; }
 .active-col-cell { background: rgba(59, 130, 246, 0.06); }
 
-.score-cell { cursor: pointer; font-family: 'Days One', sans-serif; font-size: 12.5px; }
+.score-cell { cursor: pointer; font-family: 'Days One', sans-serif; font-size: 14px; }
 .score-cell.available { background-color: rgba(34, 197, 94, 0.24) !important; color: #4ADE80 !important; box-shadow: inset 0 0 0 1.5px rgba(34, 197, 94, 0.5); }
 [data-theme="light"] .score-cell.available { background-color: rgba(22, 163, 74, 0.18) !important; color: #15803D !important; }
 .score-cell.zero-option { background-color: rgba(148, 163, 184, 0.08); color: var(--text-secondary); }
@@ -127,8 +127,8 @@
 .score-cell.score-pop { animation: scorePop 0.52s cubic-bezier(0.22, 1, 0.36, 1); color: #4ADE80 !important; }
 @keyframes scorePop { 0% { transform: scale(0.75); } 55% { transform: scale(1.24); } 100% { transform: scale(1); } }
 
-.subtotal-row td { background: var(--bg-subtle); font-weight: 800; font-size: 11.5px; padding: 3px 6px; }
-.total-row td { background: var(--bg-elevated); font-family: 'Days One', sans-serif; font-size: 14px; border-top: 2px solid var(--border-strong); padding: 5px 6px; overflow: visible; }
+.subtotal-row td { background: var(--bg-subtle); font-weight: 800; font-size: 13px; padding: 6px 8px; }
+.total-row td { background: var(--bg-elevated); font-family: 'Days One', sans-serif; font-size: 16px; border-top: 2px solid var(--border-strong); padding: 8px 9px; overflow: visible; }
 .total-row td.is-scoring, .dock-player-col.is-scoring { overflow: visible !important; z-index: 30; }
 
 .total-score-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; font-family: 'Days One', sans-serif; }
