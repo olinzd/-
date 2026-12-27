@@ -21,11 +21,11 @@ function resolveEquippedVisuals(player) {
 }
 
 function renderDice(animate = false) {
-  if (typeof syncScene3DDice === 'function') syncScene3DDice(animate);
+  const isPhys = state.mode === 'physical';
+  if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
 
   const container = document.getElementById('dice-container');
   if (!container) return;
-  const isPhys = state.mode === 'physical';
   const isMobile = window.innerWidth <= 820;
 
   if (typeof THREE !== 'undefined' && !isPhys) {
@@ -48,6 +48,8 @@ function renderDice(animate = false) {
   container.className = 'dice-container dice-skin-' + vis.diceSkin + (vis.diceSpec ? (' special-' + vis.diceSpec) : '');
 
   const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
+  const wobbleIdx = typeof state.wobbleDieIndex === 'number' ? state.wobbleDieIndex : -1;
+  state.wobbleDieIndex = -1;
 
   state.dice.forEach((value, idx) => {
     const slot = document.createElement('div');
@@ -61,6 +63,12 @@ function renderDice(animate = false) {
       upBtn.disabled = !state.hasRolledThisTurn || state.held[idx];
       upBtn.addEventListener('click', () => shiftDieValue(idx, 1));
       slot.appendChild(upBtn);
+
+      slot.addEventListener('wheel', (e) => {
+        if (!state.hasRolledThisTurn || state.held[idx]) return;
+        e.preventDefault();
+        shiftDieValue(idx, e.deltaY < 0 ? 1 : -1);
+      }, { passive: false });
     }
 
     const dieEl = document.createElement('div');
@@ -68,7 +76,7 @@ function renderDice(animate = false) {
     if (vis.diceSkin === 'dice_puzzle') dieEl.dataset.face = String(value);
     if (!state.hasRolledThisTurn) dieEl.classList.add('unrolled');
     if (state.held[idx]) dieEl.classList.add('held');
-    if (animate && !state.held[idx] && !isPhys) dieEl.classList.add('rolling');
+    if ((animate && !state.held[idx] && !isPhys) || idx === wobbleIdx) dieEl.classList.add('die-wobble');
 
     if (hasPreview) {
       if (state.previewIndices.includes(idx)) dieEl.classList.add('combo-preview');
@@ -98,6 +106,7 @@ function renderDice(animate = false) {
     container.appendChild(slot);
   });
 }
+
 function updateRollControls() {
   const p = state.players[state.currentPlayerIndex];
   if (!p) return;
