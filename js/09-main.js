@@ -108,6 +108,7 @@ function bindEvents() {
     leaveOnlineRoom();
     document.getElementById('modal-mode-setup')?.classList.remove('active');
   });
+  on('btn-close-player-profile', 'click', () => document.getElementById('modal-player-profile')?.classList.remove('active'));
   on('btn-add-player', 'click', () => {
     if (state.playerNames.length >= 8) { showToast('Максимум 8 игроков'); return; }
     state.playerNames.push('Игрок ' + (state.playerNames.length + 1));
