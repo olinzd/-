@@ -104,8 +104,9 @@
 .scorecard-panel { background: var(--bg-surface); border: 3px solid var(--border-color); border-radius: 22px; overflow: hidden; box-shadow: var(--card-shadow); }
 .table-wrapper { overflow-x: auto; }
 .table-wrapper.no-hscroll { overflow-x: hidden; }
+.table-wrapper.no-hscroll .score-table { min-width: 0; width: 100%; table-layout: auto; }
 .score-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.score-table th, .score-table td { border-bottom: 1.5px solid var(--border-color); border-right: 1.5px solid var(--border-color); padding: 7px 9px; text-align: center; position: relative; line-height: 1.25; font-size: 14px; }
+.score-table th, .score-table td { border-bottom: 1.5px solid var(--border-color); border-right: 1.5px solid var(--border-color); padding: 7px 9px; text-align: center; position: relative; line-height: 1.25; font-size: 14px; transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, color 0.22s ease; }
 .score-table th:last-child, .score-table td:last-child { border-right: none; }
 .score-table thead th { background: var(--bg-elevated); font-family: 'Fira Sans Condensed', sans-serif; font-weight: 800; font-size: 14px; padding: 9px 8px; }
 .col-combo { text-align: left !important; font-weight: 700; font-size: 13.5px; background: var(--bg-subtle); }
