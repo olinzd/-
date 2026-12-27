@@ -12,6 +12,8 @@ const scene3d = {
   hoveredDieIndex: -1,
   camIndex: 0,
   camTimer: 0,
+  zoomScale: 1.0,
+  targetZoomScale: 1.0,
   lastTime: 0,
   raycaster: null,
   pointer: null,
@@ -40,6 +42,7 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
+
 
 function createHoldCapsuleTexture(spanCount) {
   const unitPx = 128;
@@ -120,6 +123,7 @@ function getSpecialGlowTexture(variant) {
   return tex;
 }
 
+
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
   const cvs = document.createElement('canvas');
@@ -181,6 +185,7 @@ function initScene3D() {
   scene3d.raycaster = new THREE.Raycaster();
   scene3d.pointer = new THREE.Vector2();
 
+
   const boardGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.35, 8);
   const rimGeo = new THREE.CylinderGeometry(6.15, 6.35, 0.45, 8);
   const inlayGeo = new THREE.RingGeometry(2.6, 4.6, 8);
@@ -199,7 +204,6 @@ function initScene3D() {
   const positions = Array.of(-2.5, -1.25, 0, 1.25, 2.5);
   const stepX = 1.25;
 
-  // 15 заготовок капсул Холда: 5 одиночных, 4 двойных, 3 тройных, 2 четверных, 1 пятёрная
   scene3d.holdSlots = [];
   for (let len = 1; len <= 5; len++) {
     const tex = createHoldCapsuleTexture(len);
@@ -229,14 +233,12 @@ function initScene3D() {
     mesh.position.set(px, 0.54, 0.25);
     mesh.userData.dieIndex = i;
 
-    // Полупрозрачная подсветка граней и рёбер для подсказок
     const hintShellMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, depthWrite: false });
     const hintShell = new THREE.Mesh(hintShellGeo, hintShellMat);
     const hintEdgesMat = new THREE.LineBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0 });
     const hintEdges = new THREE.LineSegments(hintEdgesGeo, hintEdgesMat);
     mesh.add(hintShell, hintEdges);
 
-    // Нарисованный световой ореол для особых вариантов (Золото / Тень / Радуга)
     const specAuraMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     const specAura = new THREE.Mesh(specAuraGeo, specAuraMat);
     specAura.position.set(px, 0.54, 0.25);
@@ -286,6 +288,15 @@ function initScene3D() {
     scene3d.hoveredDieIndex = -1;
     scene3d.renderer.domElement.style.cursor = 'default';
   });
+
+  scene3d.renderer.domElement.addEventListener('wheel', (e) => {
+    if (scene3d.isMobileMode || window.innerWidth <= 820) return;
+    if (!document.getElementById('screen-game')?.classList.contains('active')) return;
+    if (state.mode === 'physical') return;
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.12 : 0.89;
+    scene3d.targetZoomScale = Math.max(0.5, Math.min(3.0, scene3d.targetZoomScale * factor));
+  }, { passive: false });
 
   scene3d.ready = true;
   mountScene3DHost();
@@ -423,6 +434,9 @@ function loopScene3D(now) {
   scene3d.lastTime = now;
   const sec = now * 0.001;
 
+  scene3d.zoomScale += (scene3d.targetZoomScale - scene3d.zoomScale) * Math.min(1, dt * 12);
+  const z = scene3d.isMobileMode ? 1.0 : scene3d.zoomScale;
+
   if (scene3d.isMobileMode) {
     scene3d.camera.position.set(0, 6.4, 3.6);
     scene3d.camera.lookAt(0, 0.3, 0.25);
@@ -435,18 +449,23 @@ function loopScene3D(now) {
     const camCfg = RETRO_CAMERAS.at(scene3d.camIndex);
     const p = scene3d.camTimer / 5.0;
     if (camCfg.type === 'static') {
-      scene3d.camera.position.set(camCfg.pos.at(0), camCfg.pos.at(1), camCfg.pos.at(2));
-      scene3d.camera.lookAt(camCfg.look.at(0), camCfg.look.at(1), camCfg.look.at(2));
-    } else if (camCfg.type === 'pan') {
+      const lx = camCfg.look.at(0), ly = camCfg.look.at(1), lz = camCfg.look.at(2);
       scene3d.camera.position.set(
-        camCfg.from.at(0) + (camCfg.to.at(0) - camCfg.from.at(0)) * p,
-        camCfg.from.at(1) + (camCfg.to.at(1) - camCfg.from.at(1)) * p,
-        camCfg.from.at(2) + (camCfg.to.at(2) - camCfg.from.at(2)) * p
+        lx + (camCfg.pos.at(0) - lx) * z,
+        ly + (camCfg.pos.at(1) - ly) * z,
+        lz + (camCfg.pos.at(2) - lz) * z
       );
-      scene3d.camera.lookAt(camCfg.look.at(0), camCfg.look.at(1), camCfg.look.at(2));
+      scene3d.camera.lookAt(lx, ly, lz);
+    } else if (camCfg.type === 'pan') {
+      const lx = camCfg.look.at(0), ly = camCfg.look.at(1), lz = camCfg.look.at(2);
+      const bx = camCfg.from.at(0) + (camCfg.to.at(0) - camCfg.from.at(0)) * p;
+      const by = camCfg.from.at(1) + (camCfg.to.at(1) - camCfg.from.at(1)) * p;
+      const bz = camCfg.from.at(2) + (camCfg.to.at(2) - camCfg.from.at(2)) * p;
+      scene3d.camera.position.set(lx + (bx - lx) * z, ly + (by - ly) * z, lz + (bz - lz) * z);
+      scene3d.camera.lookAt(lx, ly, lz);
     } else if (camCfg.type === 'orbit') {
       const ang = sec * camCfg.speed;
-      scene3d.camera.position.set(Math.cos(ang) * camCfg.radius, camCfg.height, Math.sin(ang) * camCfg.radius);
+      scene3d.camera.position.set(Math.cos(ang) * camCfg.radius * z, camCfg.height * z, Math.sin(ang) * camCfg.radius * z);
       scene3d.camera.lookAt(0, 0, 0);
     }
   }
