@@ -184,3 +184,17 @@
 .toast-layer { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 140; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast { padding: 10px 18px; border-radius: 99px; background: var(--bg-elevated); border: 2px solid var(--accent-primary); color: var(--text-primary); font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
 .confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 130; overflow: hidden; }
+
+/* Эксклюзивная редкость: чёрно-жёлтая диагональная штриховка рамки + жёлтое свечение */
+.rarity-exclusive {
+  border-color: transparent !important;
+  background-image:
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)),
+    repeating-linear-gradient(-45deg, #FACC15 0 7px, #111827 7px 14px) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 0 6px rgba(254, 240, 138, 0.5) !important;
+}
+.fx-type-fx_tester_girl {
+  background: linear-gradient(120deg, rgba(254, 240, 138, 0.28), rgba(253, 224, 71, 0.22));
+}
