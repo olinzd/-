@@ -15,6 +15,37 @@ const net = {
 const ROOM_TTL_MS = 30 * 60 * 1000;
 const DISCONNECT_GRACE_MS = 45 * 1000;
 
+function syncMyActiveRoomRecord(code, status = 'lobby', memberIds = null) {
+  if (!isUserLoggedIn()) return;
+  const uid = authState.user.uid;
+  const userRef = rtdb.ref('users/' + uid);
+  if (!code) {
+    userRef.child('activeRoom').remove().catch(() => {});
+    if (net.roomCode) {
+      userRef.child('activeRooms/' + net.roomCode).remove().catch(() => {});
+    }
+    return;
+  }
+  const payload = {
+    code: String(code),
+    status: status || 'lobby',
+    memberIds: Array.isArray(memberIds) ? memberIds : Array.of(uid),
+    updatedAt: Date.now()
+  };
+  userRef.child('activeRoom').set(payload).catch(() => {});
+  userRef.child('activeRooms/' + code).set(payload).catch(() => {});
+}
+
+function removeMyActiveRoomRecord(code) {
+  if (!isUserLoggedIn() || !code) return;
+  const uid = authState.user.uid;
+  const userRef = rtdb.ref('users/' + uid);
+  userRef.child('activeRooms/' + code).remove().catch(() => {});
+  if (authState.profile && authState.profile.activeRoom && authState.profile.activeRoom.code === String(code)) {
+    userRef.child('activeRoom').remove().catch(() => {});
+  }
+}
+
 function getMyOnlineEquipped() {
   if (isUserLoggedIn()) {
     const p = authState.profile;
@@ -22,7 +53,7 @@ function getMyOnlineEquipped() {
     const vars = p.specialVariants || {};
     const getVar = (key) => {
       if (!key || !key.endsWith('__special')) return '';
-      return vars[key.split('__')[0]] || '';
+      return vars[key.split('__').at(0)] || '';
     };
     return {
       diceSkin: eq.diceSkin || 'classic',
@@ -59,7 +90,7 @@ function pickNextHostId(membersMap, excludeId = '') {
   const active = Object.values(membersMap || {})
     .filter(m => m && m.id !== excludeId && isMemberActive(m, now))
     .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-  return active.length > 0 ? active[0].id : '';
+  return active.length > 0 ? active.at(0).id : '';
 }
 
 async function cleanupStaleRooms() {
@@ -106,6 +137,9 @@ function setupMemberPresence(roomRef, myId) {
   const discRef = roomRef.child('members/' + myId + '/disconnectedAt');
   discRef.set(null).catch(() => {});
   discRef.onDisconnect().set(firebase.database.ServerValue.TIMESTAMP);
+  if (isUserLoggedIn()) {
+    rtdb.ref('users/' + authState.user.uid + '/activeRoom').onDisconnect().remove();
+  }
 }
 
 function renderLobbyMembers(membersMap, hostId) {
@@ -176,6 +210,7 @@ async function createOnlineRoom() {
   });
 
   setupMemberPresence(roomRef, myId);
+  syncMyActiveRoomRecord(code, 'lobby', Array.of(myId));
   try { sessionStorage.setItem('yacht_reconnect', JSON.stringify({ code, name: myName })); } catch (e) {}
 
   document.getElementById('online-choice-step')?.classList.add('hidden');
@@ -191,14 +226,28 @@ async function joinOnlineRoom(forcedCode, forcedName) {
 
   const roomRef = rtdb.ref('rooms/' + rawCode);
   const snap = await roomRef.get();
-  if (!snap.exists()) { showToast('Комната ' + rawCode + ' не найдена'); return; }
+  if (!snap.exists()) {
+    removeMyActiveRoomRecord(rawCode);
+    showToast('Комната ' + rawCode + ' не найдена');
+    return;
+  }
 
   const roomData = snap.val();
   const members = roomData.members || {};
   const myName = forcedName || getMyOnlineName();
   const myId = isUserLoggedIn() ? authState.user.uid : ('guest_' + Math.random().toString(36).slice(2, 9));
 
-  if (!members[myId] && Object.keys(members).length >= 8) { showToast('В комнате уже максимум 8 игроков'); return; }
+  const gsPlayers = (roomData.gameState && Array.isArray(roomData.gameState.players)) ? roomData.gameState.players : Array.of();
+  const wasInStartedGame = roomData.status === 'playing' && gsPlayers.some(p => p && p.peerId === myId);
+
+  if (roomData.status === 'playing' && !wasInStartedGame) {
+    showToast('Партия в комнате ' + rawCode + ' уже идёт');
+    return;
+  }
+  if (!members[myId] && !wasInStartedGame && Object.keys(members).length >= 8) {
+    showToast('В комнате уже максимум 8 игроков');
+    return;
+  }
 
   net.roomCode = rawCode;
   net.myId = myId;
@@ -217,6 +266,8 @@ async function joinOnlineRoom(forcedCode, forcedName) {
   await roomRef.child('updatedAt').set(firebase.database.ServerValue.TIMESTAMP);
   setupMemberPresence(roomRef, myId);
 
+  const allMemberIds = Array.from(new Set(Array.of(...Object.keys(members), myId)));
+  syncMyActiveRoomRecord(rawCode, roomData.status || 'lobby', allMemberIds);
   try { sessionStorage.setItem('yacht_reconnect', JSON.stringify({ code: rawCode, name: myName })); } catch (e) {}
 
   document.getElementById('online-choice-step')?.classList.add('hidden');
@@ -265,6 +316,7 @@ function subscribeToRoom(code) {
   roomRef.on('value', (snap) => {
     const data = snap.val();
     if (!data) {
+      removeMyActiveRoomRecord(code);
       showToast('Комната закрыта');
       leaveOnlineRoom();
       document.getElementById('modal-mode-setup')?.classList.remove('active');
@@ -278,6 +330,9 @@ function subscribeToRoom(code) {
     const onlineSet = new Set();
     Object.values(membersMap).forEach(m => { if (m && !m.disconnectedAt) onlineSet.add(m.id); });
     state.onlineIds = onlineSet;
+
+    const allIds = Object.keys(membersMap);
+    syncMyActiveRoomRecord(code, data.status || 'lobby', allIds);
 
     if (!membersMap[data.hostId]) {
       const nextHost = pickNextHostId(membersMap, data.hostId);
@@ -317,7 +372,7 @@ function subscribeToRoom(code) {
 
 async function sendOnlineReaction(emoji) {
   if (!net.roomCode || !net.myId) return;
-  const me = (state.players || []).find(p => p.peerId === net.myId);
+  const me = (state.players || Array.of()).find(p => p.peerId === net.myId);
   const senderName = me ? me.name : getMyOnlineName();
   const colorHex = (me && me.color && me.color.hex) ? me.color.hex : '#3B82F6';
   await rtdb.ref('rooms/' + net.roomCode + '/reaction').set({
@@ -339,7 +394,7 @@ async function startOnlineGame() {
 
   const colors = assignRandomColors(entries.length);
   const players = entries.map((m, i) => ({
-    peerId: m.id, name: m.name, color: colors[i],
+    peerId: m.id, name: m.name, color: colors.at(i),
     equipped: m.equipped || { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' },
     stats: m.stats || null,
     scores: {}, yahtzeeBonus: 0
@@ -349,8 +404,8 @@ async function startOnlineGame() {
     status: 'playing', updatedAt: firebase.database.ServerValue.TIMESTAMP, rematchVotes: null, reaction: null,
     gameState: {
       gameId: 'g_' + Date.now(), players, currentPlayerIndex: 0, round: 1,
-      dice: Array.of(1, 1, 1, 1, 1), held: [false, false, false, false, false], rollsLeft: 3,
-      hasRolledThisTurn: false, lastScoredCell: '', lastScoredPlayerIdx: -1, animate: false, toastMsg: 'Партия началась! Ходит ' + players[0].name
+      dice: Array.of(1, 1, 1, 1, 1), held: Array.of(false, false, false, false, false), rollsLeft: 3,
+      hasRolledThisTurn: false, lastScoredCell: '', lastScoredPlayerIdx: -1, animate: false, toastMsg: 'Партия началась! Ходит ' + players.at(0).name
     }
   });
 }
@@ -365,12 +420,12 @@ function applyIncomingGameState(gs) {
   }
 
   state.mode = 'online';
-  state.players = gs.players || [];
+  state.players = gs.players || Array.of();
   state.players.forEach(p => { if (!p.scores) p.scores = {}; });
   state.currentPlayerIndex = gs.currentPlayerIndex || 0;
   state.round = gs.round || 1;
   state.dice = gs.dice || Array.of(1, 1, 1, 1, 1);
-  state.held = gs.held || [false, false, false, false, false];
+  state.held = gs.held || Array.of(false, false, false, false, false);
   state.rollsLeft = typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3;
   state.hasRolledThisTurn = Boolean(gs.hasRolledThisTurn);
   state.lastScoredCell = gs.lastScoredCell || '';
@@ -407,7 +462,10 @@ function applyIncomingGameState(gs) {
   if (typeof renderInGameQuestsPC === 'function') renderInGameQuestsPC();
 
   if (gs.toastMsg && gs.toastMsg !== net.lastToast) { net.lastToast = gs.toastMsg; showToast(gs.toastMsg); }
-  if (state.round > 13 && !document.getElementById('modal-gameover')?.classList.contains('active')) endGame();
+  if (state.round > 13 && !document.getElementById('modal-gameover')?.classList.contains('active')) {
+    removeMyActiveRoomRecord(net.roomCode);
+    endGame();
+  }
 }
 
 async function broadcastState(animate = false, toastMsg = '') {
@@ -434,20 +492,28 @@ async function voteForRematch() {
 }
 
 function leaveOnlineRoom() {
+  const closingCode = net.roomCode;
   if (net.roomRef) { net.roomRef.off(); net.roomRef = null; }
   if (net.graceTimer) { clearInterval(net.graceTimer); net.graceTimer = null; }
   if (typeof setUserPresenceStatus === 'function') setUserPresenceStatus('online');
-  if (net.roomCode && net.myId) {
-    const roomRef = rtdb.ref('rooms/' + net.roomCode);
+  if (closingCode && net.myId) {
+    const roomRef = rtdb.ref('rooms/' + closingCode);
     const leavingId = net.myId;
     roomRef.get().then(snap => {
-      if (!snap.exists()) return;
+      if (!snap.exists()) {
+        removeMyActiveRoomRecord(closingCode);
+        return;
+      }
       const val = snap.val() || {};
       const members = val.members || {};
       delete members[leavingId];
       const nextHost = val.hostId === leavingId ? pickNextHostId(members, leavingId) : val.hostId;
       if (Object.keys(members).length === 0) {
+        removeMyActiveRoomRecord(closingCode);
         return roomRef.remove();
+      }
+      if (val.status !== 'playing') {
+        removeMyActiveRoomRecord(closingCode);
       }
       const updates = { ['members/' + leavingId]: null };
       if (nextHost && nextHost !== val.hostId) updates.hostId = nextHost;
