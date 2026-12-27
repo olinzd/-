@@ -88,13 +88,30 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 .text-center { text-align: center; }
 .w-full { width: 100%; }
 
-.app-shell { max-width: 1420px; margin: 0 auto; padding: 18px 28px; }
+.app-shell {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 84px 20px 32px;
+}
 
 .pc-topbar {
-  display: flex; justify-content: space-between; align-items: center; gap: 14px;
-  padding-bottom: 16px; margin-bottom: 22px; border-bottom: 2px solid var(--border-color);
-  position: sticky; top: 0; z-index: 45; background: var(--bg-app); padding-top: 6px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  height: 66px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--bg-surface);
+  border-bottom: 2px solid var(--border-color);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
 }
+
 .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; flex-shrink: 0; }
 .brand-title { font-family: 'Days One', sans-serif; font-size: clamp(24px, 3.2vw, 36px); letter-spacing: 0.04em; line-height: 1; }
 .brand-logo { height: 1.35em; width: auto; font-size: clamp(24px, 3.2vw, 36px); display: block; object-fit: contain; flex-shrink: 0; }
