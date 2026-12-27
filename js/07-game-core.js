@@ -1,244 +1,202 @@
-const HUB_TABS = ['shop', 'play', 'profile'];
+let prevColWidths = [];
+let colAnimRaf = 0;
+let cachedTheadSig = '';
+let cachedDockSig = '';
 
-function switchHubTab(tabName) {
-  const target = HUB_TABS.includes(tabName) ? tabName : 'play';
+function resolveEquippedVisuals(playerObj) {
+  let eq = (playerObj && playerObj.equipped) ? playerObj.equipped : null;
+  if (!eq && typeof isUserLoggedIn === 'function' && isUserLoggedIn() && authState.profile) {
+    if (!playerObj || !playerObj.peerId || playerObj.peerId === authState.user.uid) {
+      eq = authState.profile.equipped;
+    }
+  }
+  eq = eq || {};
 
-  if (target === 'shop' && !isUserLoggedIn()) {
-    showToast('🔒 Войдите через Google, чтобы открыть Магазин');
-    switchHubTab('profile');
+  const dParts = (eq.diceSkin || 'classic').split('__');
+  const diceSkin = dParts.at(0);
+  const diceSpec = dParts.at(1) === 'special'
+    ? (eq.diceVariant || (typeof getProfileSpecialVariant === 'function' && authState.profile ? getProfileSpecialVariant(authState.profile, diceSkin) : 'gold'))
+    : '';
+
+  const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
+  const nickEffect = fParts.at(0);
+  const fxSpec = fParts.at(1) === 'special'
+    ? (eq.fxVariant || (typeof getProfileSpecialVariant === 'function' && authState.profile ? getProfileSpecialVariant(authState.profile, nickEffect) : 'gold'))
+    : '';
+
+  const eParts = (eq.nickEmoji || '').split('__');
+  const emBaseId = eParts.at(0);
+  const emSpec = eParts.at(1) === 'special'
+    ? (eq.emVariant || (typeof getProfileSpecialVariant === 'function' && authState.profile ? getProfileSpecialVariant(authState.profile, emBaseId) : 'gold'))
+    : '';
+
+  const fxHtml = (nickEffect && nickEffect !== 'default' && typeof buildNickEffectLayerHtml === 'function')
+    ? buildNickEffectLayerHtml(nickEffect, fxSpec, 6)
+    : '';
+  const emojiHtml = (emBaseId && typeof getStatusIconHtml === 'function') ? getStatusIconHtml(emBaseId) : '';
+
+  return { diceSkin, diceSpec, nickEffect, fxSpec, fxHtml, emojiHtml, emSpec };
+}
+
+function isPlayerProfileClickable(playerObj) {
+  if (!playerObj || typeof playerObj.peerId !== 'string') return false;
+  return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
+}
+function renderDice(animate = false) {
+  const isPhys = state.mode === 'physical';
+  if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
+
+  const container = document.getElementById('dice-container');
+  if (!container) return;
+  const isMobile = window.innerWidth <= 820;
+
+  if (typeof THREE !== 'undefined' && !isPhys) {
+    if (!isMobile) {
+      container.innerHTML = '';
+      container.style.display = 'none';
+    } else {
+      container.style.display = 'block';
+      container.style.height = '196px';
+    }
     return;
   }
 
-  const idx = HUB_TABS.indexOf(target);
-  const logged = isUserLoggedIn();
-  const activeViewId = target === 'profile'
-    ? (logged ? 'view-profile' : 'view-guest-auth')
-    : 'view-' + target;
+  container.style.display = 'flex';
+  container.style.height = '';
+  container.innerHTML = '';
 
-  document.querySelectorAll('.hub-view').forEach(sec => {
-    sec.classList.toggle('active', sec.id === activeViewId);
-  });
+  const activePlayer = state.players.at(state.currentPlayerIndex);
+  const vis = resolveEquippedVisuals(activePlayer);
+  container.className = 'dice-container dice-skin-' + vis.diceSkin + (vis.diceSpec ? (' special-' + vis.diceSpec) : '');
 
-  document.querySelectorAll('.pc-nav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.navTab === target);
-  });
+  const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
+  const wobbleIdx = typeof state.wobbleDieIndex === 'number' ? state.wobbleDieIndex : -1;
+  state.wobbleDieIndex = -1;
 
-  document.querySelectorAll('.ios-nav-item').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.navTab === target);
-  });
+  state.dice.forEach((value, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'die-slot';
 
-  const pill = document.getElementById('ios-nav-pill');
-  if (pill) pill.style.transform = 'translateX(' + (idx * 100) + '%)';
+    if (isPhys) {
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'scroll-arrow';
+      upBtn.textContent = '▲';
+      upBtn.disabled = !state.hasRolledThisTurn || state.held.at(idx);
+      upBtn.addEventListener('click', () => shiftDieValue(idx, 1));
+      slot.appendChild(upBtn);
 
-  if (target === 'profile' && logged) {
-    if (typeof toggleNicknameEdit === 'function') toggleNicknameEdit(false);
-    if (typeof renderProfileUI === 'function') renderProfileUI();
-    if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
-    document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
-  }
-}
-
-function renderPlayersSetup() {
-  document.getElementById('player-count').textContent = state.playerNames.length;
-  const list = document.getElementById('players-list');
-  list.innerHTML = '';
-
-  state.playerNames.forEach((name, idx) => {
-    const row = document.createElement('div');
-    row.className = 'player-row';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'player-input';
-    input.value = name;
-    input.maxLength = 16;
-    input.placeholder = 'Игрок ' + (idx + 1);
-    input.addEventListener('input', (e) => { state.playerNames[idx] = e.target.value; });
-    row.appendChild(input);
-
-    if (state.playerNames.length > 2) {
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'icon-btn';
-      del.textContent = '✕';
-      del.addEventListener('click', () => { state.playerNames.splice(idx, 1); renderPlayersSetup(); });
-      row.appendChild(del);
+      slot.addEventListener('wheel', (e) => {
+        if (!state.hasRolledThisTurn || state.held.at(idx)) return;
+        e.preventDefault();
+        shiftDieValue(idx, e.deltaY < 0 ? 1 : -1);
+      }, { passive: false });
     }
-    list.appendChild(row);
+    const dieEl = document.createElement('div');
+    dieEl.className = 'die';
+    if (vis.diceSkin === 'dice_puzzle') dieEl.dataset.face = String(value);
+    if (!state.hasRolledThisTurn) dieEl.classList.add('unrolled');
+    if (state.held.at(idx)) dieEl.classList.add('held');
+    if ((animate && !state.held.at(idx) && !isPhys) || idx === wobbleIdx) dieEl.classList.add('die-wobble');
+
+    if (hasPreview) {
+      if (state.previewIndices.includes(idx)) dieEl.classList.add('combo-preview');
+    } else if (state.highlightedIndices.includes(idx)) {
+      dieEl.classList.add('combo-highlight');
+    }
+
+    const pips = PIP_MAP[value] || Array.of();
+    for (let c = 0; c < 9; c++) {
+      const span = document.createElement('span');
+      if (pips.includes(c)) span.className = 'pip';
+      dieEl.appendChild(span);
+    }
+
+    dieEl.addEventListener('click', () => toggleHold(idx));
+    slot.appendChild(dieEl);
+
+    if (isPhys) {
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'scroll-arrow';
+      downBtn.textContent = '▼';
+      downBtn.disabled = !state.hasRolledThisTurn || state.held.at(idx);
+      downBtn.addEventListener('click', () => shiftDieValue(idx, -1));
+      slot.appendChild(downBtn);
+    }
+    container.appendChild(slot);
   });
 }
 
-function resetTurn() {
-  state.held = [false, false, false, false, false];
-  state.rollsLeft = 3;
-  state.hasRolledThisTurn = state.mode === 'physical';
-  state.highlightedIndices = [];
-  state.previewIndices = [];
-  state.lastAnnouncedKey = '';
-}
-function startGame() {
-  const colors = assignRandomColors(state.playerNames.length);
-  const classicEq = { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
+function applyColumnWidths(table) {
+  if (!table) return;
+  const count = state.players.length;
+  const isMobile = window.innerWidth <= 820;
 
-  state.players = state.playerNames.map((name, i) => ({
-    name: name.trim() || 'Игрок ' + (i + 1),
-    color: colors[i],
-    equipped: Object.assign({}, classicEq),
-    scores: {},
-    yahtzeeBonus: 0
-  }));
-  state.currentPlayerIndex = 0;
-  state.round = 1;
-  state.lastScoredCell = '';
-  state.lastScoredPlayerIdx = -1;
-  state.prevTotals = {};
-  resetTurn();
+  table.style.tableLayout = 'fixed';
+  table.style.width = '100%';
 
-  document.getElementById('modal-mode-setup').classList.remove('active');
-  document.getElementById('screen-setup').classList.remove('active');
-  const gameEl = document.getElementById('screen-game');
-  gameEl.classList.toggle('is-physical-mode', state.mode === 'physical');
-  gameEl.classList.add('active');
-  document.getElementById('btn-reactions-toggle')?.classList.add('hidden');
-  document.body.classList.add('in-game-mode');
-  window.scrollTo(0, 0);
-  renderAll();
-  showToast('Первым ходит ' + state.players[0].name + '!');
-}
-
-function handleRollAction(animate = true) {
-  if (!isMyTurn() || state.rollsLeft <= 0) return;
-
-  sound.roll();
-  state.rollsLeft--;
-  state.hasRolledThisTurn = true;
-
-  if (state.mode === 'virtual' || state.mode === 'online') {
-    for (let i = 0; i < 5; i++) {
-      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
-    }
-  }
-  checkSpecialCombos();
-  renderAll(animate);
-  if (state.mode === 'online') broadcastState(animate, '');
-}
-
-function shiftDieValue(index, delta) {
-  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
-  sound.tick();
-  let next = state.dice[index] + delta;
-  if (next > 6) next = 1;
-  if (next < 1) next = 6;
-  state.dice[index] = next;
-  state.wobbleDieIndex = index;
-  checkSpecialCombos();
-  renderDice(false);
-  renderScoreTable();
-}
-
-function toggleHold(index) {
-  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
-
-  sound.hold();
-  state.held[index] = !state.held[index];
-  renderDice(false);
-  updateRollControls();
-  if (state.mode === 'online') broadcastState(false, '');
-}
-function selectCategory(categoryId) {
-  if (!isMyTurn() || !state.hasRolledThisTurn) return;
-
-  const player = state.players[state.currentPlayerIndex];
-  if (!player.scores) player.scores = {};
-  if (typeof player.scores[categoryId] === 'number') return;
-
-  if (calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50) {
-    player.yahtzeeBonus += 100;
+  let colgroup = table.querySelector('colgroup');
+  if (!colgroup) {
+    colgroup = document.createElement('colgroup');
+    table.prepend(colgroup);
   }
 
-  player.scores[categoryId] = calculateScore(categoryId, state.dice);
-  state.lastScoredCell = state.currentPlayerIndex + '_' + categoryId;
-  state.lastScoredPlayerIdx = state.currentPlayerIndex;
-  sound.score();
-
-  if (state.currentPlayerIndex < state.players.length - 1) {
-    state.currentPlayerIndex++;
+  const targetCols = count + 1;
+  while (colgroup.children.length < targetCols) colgroup.appendChild(document.createElement('col'));
+  while (colgroup.children.length > targetCols) colgroup.lastElementChild.remove();
+  const nextWidths = [];
+  if (count <= 1) {
+    nextWidths.push(isMobile ? 60 : 54);
+    if (count === 1) nextWidths.push(isMobile ? 40 : 46);
   } else {
-    state.currentPlayerIndex = 0;
-    state.round++;
+    const labelW = isMobile
+      ? (count === 2 ? 40 : count === 3 ? 34 : count <= 5 ? 28 : 24)
+      : (count <= 3 ? 34 : count <= 5 ? 26 : 21);
+    const rem = 100 - labelW;
+    const needExpand = isMobile || count >= 5;
+
+    if (!needExpand) {
+      const equalShare = rem / count;
+      nextWidths.push(labelW);
+      for (let i = 0; i < count; i++) nextWidths.push(equalShare);
+    } else {
+      const activeIdx = state.currentPlayerIndex;
+      const minActive = isMobile ? (count >= 6 ? 26 : 30) : 19;
+      const activeShare = Math.min(rem * 0.54, Math.max(rem / count + 9, minActive));
+      const otherShare = (rem - activeShare) / (count - 1);
+      nextWidths.push(labelW);
+      for (let i = 0; i < count; i++) {
+        nextWidths.push(i === activeIdx ? activeShare : otherShare);
+      }
+    }
   }
 
-  if (state.round > 13) {
-    endGame();
-    state.lastActionId = net.myId + '_' + Date.now();
-    if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
+  if (colAnimRaf) cancelAnimationFrame(colAnimRaf);
+  const startWidths = prevColWidths.slice();
+  const canAnimate = startWidths.length === nextWidths.length &&
+    startWidths.some((w, idx) => Math.abs(w - nextWidths[idx]) > 0.15);
+
+  if (!canAnimate) {
+    for (let i = 0; i < nextWidths.length; i++) {
+      colgroup.children.item(i).style.width = nextWidths[i].toFixed(3) + '%';
+    }
+    prevColWidths = nextWidths.slice();
     return;
   }
 
-  resetTurn();
-  const nextMsg = 'Ход переходит к ' + state.players[state.currentPlayerIndex].name;
-  renderAll();
-  showToast(nextMsg);
-  state.lastActionId = net.myId + '_' + Date.now();
-  if (state.mode === 'online') broadcastState(false, nextMsg);
-}
-
-function endGame() {
-  sound.win();
-  renderScoreTable();
-
-  const sorted = [...state.players]
-    .map(p => ({
-      name: p.name,
-      peerId: p.peerId || '',
-      total: getPlayerTotals(p).grandTotal
-    }))
-    .sort((a, b) => b.total - a.total);
-
-  let currentRank = 1;
-  sorted.forEach((item, idx) => {
-    if (idx > 0 && item.total < sorted[idx - 1].total) currentRank = idx + 1;
-    item.rank = currentRank;
-  });
-
-  const box = document.getElementById('leaderboard');
-  box.innerHTML = '';
-  sorted.forEach((p) => {
-    const row = document.createElement('div');
-    row.className = p.rank === 1 ? 'leader-row winner' : 'leader-row';
-    const left = document.createElement('span');
-    left.textContent = (p.rank === 1 ? '👑 ' : p.rank + '. ') + p.name;
-    const right = document.createElement('strong');
-    right.textContent = p.total + ' очк.';
-    row.append(left, right);
-    box.appendChild(row);
-  });
-
-  document.getElementById('modal-gameover').classList.add('active');
-  if (typeof grantOnlineMatchRewards === 'function') grantOnlineMatchRewards(sorted);
-
-  const btnAgain = document.getElementById('btn-play-again');
-  if (btnAgain) {
-    btnAgain.disabled = false;
-    btnAgain.textContent = state.mode === 'online'
-      ? 'СЫГРАТЬ ЕЩЁ РАЗ (0/' + state.players.length + ')'
-      : 'СЫГРАТЬ ЕЩЁ РАЗ';
+  const duration = 380;
+  const startTs = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - startTs) / duration);
+    const ease = 1 - Math.pow(1 - p, 3);
+    for (let i = 0; i < nextWidths.length; i++) {
+      const cur = startWidths[i] + (nextWidths[i] - startWidths[i]) * ease;
+      colgroup.children.item(i).style.width = cur.toFixed(3) + '%';
+    }
+    prevColWidths = nextWidths.map((w, i) => startWidths[i] + (w - startWidths[i]) * ease);
+    if (p < 1) colAnimRaf = requestAnimationFrame(step);
+    else colAnimRaf = 0;
   }
-}
-
-function openModeSetup(mode) {
-  state.mode = mode;
-  const titles = { virtual: 'ВИРТУАЛЬНЫЕ КОСТИ', physical: 'ЖИВЫЕ КОСТИ', online: 'ОНЛАЙН КОМНАТА' };
-  document.getElementById('setup-modal-title').textContent = titles[mode] || 'НАСТРОЙКА ПАРТИИ';
-  const isOnline = mode === 'online';
-  document.getElementById('local-setup-box').classList.toggle('hidden', isOnline);
-  document.getElementById('online-setup-box').classList.toggle('hidden', !isOnline);
-  if (isOnline) {
-    document.getElementById('online-choice-step').classList.remove('hidden');
-    document.getElementById('online-join-step').classList.add('hidden');
-    document.getElementById('online-lobby').classList.add('hidden');
-    if (typeof renderProfileUI === 'function') renderProfileUI();
-  } else {
-    renderPlayersSetup();
-  }
-  document.getElementById('modal-mode-setup').classList.add('active');
+  colAnimRaf = requestAnimationFrame(step);
 }
