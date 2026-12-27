@@ -243,3 +243,8 @@ body.in-game-mode .app-shell {
     display: none !important;
   }
 }
+@media (min-width: 821px) {
+  #btn-game-rules {
+    display: none !important;
+  }
+}
