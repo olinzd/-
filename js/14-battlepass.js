@@ -10,7 +10,7 @@ function roundToHundreds(val) {
 function buildBattlepassCatalog() {
   const levels = [];
   for (let lvl = 1; lvl <= BP_TOTAL_LEVELS; lvl++) {
-    const blockIdx = Math.floor((lvl - 1) / 15); // 0..9 (10 блоков по 15 уровней)
+    const blockIdx = Math.floor((lvl - 1) / 15);
     const ratio = blockIdx / 9;
 
     let freeReward = { type: 'none', label: '—', icon: '·' };
@@ -83,6 +83,58 @@ async function claimBattlepassReward(levelNum, lane) {
   if (typeof sound !== 'undefined' && sound.combo) sound.combo();
   showToast('Получено: ' + reward.label);
 }
+
+function renderBattlepassUI() {
+  const wrap = document.getElementById('battlepass-shop-wrap');
+  if (!wrap) return;
+  if (!isUserLoggedIn()) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  wrap.classList.remove('hidden');
+  wrap.classList.toggle('is-grayed-out', !BP_ENABLED);
+
+  const bp = authState.profile.battlepass || {};
+  const bpXp = bp.xp || 0;
+  const curLvl = Math.min(BP_TOTAL_LEVELS, Math.floor(bpXp / BP_XP_PER_LEVEL) + 1);
+  const remXp = bpXp % BP_XP_PER_LEVEL;
+  const pct = Math.min(100, Math.round((remXp / BP_XP_PER_LEVEL) * 100));
+
+  const topActionHtml = !BP_ENABLED
+    ? '<span class="bp-coming-banner">🔒 СКОРО • СЕЗОН В РАЗРАБОТКЕ</span>'
+    : (bp.owned
+        ? '<span class="badge" style="background:rgba(34,197,94,0.2);color:#4ADE80;">✓ БОНУСНЫЙ АКТИВЕН</span>'
+        : '<button type="button" id="btn-buy-prem-bp" class="btn btn-primary btn-sm">БОНУСНЫЙ БП • ' + BP_PREMIUM_PRICE + ' $</button>');
+
+  let trackHtml = '';
+  BATTLEPASS_LEVELS.slice(0, 30).forEach(item => {
+    const reached = curLvl >= item.level;
+    const freeClaimed = Boolean(bp.claimedFree && bp.claimedFree[item.level]);
+    const premClaimed = Boolean(bp.claimedPrem && bp.claimedPrem[item.level]);
+
+    const freeBtn = item.free.type === 'none'
+      ? ''
+      : (freeClaimed ? '<span class="badge">✓</span>' : (reached ? '<button type="button" class="btn btn-primary btn-sm" data-bp-claim="free:' + item.level + '">ЗАБРАТЬ</button>' : ''));
+    const premBtn = item.prem.type === 'none'
+      ? ''
+      : (premClaimed ? '<span class="badge">✓</span>' : (reached && bp.owned ? '<button type="button" class="btn btn-luck btn-sm" data-bp-claim="prem:' + item.level + '">ЗАБРАТЬ</button>' : ''));
+
+    trackHtml +=
+      '<div class="bp-col-card' + (reached ? ' is-reached' : '') + '">' +
+        '<div class="bp-col-lvl">УР. ' + item.level + '</div>' +
+        '<div class="bp-lane-box">' +
+          '<span class="bp-lane-tag">НАЧАЛЬНЫЙ</span>' +
+          '<div class="bp-lane-ico">' + item.free.icon + '</div>' +
+          '<div class="bp-lane-lbl">' + item.free.label + '</div>' + freeBtn +
+        '</div>' +
+        '<div class="bp-lane-box premium">' +
+          '<span class="bp-lane-tag">БОНУСНЫЙ</span>' +
+          '<div class="bp-lane-ico">' + item.prem.icon + '</div>' +
+          '<div class="bp-lane-lbl">' + item.prem.label + '</div>' + premBtn +
+        '</div>' +
+      '</div>';
+  });
 
 function renderBattlepassUI() {
   const wrap = document.getElementById('battlepass-shop-wrap');
