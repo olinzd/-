@@ -23,12 +23,22 @@ function drawSkinBaseLayer(ctx, S, faceNum, baseSkin, themeName, t) {
     g.addColorStop(1, '#A96B38');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = 'rgba(92, 48, 18, 0.24)';
-    ctx.lineWidth = 3;
-    for (let y = 10; y < S; y += 14) {
+    for (let i = 0; i < 240; i++) {
+      const nx = pseudoRand(i * 5 + faceNum) * S;
+      const ny = pseudoRand(i * 11 + faceNum) * S;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(92, 48, 18, 0.14)' : 'rgba(255, 224, 190, 0.12)';
+      ctx.fillRect(nx, ny, 6, 1.5);
+    }
+    ctx.strokeStyle = 'rgba(92, 48, 18, 0.28)';
+    ctx.lineWidth = 2.6;
+    for (let y = 8; y < S; y += 11) {
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.bezierCurveTo(S * 0.33, y + Math.sin(y * 0.08 + faceNum) * 8, S * 0.66, y - 6, S, y + 3);
+      for (let x = 0; x <= S; x += 16) {
+        const jitter = (pseudoRand(x * 0.3 + y * 1.7 + faceNum) - 0.5) * 6.5;
+        const wave = Math.sin(x * 0.035 + y * 0.08 + faceNum) * 7 + jitter;
+        ctx.lineTo(x, y + wave);
+      }
       ctx.stroke();
     }
     return { pipColor: '#3E1F09', borderColor: '#784421', pipRadius: 21 };
@@ -52,85 +62,88 @@ function drawSkinBaseLayer(ctx, S, faceNum, baseSkin, themeName, t) {
   }
 
   if (baseSkin === 'dice_origami') {
-    ctx.fillStyle = '#CBD5E1';
+    ctx.fillStyle = '#D5DCE4';
     ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 18; i++) {
-      const x1 = pseudoRand(faceNum * 31 + i) * S;
-      const y1 = pseudoRand(faceNum * 47 + i) * S;
-      const x2 = pseudoRand(faceNum * 71 + i) * S;
-      const y2 = pseudoRand(faceNum * 89 + i) * S;
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(71,85,105,0.28)';
-      ctx.lineWidth = 2.5;
+    for (let p = 0; p < 11; p++) {
+      const cx = pseudoRand(faceNum * 19 + p * 7) * S;
+      const cy = pseudoRand(faceNum * 23 + p * 13) * S;
+      const rad = 45 + pseudoRand(faceNum * 37 + p) * 65;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
+      const sides = 4 + (p % 3);
+      for (let v = 0; v < sides; v++) {
+        const ang = (Math.PI * 2 * v) / sides + pseudoRand(p * 17 + v) * 0.8;
+        const r = rad * (0.65 + pseudoRand(v * 29 + p) * 0.55);
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        if (v === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = p % 2 === 0 ? 'rgba(71, 85, 105, 0.16)' : 'rgba(255, 255, 255, 0.36)';
+      ctx.fill();
     }
-    ctx.strokeStyle = 'rgba(51,65,85,0.45)';
-    ctx.setLineDash([8, 6]);
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(S, S);
-    ctx.moveTo(S, 0);
-    ctx.lineTo(0, S);
+    ctx.moveTo(0, S * 0.28);
+    ctx.lineTo(S * 0.62, S);
+    ctx.moveTo(S * 0.35, 0);
+    ctx.lineTo(S, S * 0.72);
     ctx.stroke();
-    ctx.setLineDash([]);
-    return { pipColor: '#1D4ED8', borderColor: '#64748B', pipRadius: 20, penStyle: true };
+    return { pipColor: '#1D4ED8', borderColor: '#64748B', pipRadius: 20 };
   }
 
   if (baseSkin === 'dice_plush') {
-    ctx.fillStyle = '#F472B6';
+    ctx.fillStyle = '#C96A93';
     ctx.fillRect(0, 0, S, S);
     for (let i = 0; i < 420; i++) {
       const x = pseudoRand(i * 3 + faceNum) * S;
       const y = pseudoRand(i * 7 + faceNum) * S;
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,228,230,0.45)' : 'rgba(157,23,77,0.35)';
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(245, 208, 224, 0.34)' : 'rgba(112, 36, 70, 0.36)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + 4, y - 5);
       ctx.stroke();
     }
-    return { pipColor: '#FFF1F2', borderColor: '#9D174D', pipRadius: 22 };
+    return { pipColor: '#F8E7EE', borderColor: '#7A284D', pipRadius: 22 };
   }
 
   if (baseSkin === 'dice_darkness') {
-    ctx.fillStyle = '#181B24';
+    ctx.fillStyle = '#252A38';
     ctx.fillRect(0, 0, S, S);
-    return { pipColor: '#050608', borderColor: '#333A4D', pipRadius: 23, pipRing: '#2A3040' };
+    return { pipColor: '#07090E', borderColor: '#3E465C', pipRadius: 23, pipRing: '#32394B' };
   }
 
   if (baseSkin === 'dice_alloy') {
     const g = ctx.createLinearGradient(0, 0, S, S);
-    g.addColorStop(0, '#94A3B8');
-    g.addColorStop(0.5, '#CBD5E1');
-    g.addColorStop(1, '#64748B');
+    g.addColorStop(0, '#6E7A8A');
+    g.addColorStop(0.5, '#8E9AA8');
+    g.addColorStop(1, '#4B5563');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = 'rgba(255,255,255,0.38)';
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 16; i++) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.48)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 20; i++) {
       const x = pseudoRand(faceNum * 13 + i) * S;
       const y = pseudoRand(faceNum * 29 + i) * S;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + 26, y + 9);
+      ctx.lineTo(x + 24, y + 10);
       ctx.stroke();
     }
-    return { pipColor: '#0F172A', borderColor: '#475569', pipRadius: 21 };
+    return { pipColor: '#0F172A', borderColor: '#374151', pipRadius: 21 };
   }
 
   if (baseSkin === 'dice_vice') {
     const isEven = faceNum % 2 === 0;
-    ctx.fillStyle = isEven ? '#EC4899' : '#06B6D4';
-    ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 2;
-    for (let r = 24; r < 150; r += 16) {
-      ctx.beginPath();
-      ctx.arc(128, 128, r, 0, Math.PI * 2);
-      ctx.stroke();
+    const steps = isEven
+      ? ['#F472B6', '#EC4899', '#DB2777', '#BE185D']
+      : ['#22D3EE', '#06B6D4', '#0891B2', '#0E7490'];
+    const bandH = S / 4;
+    for (let b = 0; b < 4; b++) {
+      ctx.fillStyle = steps[b];
+      ctx.fillRect(0, b * bandH, S, bandH + 1);
     }
     return { pipColor: isEven ? '#22D3EE' : '#F472B6', borderColor: '#FFFFFF', pipRadius: 22 };
   }
@@ -151,15 +164,16 @@ function drawSkinBaseLayer(ctx, S, faceNum, baseSkin, themeName, t) {
   ctx.fillRect(0, 0, S, S);
   return { pipColor: isDark ? '#F8FAFF' : '#1B1A2E', borderColor: isDark ? '#3F4863' : '#CFCBE6', pipRadius: 22 };
 }
+
 function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
   if (baseSkin === 'dice_ice') {
     const g = ctx.createLinearGradient(0, 0, S, S);
-    g.addColorStop(0, 'rgba(186, 230, 253, 0.88)');
-    g.addColorStop(0.5, 'rgba(56, 189, 248, 0.72)');
-    g.addColorStop(1, 'rgba(224, 242, 254, 0.92)');
+    g.addColorStop(0, 'rgba(203, 226, 240, 0.9)');
+    g.addColorStop(0.5, 'rgba(134, 186, 214, 0.8)');
+    g.addColorStop(1, 'rgba(218, 235, 245, 0.92)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.lineWidth = 2;
     for (let i = 0; i < 10; i++) {
       ctx.beginPath();
@@ -167,7 +181,7 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
       ctx.lineTo(pseudoRand(i * 5 + faceNum) * S, pseudoRand(i * 7 + faceNum) * S);
       ctx.stroke();
     }
-    return { pipColor: '#0369A1', borderColor: '#E0F2FE', pipRadius: 21 };
+    return { pipColor: '#1E4E6E', borderColor: '#DCEBF5', pipRadius: 21 };
   }
 
   if (baseSkin === 'dice_crystal') {
@@ -213,7 +227,6 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
     }
     return { pipColor: '#FEF9C3', borderColor: '#F97316', pipRadius: 21 };
   }
-
   if (baseSkin === 'dice_spark') {
     ctx.fillStyle = '#070B16';
     ctx.fillRect(0, 0, S, S);
@@ -291,20 +304,23 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
   }
 
   if (baseSkin === 'dice_concrete') {
-    ctx.fillStyle = '#27272A';
+    ctx.fillStyle = '#4B5058';
     ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 380; i++) {
+    for (let i = 0; i < 650; i++) {
       const x = pseudoRand(i * 11 + faceNum) * S;
       const y = pseudoRand(i * 17 + faceNum) * S;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.28)';
-      ctx.fillRect(x, y, 3, 3);
+      const sz = (i % 4 === 0) ? 3.5 : 2;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(226, 232, 240, 0.22)' : (i % 2 === 0 ? 'rgba(24, 24, 27, 0.35)' : 'rgba(148, 163, 184, 0.2)');
+      ctx.fillRect(x, y, sz, sz);
     }
-    const wet = ctx.createRadialGradient(90, 95, 10, 110, 110, 105);
-    wet.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-    wet.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = wet;
-    ctx.fillRect(0, 0, S, S);
-    return { pipColor: '#E4E4E7', borderColor: '#52525B', pipRadius: 21 };
+    ctx.strokeStyle = 'rgba(24, 24, 27, 0.32)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(S * 0.15, S * 0.78);
+    ctx.lineTo(S * 0.42, S * 0.64);
+    ctx.lineTo(S * 0.58, S * 0.69);
+    ctx.stroke();
+    return { pipColor: '#FACC15', borderColor: '#71717A', pipRadius: 21 };
   }
 
   if (baseSkin === 'dice_python') {
@@ -330,6 +346,10 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
 
   return drawSkinBaseLayer(ctx, S, faceNum, baseSkin, themeName, t);
 }
+function getGoldGleamPhase(t) {
+  return ((t * 110) % 512) / 512;
+}
+
 function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
   const k = S / 256;
   let pipColor = meta.pipColor;
@@ -346,8 +366,8 @@ function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
     ctx.fillRect(0, 0, S, S);
     ctx.restore();
 
-    const gleam = ((t * 110 * k) % (S * 2)) - S * 0.5;
-    ctx.fillStyle = 'rgba(254, 249, 195, 0.45)';
+    const gleam = getGoldGleamPhase(t) * (S * 2) - S * 0.5;
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.48)';
     ctx.beginPath();
     ctx.moveTo(gleam, 0);
     ctx.lineTo(gleam + 28 * k, 0);
@@ -366,7 +386,7 @@ function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
   } else if (spec === 'rainbow') {
     ctx.save();
     ctx.globalCompositeOperation = 'overlay';
-    const hue = Math.floor((t * 90) % 360);
+    const hue = Math.floor((t * 135) % 360);
     const rg = ctx.createLinearGradient(0, 0, S, S);
     rg.addColorStop(0, 'hsl(' + hue + ', 95%, 60%)');
     rg.addColorStop(0.5, 'hsl(' + ((hue + 120) % 360) + ', 95%, 60%)');
@@ -466,4 +486,3 @@ function attachCanvasSkins(rootEl = document) {
   }
   requestAnimationFrame(tick);
 })();
-
