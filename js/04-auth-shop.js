@@ -56,8 +56,11 @@ function countPlayerYahtzees(player) {
   if (!player || !player.scores || player.scores.yahtzee !== 50) return 0;
   return 1 + Math.floor((player.yahtzeeBonus || 0) / 100);
 }
+const FRIEND_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const FRIEND_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789@#$%&*';
+function isValidFirebaseKey(str) {
+  return typeof str === 'string' && /^[A-Z0-9]{6}$/.test(str);
+}
 
 function generateRandomFriendCode() {
   let code = '';
@@ -68,7 +71,7 @@ function generateRandomFriendCode() {
 }
 
 async function ensureUserFriendCode(uid, currentCode) {
-  if (currentCode && typeof currentCode === 'string' && currentCode.length === 6) {
+  if (isValidFirebaseKey(currentCode)) {
     await rtdb.ref('friendCodes/' + currentCode).set(uid).catch(() => {});
     return currentCode;
   }
@@ -114,7 +117,6 @@ function updateShopAccessLock() {
     if (typeof switchHubTab === 'function') switchHubTab('profile');
   }
 }
-
 function renderProfileUI() {
   const logged = isUserLoggedIn();
   const pcNavBtn = document.getElementById('btn-pc-profile');
@@ -172,7 +174,6 @@ function renderProfileUI() {
 
   const moneyBadge = document.getElementById('profile-money');
   if (moneyBadge) moneyBadge.textContent = balStr;
-
   const lvlLbl = document.getElementById('profile-level-label');
   const xpLbl = document.getElementById('profile-xp-label');
   const xpFill = document.getElementById('profile-xp-fill');
@@ -242,7 +243,7 @@ function subscribeUserProfile(user) {
       return;
     }
 
-    if (!data.friendCode || data.friendCode.length !== 6) {
+    if (!isValidFirebaseKey(data.friendCode)) {
       data.friendCode = await ensureUserFriendCode(user.uid, data.friendCode);
     } else {
       rtdb.ref('friendCodes/' + data.friendCode).set(user.uid).catch(() => {});
@@ -341,7 +342,6 @@ async function grantOnlineMatchRewards(rankedPlayers) {
   const nextYahtzees = (p.yahtzees || 0) + yahtzeesHit;
   const nextHigh = me.total > (p.highScore || 0) ? me.total : (p.highScore || 0);
 
-  // За выигранные партии мультиплеера начисляем BP XP в том же объёме, что и обычный XP
   const curBpXp = (p.battlepass && p.battlepass.xp) ? p.battlepass.xp : 0;
   const earnedBpXp = me.rank === 1 ? rewards.earnedXp : 0;
 
