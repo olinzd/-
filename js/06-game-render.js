@@ -467,3 +467,42 @@ function renderMobileBottomDock(totals) {
 
   dock.appendChild(playersWrap);
 }
+function renderAll(animate = false) {
+  const activePlayer = state.players.at(state.currentPlayerIndex);
+  const nameEl = document.getElementById('current-player-name');
+  if (nameEl && activePlayer) {
+    nameEl.textContent = activePlayer.name;
+    nameEl.style.color = (activePlayer.color && activePlayer.color.hex) ? activePlayer.color.hex : '';
+  }
+
+  const roundEl = document.getElementById('round-indicator');
+  if (roundEl) roundEl.textContent = 'РАУНД ' + Math.min(13, state.round) + ' / 13';
+
+  const rollBtn = document.getElementById('btn-roll');
+  const rollText = document.getElementById('roll-btn-text');
+  const myTurn = typeof isMyTurn === 'function' ? isMyTurn() : true;
+  const canRoll = myTurn && state.rollsLeft > 0 && state.round <= 13;
+
+  if (rollBtn) {
+    rollBtn.disabled = !canRoll;
+    rollBtn.classList.toggle('can-roll', canRoll);
+  }
+  if (rollText) {
+    const used = 3 - state.rollsLeft;
+    rollText.textContent = !myTurn
+      ? 'ХОД СОПЕРНИКА...'
+      : (state.rollsLeft > 0 ? ('БРОСОК ' + used + ' ИЗ 3 • НАЖМИ') : 'ВЫБЕРИ СТРОКУ В ТАБЛИЦЕ');
+  }
+
+  const hintEl = document.getElementById('dice-hint');
+  if (hintEl) {
+    if (!myTurn) hintEl.textContent = 'Ожидайте хода соперника';
+    else if (!state.hasRolledThisTurn) hintEl.textContent = 'Нажмите на плашку броска ниже';
+    else if (state.mode === 'physical') hintEl.textContent = 'Выставьте грани кубиков стрелками или колёсиком и выберите строку';
+    else if (state.rollsLeft > 0) hintEl.textContent = 'Нажмите на нужные кубики для ХОЛДа или запишите очки';
+    else hintEl.textContent = 'Броски закончились — выберите комбинацию в таблице';
+  }
+
+  renderDice(animate);
+  renderScoreTable();
+}
