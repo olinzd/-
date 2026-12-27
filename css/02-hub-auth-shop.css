@@ -42,9 +42,17 @@
   position: relative; max-width: 540px; margin: 0 auto;
 }
 .profile-card-box {
-  width: 100%; max-width: 540px; margin: 0 auto; padding: 26px 24px; border-radius: 26px;
-  background: var(--bg-surface); border: 3px solid var(--border-color); box-shadow: var(--card-shadow);
-  display: flex; flex-direction: column; gap: 20px;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 24px;
+  border-radius: 26px;
+  background: var(--bg-surface);
+  border: 3px solid var(--border-color);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 .profile-side-logout {
   position: absolute; left: calc(100% + 18px); top: 0;
