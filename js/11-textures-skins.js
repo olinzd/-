@@ -407,6 +407,10 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
 }
 
 
+function getGoldGleamPhase(t) {
+  return ((t * 110) % 512) / 512;
+}
+
 function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
   const k = S / 256;
   let pipColor = meta.pipColor;
