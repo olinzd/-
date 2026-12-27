@@ -7,6 +7,37 @@ const RARITIES = {
   exclusive: { id: 'exclusive', name: 'Эксклюзивная', color: '#FF7A59', weight: 0, compMoney: 1000, compXp: 1500 }
 };
 
+const LUCK_TIERS = [
+  {
+    id: 'rare',
+    name: 'Удача на редкие',
+    icon: '🔮',
+    desc: 'Убирает базовые (синие) предметы. Остальные шансы растут пропорционально.',
+    allowedRarities: ['rare', 'elite', 'exceptional', 'legendary']
+  },
+  {
+    id: 'elite',
+    name: 'Удача на элитные',
+    icon: '💖',
+    desc: 'Убирает базовые и редкие. Только элитные, исключительные и секретные.',
+    allowedRarities: ['elite', 'exceptional', 'legendary']
+  },
+  {
+    id: 'exceptional',
+    name: 'Удача на исключительные',
+    icon: '🔥',
+    desc: 'Только исключительные (красные) и секретные предметы.',
+    allowedRarities: ['exceptional', 'legendary']
+  },
+  {
+    id: 'legendary',
+    name: 'Удача на секретный',
+    icon: '👑',
+    desc: '100% гарант выпадения секретного легендарного предмета.',
+    allowedRarities: ['legendary']
+  }
+];
+
 const SPECIAL_VARIANTS = [
   { id: 'gold', name: 'Особая • Золото', badge: '✦ ЗОЛОТАЯ' },
   { id: 'shadow', name: 'Особая • Тень', badge: '✦ ТЕНЕВАЯ' },
@@ -83,6 +114,7 @@ const COSMETIC_ITEMS = [
   { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный фон и частицы для тестера' },
   { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный статус тестера рядом с ником' }
 ];
+
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
 let currentPickerSlot = 'diceSkin';
@@ -123,6 +155,7 @@ function buildMiniDieHtml(skinId, specialVariant, sizePx = 32, faceNum = 5) {
   return '<canvas class="skin-2d-canvas' + specCls + '" width="128" height="128" data-skin="' + skinId + '" data-spec="' + (specialVariant || '') + '" data-face="' + faceNum + '" data-anim="' + (isAnim ? '1' : '0') + '" style="width:' + sizePx + 'px;height:' + sizePx + 'px;border-radius:6px;display:block;"></canvas>';
 }
 
+
 function getItemVisualHtml(item, specialVariant) {
   if (!item) return '';
   if (item.slot === 'diceSkin') return buildMiniDieHtml(item.id, specialVariant, 34, 5);
@@ -152,14 +185,30 @@ function getOwnedList(profile) {
   return (profile && Array.isArray(profile.ownedItems)) ? profile.ownedItems : [];
 }
 
-function rollRandomCaseDrop(profile) {
-  const roll = Math.random() * 100;
+function getLuckCharges(profile = authState.profile) {
+  const lc = (profile && profile.luckCharges) ? profile.luckCharges : {};
+  return {
+    rare: Math.max(0, Number(lc.rare) || 0),
+    elite: Math.max(0, Number(lc.elite) || 0),
+    exceptional: Math.max(0, Number(lc.exceptional) || 0),
+    legendary: Math.max(0, Number(lc.legendary) || 0)
+  };
+}
+
+function rollRandomCaseDrop(profile, luckTierId = null) {
+  const tierCfg = luckTierId ? LUCK_TIERS.find(t => t.id === luckTierId) : null;
+  const allowedKeys = tierCfg ? tierCfg.allowedRarities : ['base', 'rare', 'elite', 'exceptional', 'legendary'];
+
+  const totalWeight = allowedKeys.reduce((sum, key) => sum + (RARITIES[key] ? RARITIES[key].weight : 0), 0);
+  const roll = Math.random() * totalWeight;
   let acc = 0;
-  let chosenRarity = 'base';
-  for (const rKey of ['base', 'rare', 'elite', 'exceptional', 'legendary']) {
+  let chosenRarity = allowedKeys.at(-1) || 'base';
+
+  for (const rKey of allowedKeys) {
     acc += RARITIES[rKey].weight;
     if (roll < acc) { chosenRarity = rKey; break; }
   }
+
   const pool = COSMETIC_ITEMS.filter(it => it.rarity === chosenRarity);
   const item = pool[Math.floor(Math.random() * pool.length)];
   const isSpecial = Math.random() < 0.10;
@@ -169,6 +218,7 @@ function rollRandomCaseDrop(profile) {
   }
   return { item, isSpecial, specialVariant, invKey: isSpecial ? (item.id + '__special') : item.id };
 }
+
 
 function renderCasePreviewGrid() {
   const grid = document.getElementById('case-preview-grid');
@@ -202,16 +252,23 @@ function openCaseModal() {
   if (!modal) return;
   document.getElementById('case-roulette-stage')?.classList.add('hidden');
   document.getElementById('case-result-overlay')?.classList.add('hidden');
+
+  const hasMoney = (authState.profile.money || 0) >= CASE_PRICE;
   const spinBtn = document.getElementById('btn-spin-case');
+  const luckBtn = document.getElementById('btn-open-luck-picker');
   if (spinBtn) {
-    spinBtn.disabled = (authState.profile.money || 0) < CASE_PRICE || isCaseSpinning;
+    spinBtn.disabled = !hasMoney || isCaseSpinning;
     spinBtn.textContent = 'ОТКРЫТЬ ЗА ' + CASE_PRICE + ' $';
+  }
+  if (luckBtn) {
+    luckBtn.disabled = !hasMoney || isCaseSpinning;
+    luckBtn.textContent = '🍀 С УДАЧЕЙ • ' + CASE_PRICE + ' $';
   }
   renderCasePreviewGrid();
   modal.classList.add('active');
 }
 
-async function spinStarterCase() {
+function openCaseLuckModal() {
   if (isCaseSpinning || !isUserLoggedIn()) return;
   const p = authState.profile;
   if ((p.money || 0) < CASE_PRICE) {
@@ -219,13 +276,63 @@ async function spinStarterCase() {
     return;
   }
 
+  const modal = document.getElementById('modal-case-luck');
+  const grid = document.getElementById('case-luck-options-grid');
+  if (!modal || !grid) return;
+
+  const charges = getLuckCharges(p);
+  grid.innerHTML = '';
+
+  LUCK_TIERS.forEach(tier => {
+    const qty = charges[tier.id] || 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'luck-option-card';
+    btn.disabled = qty <= 0;
+    btn.innerHTML =
+      '<span class="luck-count-badge">x' + qty + '</span>' +
+      '<div class="luck-opt-icon">' + tier.icon + '</div>' +
+      '<div class="luck-opt-title">' + tier.name + '</div>' +
+      '<div class="luck-opt-desc">' + tier.desc + '</div>';
+
+    btn.addEventListener('click', () => {
+      if (qty <= 0) return;
+      modal.classList.remove('active');
+      spinStarterCase(tier.id);
+    });
+    grid.appendChild(btn);
+  });
+
+  modal.classList.add('active');
+}
+
+
+async function spinStarterCase(luckTierId = null) {
+  if (isCaseSpinning || !isUserLoggedIn()) return;
+  const p = authState.profile;
+  if ((p.money || 0) < CASE_PRICE) {
+    showToast('Недостаточно валюты (нужно ' + CASE_PRICE + ' $)');
+    return;
+  }
+
+  const charges = getLuckCharges(p);
+  if (luckTierId && (charges[luckTierId] || 0) <= 0) {
+    showToast('Нет зарядов выбранной удачи');
+    return;
+  }
+
   isCaseSpinning = true;
   p.money -= CASE_PRICE;
+  if (luckTierId) {
+    p.luckCharges = Object.assign({}, charges, { [luckTierId]: Math.max(0, charges[luckTierId] - 1) });
+  }
   renderProfileUI();
 
   const spinBtn = document.getElementById('btn-spin-case');
+  const luckBtn = document.getElementById('btn-open-luck-picker');
   const closeBtn = document.getElementById('btn-close-case');
   if (spinBtn) spinBtn.disabled = true;
+  if (luckBtn) luckBtn.disabled = true;
   if (closeBtn) closeBtn.disabled = true;
 
   document.getElementById('case-result-overlay')?.classList.add('hidden');
@@ -233,7 +340,7 @@ async function spinStarterCase() {
   const track = document.getElementById('case-roulette-track');
   stage?.classList.remove('hidden');
 
-  const winDrop = rollRandomCaseDrop(p);
+  const winDrop = rollRandomCaseDrop(p, luckTierId);
   const owned = getOwnedList(p);
   const isDuplicate = owned.includes(winDrop.invKey);
 
@@ -244,7 +351,7 @@ async function spinStarterCase() {
   track.style.transform = 'translate3d(0px, 0, 0)';
 
   for (let i = 0; i < totalCards; i++) {
-    const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p);
+    const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p, luckTierId);
     const rar = RARITIES[drop.item.rarity];
     const isSecret = drop.item.rarity === 'legendary' && i !== winIndex;
     const isSpecCard = drop.isSpecial && !isSecret;
@@ -304,7 +411,11 @@ async function spinStarterCase() {
     }
 
     await rtdb.ref('users/' + authState.user.uid).update({
-      money: p.money, xp: p.xp || 0, ownedItems: p.ownedItems || [], specialVariants: p.specialVariants || {}
+      money: p.money,
+      xp: p.xp || 0,
+      ownedItems: p.ownedItems || [],
+      specialVariants: p.specialVariants || {},
+      luckCharges: p.luckCharges || { rare: 0, elite: 0, exceptional: 0, legendary: 0 }
     }).catch(() => {});
     renderProfileUI();
 
@@ -321,7 +432,9 @@ async function spinStarterCase() {
     }
 
     isCaseSpinning = false;
-    if (spinBtn) { spinBtn.disabled = (p.money || 0) < CASE_PRICE; spinBtn.textContent = 'ОТКРЫТЬ ЕЩЁ (' + CASE_PRICE + ' $)'; }
+    const canAfford = (p.money || 0) >= CASE_PRICE;
+    if (spinBtn) { spinBtn.disabled = !canAfford; spinBtn.textContent = 'ОТКРЫТЬ ЕЩЁ (' + CASE_PRICE + ' $)'; }
+    if (luckBtn) { luckBtn.disabled = !canAfford; }
     if (closeBtn) closeBtn.disabled = false;
   }, spinDuration + 180);
 }
