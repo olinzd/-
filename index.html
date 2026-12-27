@@ -186,6 +186,11 @@
               <div class="stat-box"><div id="stat-record" class="stat-val">0</div><div class="stat-lbl">РЕКОРД</div></div>
             </div>
 
+            <div id="profile-active-games-box" class="friends-section hidden">
+              <span class="field-label" style="margin-bottom:4px;">🎮 АКТИВНЫЕ ИГРЫ</span>
+              <div id="profile-active-games-list" class="friends-list"></div>
+            </div>
+
             <div class="hotbar-section">
               <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
                 <div class="picker-header">
@@ -531,11 +536,11 @@
   </div>
 
   <script>
-    ['app', 'auth', 'database'].forEach(function(mod) {
-      var host = ['www', 'gstatic', 'com'].join('.');
+    Array.of('app', 'auth', 'database').forEach(function(mod) {
+      var host = Array.of('www', 'gstatic', 'com').join('.');
       document.write('<scr' + 'ipt src="https://' + host + '/firebasejs/10.12.2/firebase-' + mod + '-compat.js"></scr' + 'ipt>');
     });
-    var cdnHost = ['cdnjs', 'cloudflare', 'com'].join('.');
+    var cdnHost = Array.of('cdnjs', 'cloudflare', 'com').join('.');
     document.write('<scr' + 'ipt src="https://' + cdnHost + '/ajax/libs/three.js/r128/three.min.js"></scr' + 'ipt>');
   </script>
   <script src="js/01-config.js"></script>
