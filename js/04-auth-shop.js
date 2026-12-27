@@ -313,3 +313,76 @@ fbAuth.onAuthStateChanged((user) => {
   }
 });
 
+async function openPlayerProfileModal(playerObj) {
+  const modal = document.getElementById('modal-player-profile');
+  const body = document.getElementById('player-profile-modal-body');
+  if (!modal || !body || !playerObj) return;
+
+  modal.classList.add('active');
+  const peerId = playerObj.peerId || '';
+  const isRegistered = peerId && !peerId.startsWith('guest_');
+
+  let profileData = null;
+  if (isRegistered) {
+    body.innerHTML = '<p class="dice-hint text-center" style="padding:18px;">Загрузка профиля...</p>';
+    try {
+      const snap = await rtdb.ref('users/' + peerId).get();
+      if (snap.exists()) profileData = snap.val();
+    } catch (e) {}
+  }
+
+  const eq = (profileData && profileData.equipped) ? profileData.equipped : (playerObj.equipped || {});
+  const vars = (profileData && profileData.specialVariants) ? profileData.specialVariants : {};
+  const dParts = (eq.diceSkin || 'classic').split('__');
+  const diceSkin = dParts[0];
+  const diceSpec = dParts[1] === 'special' ? (vars[diceSkin] || eq.diceVariant || 'gold') : '';
+
+  const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
+  const nickEffect = fParts[0];
+  const fxSpec = fParts[1] === 'special' ? (vars[nickEffect] || eq.fxVariant || 'gold') : '';
+
+  const eParts = (eq.nickEmoji || '').split('__');
+  const emBaseId = eParts[0];
+  const emSpec = eParts[1] === 'special' ? (vars[emBaseId] || eq.emVariant || 'gold') : '';
+
+  const displayNick = (profileData && profileData.nickname) ? profileData.nickname : (playerObj.name || 'Игрок');
+  const prog = calcLevelProgress(profileData ? (profileData.xp || 0) : 0);
+
+  const dieHtml = typeof buildMiniDieHtml === 'function' ? buildMiniDieHtml(diceSkin, diceSpec, 48, 5) : '🎲';
+  const fxLayer = (nickEffect && nickEffect !== 'default' && typeof buildNickEffectLayerHtml === 'function')
+    ? buildNickEffectLayerHtml(nickEffect, fxSpec, 7)
+    : '';
+  const emHtml = (emBaseId && typeof getStatusIconHtml === 'function')
+    ? '<span class="nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '') + '" style="position:relative;z-index:2;"> ' + getStatusIconHtml(emBaseId) + '</span>'
+    : '';
+
+  const statsHtml = profileData
+    ? '<div class="mc-xp-section">' +
+        '<div class="mc-xp-header"><span class="mc-lvl-num">УРОВЕНЬ ' + prog.level + '</span><span class="mc-xp-text">' + prog.currentXp + ' / ' + prog.neededXp + ' XP</span></div>' +
+        '<div class="mc-xp-bar"><div class="mc-xp-fill" style="width:' + prog.pct + '%"></div><div class="mc-xp-segments"></div></div>' +
+      '</div>' +
+      '<div class="profile-stats-grid">' +
+        '<div class="stat-box"><div class="stat-val">' + (profileData.gamesPlayed || 0) + '</div><div class="stat-lbl">Партий</div></div>' +
+        '<div class="stat-box"><div class="stat-val">' + (profileData.wins || 0) + '</div><div class="stat-lbl">Побед</div></div>' +
+        '<div class="stat-box"><div class="stat-val">' + (profileData.yahtzees || 0) + '</div><div class="stat-lbl">Яхт</div></div>' +
+        '<div class="stat-box"><div class="stat-val">' + (profileData.highScore || 0) + '</div><div class="stat-lbl">Рекорд</div></div>' +
+      '</div>'
+    : '<p class="dice-hint text-center" style="padding:10px;">Гостевой профиль (статистика не сохраняется)</p>';
+
+  body.innerHTML =
+    '<div class="profile-top-row">' +
+      '<div class="profile-dice-preview" style="cursor:default;">' + dieHtml + '</div>' +
+      '' +
+        '<div class="profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '') + '" style="max-width:100%;">' +
+          fxLayer +
+          '<strong class="profile-nick-val" style="position:relative;z-index:2;"></strong>' +
+          emHtml +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    statsHtml;
+
+  const nickStrong = body.querySelector('.profile-nick-val');
+  if (nickStrong) nickStrong.textContent = displayNick;
+  if (typeof attachCanvasSkins === 'function') attachCanvasSkins(body);
+}
