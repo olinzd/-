@@ -477,6 +477,12 @@ function renderScoreTable() {
     animQueue.forEach(item => animateScoreCounter(grandTr.children[item.pIdx + 1], item, grandTr.children[item.pIdx + 1]));
   } else {
     table.appendChild(tbody);
+    table.querySelectorAll('tr').forEach(tr => {
+      if (tr.children.length === count + 1) {
+        tr.children[0].style.width = cols[0].style.width;
+        for (let i = 0; i < count; i++) tr.children[i + 1].style.width = colWidths.at(i);
+      }
+    });
     renderMobileBottomDock(colWidths, animQueue);
   }
 }
