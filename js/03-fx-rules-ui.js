@@ -86,7 +86,6 @@ function launchConfetti() {
     setTimeout(() => piece.remove(), 2600);
   }
 }
-
 const HOW_TO_PLAY_STEPS = [
   {
     title: '1. Цель партии — 13 раундов',
@@ -114,7 +113,7 @@ const HOW_TO_PLAY_STEPS = [
   },
   {
     title: '5. Режимы: Виртуальные, Живые и Онлайн',
-    desc: 'Играйте компанией на одном экране, используйте «Живые кости» как умный блокнот для настольных кубиков (выставляя грани стрелками) или создайте онлайн-комнату по 4-значному коду.'
+    desc: 'Играйте компанией на одном экране, используйте «Живые кости» как умный блокнот для настольных кубиков (выставляя грани стрелками или колёсиком) или создайте онлайн-комнату по 4-значному коду.'
   }
 ];
 
@@ -216,9 +215,14 @@ function renderReactionsGrid() {
     btn.addEventListener('click', () => {
       if (state.reactionCooldown) return;
       state.reactionCooldown = true;
+      const toggleBtn = document.getElementById('btn-reactions-toggle');
+      if (toggleBtn) toggleBtn.classList.add('is-cooldown');
       document.getElementById('reactions-popover')?.classList.add('hidden');
       if (typeof sendOnlineReaction === 'function') sendOnlineReaction(item.id);
-      setTimeout(() => { state.reactionCooldown = false; }, 2200);
+      setTimeout(() => {
+        state.reactionCooldown = false;
+        if (toggleBtn) toggleBtn.classList.remove('is-cooldown');
+      }, 2200);
     });
     grid.appendChild(btn);
   });
@@ -234,11 +238,20 @@ function showFloatingReaction(reactionIdOrEmoji, senderName, colorHex, xPct = 50
   const displayEmoji = found ? found.emoji : reactionIdOrEmoji;
   const soundId = found ? found.id : reactionIdOrEmoji;
 
+  const dir = Math.random() > 0.5 ? 1 : -1;
+  const driftBase = dir * (22 + Math.floor(Math.random() * 24));
+  const swayAmp = 10 + Math.floor(Math.random() * 8);
+
   const bubble = document.createElement('div');
   bubble.className = 'reaction-bubble';
   bubble.style.left = xPct + '%';
   bubble.style.top = yPct + '%';
   bubble.style.setProperty('--rx-color', colorHex || '#3B82F6');
+  bubble.style.setProperty('--rx-dx1', Math.round(driftBase * 0.25 + dir * swayAmp) + 'px');
+  bubble.style.setProperty('--rx-dx2', Math.round(driftBase * 0.5 - dir * swayAmp * 0.8) + 'px');
+  bubble.style.setProperty('--rx-dx3', Math.round(driftBase * 0.75 + dir * swayAmp * 0.65) + 'px');
+  bubble.style.setProperty('--rx-dx4', Math.round(driftBase * 0.9 - dir * swayAmp * 0.35) + 'px');
+  bubble.style.setProperty('--rx-dx5', Math.round(driftBase * 1.15) + 'px');
 
   const circle = document.createElement('div');
   circle.className = 'reaction-circle';
@@ -251,5 +264,5 @@ function showFloatingReaction(reactionIdOrEmoji, senderName, colorHex, xPct = 50
   bubble.append(circle, tag);
   layer.appendChild(bubble);
   if (typeof sound !== 'undefined' && sound.reaction) sound.reaction(soundId);
-  setTimeout(() => bubble.remove(), 2450);
+  setTimeout(() => bubble.remove(), 2650);
 }
