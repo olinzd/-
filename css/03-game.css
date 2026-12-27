@@ -114,6 +114,24 @@ body.in-game-mode .app-shell {
   transition: transform 0.16s ease, border-color 0.16s ease;
 }
 .die.held { transform: translateY(-8px); border-color: #FACC15 !important; }
+@media (hover: hover) and (min-width: 821px) {
+  .die:not(.held):hover {
+    transform: translateY(-3px) scale(1.06);
+  }
+  .die.held:hover {
+    transform: translateY(-10px) scale(1.05);
+  }
+}
+.clickable-player-name {
+  cursor: pointer;
+  transition: opacity 0.16s ease;
+}
+.clickable-player-name:hover {
+  opacity: 0.82;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .pip { width: 10px; height: 10px; border-radius: 50%; background: var(--dice-pip, #0F172A); align-self: center; justify-self: center; }
 
 .scorecard-panel { background: var(--bg-surface); border: 3px solid var(--border-color); border-radius: 22px; overflow: hidden; box-shadow: var(--card-shadow); }
