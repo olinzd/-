@@ -239,8 +239,8 @@ function showFloatingReaction(reactionIdOrEmoji, senderName, colorHex, xPct = 50
   const soundId = found ? found.id : reactionIdOrEmoji;
 
   const dir = Math.random() > 0.5 ? 1 : -1;
-  const driftBase = dir * (22 + Math.floor(Math.random() * 24));
-  const swayAmp = 10 + Math.floor(Math.random() * 8);
+  const driftBase = dir * (24 + Math.floor(Math.random() * 24));
+  const swayAmp = 10 + Math.floor(Math.random() * 7);
 
   const bubble = document.createElement('div');
   bubble.className = 'reaction-bubble';
@@ -248,10 +248,13 @@ function showFloatingReaction(reactionIdOrEmoji, senderName, colorHex, xPct = 50
   bubble.style.top = yPct + '%';
   bubble.style.setProperty('--rx-color', colorHex || '#3B82F6');
   bubble.style.setProperty('--rx-dx1', Math.round(driftBase * 0.25 + dir * swayAmp) + 'px');
-  bubble.style.setProperty('--rx-dx2', Math.round(driftBase * 0.5 - dir * swayAmp * 0.8) + 'px');
-  bubble.style.setProperty('--rx-dx3', Math.round(driftBase * 0.75 + dir * swayAmp * 0.65) + 'px');
+  bubble.style.setProperty('--rx-dx2', Math.round(driftBase * 0.5 - dir * swayAmp * 0.75) + 'px');
+  bubble.style.setProperty('--rx-dx3', Math.round(driftBase * 0.75 + dir * swayAmp * 0.6) + 'px');
   bubble.style.setProperty('--rx-dx4', Math.round(driftBase * 0.9 - dir * swayAmp * 0.35) + 'px');
   bubble.style.setProperty('--rx-dx5', Math.round(driftBase * 1.15) + 'px');
+
+  const swayWrap = document.createElement('div');
+  swayWrap.className = 'reaction-sway-wrap';
 
   const circle = document.createElement('div');
   circle.className = 'reaction-circle';
@@ -261,7 +264,8 @@ function showFloatingReaction(reactionIdOrEmoji, senderName, colorHex, xPct = 50
   tag.className = 'reaction-sender-tag';
   tag.textContent = senderName || 'Игрок';
 
-  bubble.append(circle, tag);
+  swayWrap.append(circle, tag);
+  bubble.appendChild(swayWrap);
   layer.appendChild(bubble);
   if (typeof sound !== 'undefined' && sound.reaction) sound.reaction(soundId);
   setTimeout(() => bubble.remove(), 2650);
