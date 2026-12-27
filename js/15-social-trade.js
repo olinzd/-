@@ -40,7 +40,6 @@ function syncFriendsLiveListeners(friendUids) {
     });
   });
 }
-
 async function sendFriendRequestByUid(targetUid, targetNameHint = '') {
   if (!isUserLoggedIn() || !targetUid || targetUid === authState.user.uid) return;
   if (authState.profile.friends && authState.profile.friends[targetUid]) {
@@ -74,7 +73,6 @@ async function sendFriendRequestByUid(targetUid, targetNameHint = '') {
 
   showToast('Заявка в друзья отправлена!');
 }
-
 async function sendFriendRequestByCode(rawCode) {
   if (!isUserLoggedIn()) return;
   const code = String(rawCode || '').trim().toUpperCase();
@@ -130,7 +128,6 @@ async function declineFriendRequest(fromUid) {
   await rtdb.ref('users/' + myUid + '/friendRequests/' + fromUid).remove().catch(() => {});
   await rtdb.ref('users/' + fromUid + '/sentRequests/' + myUid).remove().catch(() => {});
 }
-
 async function cancelSentFriendRequest(targetUid) {
   if (!isUserLoggedIn() || !targetUid) return;
   const myUid = authState.user.uid;
@@ -153,11 +150,11 @@ function updateFriendsNavButtons() {
   const reqCount = logged && authState.profile.friendRequests
     ? Object.keys(authState.profile.friendRequests).length : 0;
 
-  ['btn-pc-friends', 'btn-mob-game-friends'].forEach(id => {
+  Array.of('btn-pc-friends', 'btn-mob-game-friends', 'btn-mob-hub-friends').forEach(id => {
     document.getElementById(id)?.classList.toggle('hidden', !logged);
   });
 
-  ['pc-friends-badge', 'mob-game-friends-badge', 'prof-friends-badge'].forEach(id => {
+  Array.of('pc-friends-badge', 'mob-game-friends-badge', 'mob-hub-friends-badge', 'prof-friends-badge').forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = String(reqCount);
@@ -178,7 +175,6 @@ function switchFriendsModalTab(tabName) {
   document.getElementById('friends-tab-list')?.classList.toggle('active', !isReq);
   document.getElementById('friends-tab-requests')?.classList.toggle('active', isReq);
 }
-
 function openFriendsModal(defaultTab = 'list') {
   if (!isUserLoggedIn()) {
     showToast('Войдите через Google, чтобы открыть друзей');
@@ -254,9 +250,8 @@ function renderFriendsRequestsBox(incomingReqs, sentReqs) {
   box.querySelectorAll('[data-dec-fr]').forEach(b => b.addEventListener('click', () => declineFriendRequest(b.dataset.decFr)));
   box.querySelectorAll('[data-can-fr]').forEach(b => b.addEventListener('click', () => cancelSentFriendRequest(b.dataset.canFr)));
 }
-
 function getSortedFriendsEntries() {
-  if (!isUserLoggedIn() || !authState.profile.friends) return [];
+  if (!isUserLoggedIn() || !authState.profile.friends) return Array.of();
   const uids = Object.keys(authState.profile.friends);
   return uids.map(uid => {
     const data = socialState.friendsData[uid] || { uid, nickname: 'Игрок', presence: 'offline' };
@@ -319,7 +314,6 @@ function renderFriendsListRows() {
     list.appendChild(row);
   });
 }
-
 function openInviteFriendsModal() {
   if (!isUserLoggedIn() || !net.roomCode) return;
   const modal = document.getElementById('modal-invite-friends');
@@ -393,7 +387,6 @@ function handleIncomingSocialAlerts(profile) {
     openIncomingTradeReview(profile.tradeOffer);
   }
 }
-
 function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet) {
   const grid = document.createElement('div');
   grid.className = 'trade-items-grid';
@@ -445,11 +438,11 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
     return;
   }
 
-  const myOwned = Array.isArray(authState.profile.ownedItems) ? authState.profile.ownedItems : [];
-  const theirOwned = Array.isArray(targetProfile.ownedItems) ? targetProfile.ownedItems : [];
+  const myOwned = Array.isArray(authState.profile.ownedItems) ? authState.profile.ownedItems : Array.of();
+  const theirOwned = Array.isArray(targetProfile.ownedItems) ? targetProfile.ownedItems : Array.of();
 
-  const mySelected = new Set(initialOffer ? (initialOffer.wantItems || []) : []);
-  const theirSelected = new Set(initialOffer ? (initialOffer.giveItems || []) : []);
+  const mySelected = new Set(initialOffer ? (initialOffer.wantItems || Array.of()) : Array.of());
+  const theirSelected = new Set(initialOffer ? (initialOffer.giveItems || Array.of()) : Array.of());
   const friendName = targetProfile.nickname || 'Друг';
 
   body.innerHTML =
@@ -500,7 +493,6 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
 
   modal.classList.add('active');
 }
-
 function formatTradeListHtml(itemsArr) {
   if (!itemsArr || itemsArr.length === 0) return '<p class="dice-hint">Ничего (Подарок)</p>';
   return itemsArr.map(k => {
@@ -559,11 +551,11 @@ async function executeAtomicTradeSwap(offer) {
   if (!senderSnap.exists()) { showToast('Игрок не найден'); return; }
 
   const sData = senderSnap.val();
-  const sOwned = Array.isArray(sData.ownedItems) ? [...sData.ownedItems] : [];
-  const mOwned = Array.isArray(authState.profile.ownedItems) ? [...authState.profile.ownedItems] : [];
+  const sOwned = Array.isArray(sData.ownedItems) ? [...sData.ownedItems] : Array.of();
+  const mOwned = Array.isArray(authState.profile.ownedItems) ? [...authState.profile.ownedItems] : Array.of();
 
-  const giveItems = offer.giveItems || [];
-  const wantItems = offer.wantItems || [];
+  const giveItems = offer.giveItems || Array.of();
+  const wantItems = offer.wantItems || Array.of();
 
   if (!giveItems.every(k => sOwned.includes(k)) || !wantItems.every(k => mOwned.includes(k))) {
     showToast('Один из предметов уже недоступен для обмена');
@@ -602,16 +594,16 @@ async function openPlayerProfileModal(playerObj) {
   const eq = (profileData && profileData.equipped) ? profileData.equipped : (playerObj.equipped || {});
   const vars = (profileData && profileData.specialVariants) ? profileData.specialVariants : {};
   const dParts = (eq.diceSkin || 'classic').split('__');
-  const diceSkin = dParts[0];
-  const diceSpec = dParts[1] === 'special' ? (vars[diceSkin] || eq.diceVariant || 'gold') : '';
+  const diceSkin = dParts.at(0);
+  const diceSpec = dParts.at(1) === 'special' ? (vars[diceSkin] || eq.diceVariant || 'gold') : '';
 
   const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
-  const nickEffect = fParts[0];
-  const fxSpec = fParts[1] === 'special' ? (vars[nickEffect] || eq.fxVariant || 'gold') : '';
+  const nickEffect = fParts.at(0);
+  const fxSpec = fParts.at(1) === 'special' ? (vars[nickEffect] || eq.fxVariant || 'gold') : '';
 
   const eParts = (eq.nickEmoji || '').split('__');
-  const emBaseId = eParts[0];
-  const emSpec = eParts[1] === 'special' ? (vars[emBaseId] || eq.emVariant || 'gold') : '';
+  const emBaseId = eParts.at(0);
+  const emSpec = eParts.at(1) === 'special' ? (vars[emBaseId] || eq.emVariant || 'gold') : '';
 
   const displayNick = (profileData && profileData.nickname) ? profileData.nickname : (playerObj.name || 'Игрок');
   const prog = calcLevelProgress(profileData ? (profileData.xp || 0) : 0);
