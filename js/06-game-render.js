@@ -207,20 +207,15 @@ function getFireSizePx(total) {
   return Math.round(Math.min(72, 24 + (total - 150) * 0.24));
 }
 
+function getFireSizePx(total) {
+  if (total < 30) return 0;
+  return Math.round(Math.min(72, 22 + (total - 30) * 0.18));
+}
+
 function createTotalScoreDisplay(total, prevTotal) {
   const wrap = document.createElement('span');
   wrap.className = 'total-score-wrap';
   const isChanged = typeof prevTotal === 'number' && prevTotal !== total && total > 0;
-
-  const firePx = getFireSizePx(total);
-  let fireEl = null;
-  if (firePx > 0) {
-    fireEl = document.createElement('span');
-    fireEl.className = 'score-fire-bg';
-    fireEl.textContent = '🔥';
-    fireEl.style.fontSize = firePx + 'px';
-    wrap.appendChild(fireEl);
-  }
 
   const numEl = document.createElement('span');
   numEl.className = 'total-score-num';
@@ -228,6 +223,16 @@ function createTotalScoreDisplay(total, prevTotal) {
   wrap.appendChild(numEl);
 
   if (isChanged) {
+    let fireEl = null;
+    const firePx = getFireSizePx(total);
+    if (firePx > 0) {
+      fireEl = document.createElement('span');
+      fireEl.className = 'score-fire-bg';
+      fireEl.textContent = '🔥';
+      fireEl.style.fontSize = firePx + 'px';
+      wrap.prepend(fireEl);
+    }
+
     const startVal = prevTotal;
     const diff = total - startVal;
     const countDuration = Math.min(950, Math.max(420, Math.abs(diff) * 18));
@@ -260,6 +265,7 @@ function createTotalScoreDisplay(total, prevTotal) {
   }
   return wrap;
 }
+
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
