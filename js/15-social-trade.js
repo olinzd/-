@@ -62,21 +62,29 @@ async function sendFriendRequestByCode(rawCode) {
     showToast('Нельзя добавить самого себя');
     return;
   }
-  const snap = await rtdb.ref('friendCodes/' + code).get();
-  if (!snap.exists()) {
+
+  let targetUid = '';
+  try {
+    const snap = await rtdb.ref('friendCodes/' + code).get();
+    if (snap.exists()) targetUid = snap.val();
+  } catch (e) {}
+
+  if (!targetUid) {
+    try {
+      const usersSnap = await rtdb.ref('users').orderByChild('friendCode').equalTo(code).get();
+      if (usersSnap.exists()) {
+        usersSnap.forEach(ch => { targetUid = ch.key; });
+      }
+    } catch (e) {}
+  }
+
+  if (!targetUid) {
     showToast('Игрок с ID ' + code + ' не найден');
     return;
   }
-  await sendFriendRequestByUid(snap.val());
+  await sendFriendRequestByUid(targetUid);
 }
-async function acceptFriendRequest(fromUid) {
-  if (!isUserLoggedIn() || !fromUid) return;
-  const myUid = authState.user.uid;
-  await rtdb.ref('users/' + myUid + '/friends/' + fromUid).set(true).catch(() => {});
-  await rtdb.ref('users/' + fromUid + '/friends/' + myUid).set(true).catch(() => {});
-  await rtdb.ref('users/' + myUid + '/friendRequests/' + fromUid).remove().catch(() => {});
-  showToast('Игрок добавлен в друзья!');
-}
+
 
 async function declineFriendRequest(fromUid) {
   if (!isUserLoggedIn() || !fromUid) return;
