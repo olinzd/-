@@ -2,11 +2,11 @@ const ANIMATED_SKINS = new Set([
   'dice_crystal', 'dice_flame', 'dice_spark', 'dice_smoke', 'dice_gamecore'
 ]);
 
-const PIP_COORDS_256 = [
+const PIP_COORDS_256 = Array.of(
   Array.of(64, 64), Array.of(128, 64), Array.of(192, 64),
   Array.of(64, 128), Array.of(128, 128), Array.of(192, 128),
   Array.of(64, 192), Array.of(128, 192), Array.of(192, 192)
-];
+);
 
 function pseudoRand(seed) {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
