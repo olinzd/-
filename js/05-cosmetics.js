@@ -192,6 +192,221 @@ function renderCasePreviewGrid() {
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
 }
 
+function openCaseModal() {
+  if (!isUserLoggedIn()) {
+    showToast('Войдите через Google, чтобы открыть Магазин');
+    if (typeof switchHubTab === 'function') switchHubTab('profile');
+    return;
+  }
+  const modal = document.getElementById('modal-case');
+  if (!modal) return;
+  document.getElementById('case-roulette-stage')?.classList.add('hidden');
+  document.getElementById('case-result-overlay')?.classList.add('hidden');
+  const spinBtn = document.getElementById('btn-spin-case');
+  if (spinBtn) {
+    spinBtn.disabled = (authState.profile.money || 0) < CASE_PRICE || isCaseSpinning;
+    spinBtn.textContent = 'ОТКРЫТЬ ЗА ' + CASE_PRICE + ' $';
+  }
+  renderCasePreviewGrid();
+  modal.classList.add('active');
+}
+
+async function spinStarterCase() {
+  if (isCaseSpinning || !isUserLoggedIn()) return;
+  const p = authState.profile;
+  if ((p.money || 0) < CASE_PRICE) {
+    showToast('Недостаточно валюты (нужно ' + CASE_PRICE + ' $)');
+    return;
+  }
+
+  isCaseSpinning = true;
+  p.money -= CASE_PRICE;
+  renderProfileUI();
+
+  const spinBtn = document.getElementById('btn-spin-case');
+  const closeBtn = document.getElementById('btn-close-case');
+  if (spinBtn) spinBtn.disabled = true;
+  if (closeBtn) closeBtn.disabled = true;
+
+  document.getElementById('case-result-overlay')?.classList.add('hidden');
+  const stage = document.getElementById('case-roulette-stage');
+  const track = document.getElementById('case-roulette-track');
+  stage?.classList.remove('hidden');
+
+  const winDrop = rollRandomCaseDrop(p);
+  const owned = getOwnedList(p);
+  const isDuplicate = owned.includes(winDrop.invKey);
+
+  const totalCards = 38;
+  const winIndex = 32;
+  track.innerHTML = '';
+  track.style.transition = 'none';
+  track.style.transform = 'translate3d(0px, 0, 0)';
+
+  for (let i = 0; i < totalCards; i++) {
+    const drop = i === winIndex ? winDrop : rollRandomCaseDrop(p);
+    const rar = RARITIES[drop.item.rarity];
+    const isSecret = drop.item.rarity === 'legendary' && i !== winIndex;
+    const isSpecCard = drop.isSpecial && !isSecret;
+    const card = document.createElement('div');
+    card.className = 'roulette-card rarity-' + drop.item.rarity + (isSpecCard ? (' special-card-' + drop.specialVariant) : '');
+    card.style.setProperty('--rarity-color', rar.color);
+    card.style.borderColor = rar.color;
+    card.innerHTML = '<div class="rc-icon">' + (isSecret ? '❓' : getItemVisualHtml(drop.item, isSpecCard ? drop.specialVariant : null)) + '</div><div class="rc-name">' + (isSecret ? 'Секретный предмет' : getFullItemTitle(drop.item)) + '</div><div class="rc-badge" style="color:' + rar.color + '">' + (isSpecCard ? '✦ ОСОБАЯ' : rar.name) + '</div>';
+    track.appendChild(card);
+  }
+  if (typeof attachCanvasSkins === 'function') attachCanvasSkins(track);
+
+  void track.offsetWidth;
+  const winCardEl = track.children[winIndex];
+  const stageRect = stage.getBoundingClientRect();
+  const cardCenterOffset = winCardEl ? (winCardEl.offsetLeft + winCardEl.offsetWidth / 2) : (winIndex * 112 + 56);
+  const jitter = Math.floor(Math.random() * 28) - 14;
+  const targetX = Math.round((stageRect.width / 2) - cardCenterOffset + jitter);
+  const stepWidth = winCardEl ? (winCardEl.offsetWidth + 8) : 112;
+
+  let lastTickIdx = -1;
+  const spinDuration = 4200;
+  const startTs = performance.now();
+
+  function tickLoop(now) {
+    const progress = Math.min(1, (now - startTs) / spinDuration);
+    const eased = 1 - Math.pow(1 - progress, 4);
+    const curIdx = Math.floor(Math.abs(targetX * eased) / stepWidth);
+    if (curIdx !== lastTickIdx) { lastTickIdx = curIdx; sound.tick(); }
+    if (progress < 1) requestAnimationFrame(tickLoop);
+  }
+
+  requestAnimationFrame(() => {
+    track.style.transition = 'transform ' + spinDuration + 'ms cubic-bezier(0.12, 0.85, 0.18, 1)';
+    track.style.transform = 'translate3d(' + targetX + 'px, 0, 0)';
+    requestAnimationFrame(tickLoop);
+  });
+
+  setTimeout(async () => {
+    const rar = RARITIES[winDrop.item.rarity];
+    let compMoney = 0, compXp = 0;
+    if (isDuplicate) {
+      const mult = winDrop.isSpecial ? 2 : 1;
+      compMoney = rar.compMoney * mult;
+      compXp = rar.compXp * mult;
+      p.money = (p.money || 0) + compMoney;
+      p.xp = (p.xp || 0) + compXp;
+      sound.score();
+    } else {
+      p.ownedItems = [...owned, winDrop.invKey];
+      if (winDrop.isSpecial && winDrop.specialVariant) {
+        p.specialVariants = Object.assign({}, p.specialVariants, { [winDrop.item.id]: winDrop.specialVariant });
+      }
+      if (typeof sound.caseDrop === 'function') sound.caseDrop();
+      else sound.combo();
+      if (winDrop.item.rarity === 'legendary' || winDrop.item.rarity === 'exceptional') launchConfetti();
+    }
+
+    await rtdb.ref('users/' + authState.user.uid).update({
+      money: p.money, xp: p.xp || 0, ownedItems: p.ownedItems || [], specialVariants: p.specialVariants || {}
+    }).catch(() => {});
+    renderProfileUI();
+
+    const overlay = document.getElementById('case-result-overlay');
+    const resBox = document.getElementById('case-result-box');
+    if (overlay && resBox) {
+      const specObj = winDrop.isSpecial ? SPECIAL_VARIANTS.find(s => s.id === winDrop.specialVariant) : null;
+      resBox.className = 'case-result-box rarity-' + winDrop.item.rarity + (winDrop.isSpecial ? (' special-card-' + winDrop.specialVariant) : '');
+      resBox.style.setProperty('--rarity-color', rar.color);
+      resBox.style.borderColor = rar.color;
+      resBox.innerHTML = '<div class="cr-icon">' + getItemVisualHtml(winDrop.item, winDrop.isSpecial ? winDrop.specialVariant : null) + '</div><div class="cr-title" style="color:' + rar.color + '">' + getFullItemTitle(winDrop.item) + (specObj ? (' (' + specObj.badge + ')') : '') + '</div><div class="cr-desc">' + winDrop.item.desc + '</div>' + (isDuplicate ? '<div class="cr-dup-banner">♻️ ДУБЛИКАТ РАСПЫЛЁН: <strong>+' + compMoney + ' $</strong> и <strong>+' + compXp + ' XP</strong></div>' : '<div class="cr-new-banner">✨ ДОБАВЛЕНО В ИНВЕНТАРЬ!</div>');
+      overlay.classList.remove('hidden');
+      if (typeof attachCanvasSkins === 'function') attachCanvasSkins(resBox);
+    }
+
+    isCaseSpinning = false;
+    if (spinBtn) { spinBtn.disabled = (p.money || 0) < CASE_PRICE; spinBtn.textContent = 'ОТКРЫТЬ ЕЩЁ (' + CASE_PRICE + ' $)'; }
+    if (closeBtn) closeBtn.disabled = false;
+  }, spinDuration + 180);
+}
+
+function renderProfileShowcase(animate = false) {
+  if (!isUserLoggedIn()) return;
+  const p = authState.profile;
+  const eq = p.equipped || {};
+  const dParts = (eq.diceSkin || 'classic').split('__');
+  const diceSkin = dParts[0];
+  const diceSpec = dParts[1] === 'special' ? (getProfileSpecialVariant(p, diceSkin) || 'gold') : '';
+
+  const previewWrap = document.getElementById('profile-dice-preview');
+  if (previewWrap) {
+    previewWrap.innerHTML = buildMiniDieHtml(diceSkin, diceSpec, 48, profilePreviewFace);
+    if (typeof attachCanvasSkins === 'function') attachCanvasSkins(previewWrap);
+    const cvs = previewWrap.querySelector('canvas');
+    if (animate && cvs) {
+      cvs.classList.remove('die-wobble', 'rolling');
+      void cvs.offsetWidth;
+      cvs.classList.add('die-wobble');
+    }
+  }
+
+  const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
+  const nickEffect = fParts[0];
+  const fxSpec = fParts[1] === 'special' ? (getProfileSpecialVariant(p, nickEffect) || 'gold') : '';
+  const eParts = (eq.nickEmoji || '').split('__');
+  const emBaseId = eParts[0];
+  const emSpec = eParts[1] === 'special' ? (getProfileSpecialVariant(p, emBaseId) || 'gold') : '';
+
+  const displayNick = p.nickname || authState.user.displayName || 'Игрок';
+  const nickBadge = document.getElementById('profile-nick-badge');
+  if (nickBadge) {
+    nickBadge.className = 'profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '');
+    nickBadge.innerHTML = '';
+    if (nickEffect && nickEffect !== 'default') nickBadge.insertAdjacentHTML('beforeend', buildNickEffectLayerHtml(nickEffect, fxSpec, 7));
+
+    const strongEl = document.createElement('strong');
+    strongEl.id = 'profile-nickname-text';
+    strongEl.className = 'profile-nick-val';
+    strongEl.style.position = 'relative';
+    strongEl.style.zIndex = '2';
+    strongEl.textContent = displayNick;
+    nickBadge.appendChild(strongEl);
+
+    if (emBaseId) {
+      const stSpan = document.createElement('span');
+      stSpan.className = 'nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '');
+      stSpan.style.position = 'relative';
+      stSpan.style.zIndex = '2';
+      stSpan.innerHTML = getStatusIconHtml(emBaseId);
+      nickBadge.appendChild(stSpan);
+    }
+  }
+  const mobDie = document.getElementById('mob-shop-mini-die');
+  const mobNick = document.getElementById('mob-shop-nick');
+  if (mobDie) {
+    mobDie.innerHTML = buildMiniDieHtml(diceSkin, diceSpec, 22, 5);
+    if (typeof attachCanvasSkins === 'function') attachCanvasSkins(mobDie);
+  }
+  if (mobNick) mobNick.textContent = displayNick;
+}
+
+function rollProfilePreviewDie() {
+  sound.roll();
+  let next = Math.floor(Math.random() * 6) + 1;
+  if (next === profilePreviewFace) next = (next % 6) + 1;
+  profilePreviewFace = next;
+  renderProfileShowcase(true);
+}
+
+function renderEquipPickerItems() {
+  if (!isUserLoggedIn()) return;
+  const grid = document.getElementById('hotbar-picker-grid');
+  if (!grid) return;
+  const slot = currentPickerSlot;
+  const p = authState.profile;
+  const owned = getOwnedList(p);
+  const currentVal = (p.equipped || {})[slot] || (slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '');
+
+  document.querySelectorAll('.picker-sort-btn[data-sort]').forEach(btn => btn.classList.toggle('active', btn.dataset.sort === currentPickerSort));
+
+  const defaultId = slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '';
+  const defaultName = slot === 'diceSkin' ? 'Кости – Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без статуса';
   const defaultPreview = slot === 'diceSkin' ? buildMiniDieHtml('classic', null, 34, 5) : '◻️';
 
   const ownedEntries = [];
@@ -222,6 +437,7 @@ function renderCasePreviewGrid() {
     grid.innerHTML = '<p class="dice-hint" style="grid-column:1/-1;padding:12px;">Особых предметов в этой категории пока нет</p>';
     return;
   }
+
   allEntries.forEach(ent => {
     const isEquipped = ent.invKey === currentVal;
     const btn = document.createElement('button');
@@ -242,6 +458,7 @@ function renderCasePreviewGrid() {
   });
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
 }
+
 function openEquipPicker(slot) {
   if (!isUserLoggedIn()) return;
   const picker = document.getElementById('hotbar-picker-popover');
