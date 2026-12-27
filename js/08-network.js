@@ -85,6 +85,15 @@ function generateRoomCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+async function findAvailableRoomCode() {
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const candidate = generateRoomCode();
+    const snap = await rtdb.ref('rooms/' + candidate).get();
+    if (!snap.exists()) return candidate;
+  }
+  return generateRoomCode();
+}
+
 function setupMemberPresence(roomRef, myId) {
   const discRef = roomRef.child('members/' + myId + '/disconnectedAt');
   discRef.set(null).catch(() => {});
@@ -95,8 +104,13 @@ function renderLobbyMembers(membersMap, hostId) {
   const list = document.getElementById('lobby-players-list');
   const countEl = document.getElementById('lobby-count');
   const btnStart = document.getElementById('btn-start-online');
+  const btnInvFriends = document.getElementById('btn-invite-friends-open');
   const waitText = document.getElementById('lobby-wait-text');
   if (!list) return;
+
+  if (btnInvFriends) {
+    btnInvFriends.classList.toggle('hidden', !isUserLoggedIn());
+  }
 
   const now = Date.now();
   const entries = Object.values(membersMap || {})
@@ -133,7 +147,7 @@ function renderLobbyMembers(membersMap, hostId) {
 async function createOnlineRoom() {
   cleanupStaleRooms();
   const myName = getMyOnlineName();
-  const code = generateRoomCode();
+  const code = await findAvailableRoomCode();
   const myId = isUserLoggedIn() ? authState.user.uid : ('guest_' + Math.random().toString(36).slice(2, 9));
 
   net.roomCode = code;
@@ -143,6 +157,7 @@ async function createOnlineRoom() {
   net.lastWasMyTurn = false;
   net.lastReactionId = '';
   net.lastAnimKey = '';
+  state.lastActionId = '';
 
   const roomRef = rtdb.ref('rooms/' + code);
   await roomRef.set({
@@ -184,6 +199,7 @@ async function joinOnlineRoom(forcedCode, forcedName) {
   net.lastWasMyTurn = false;
   net.lastReactionId = '';
   net.lastAnimKey = '';
+  state.lastActionId = '';
 
   const existing = members[myId] || {};
   await roomRef.child('members/' + myId).set({
@@ -247,7 +263,6 @@ function subscribeToRoom(code) {
       showFloatingReaction(data.reaction.emoji, data.reaction.senderName, data.reaction.colorHex, data.reaction.xPct, data.reaction.yPct);
     }
 
-
     if (data.status === 'lobby') {
       renderLobbyMembers(membersMap, data.hostId);
     } else if (data.status === 'playing' && data.gameState) {
@@ -275,6 +290,7 @@ async function sendOnlineReaction(emoji) {
     id: net.myId + '_' + Date.now(), emoji, senderName, colorHex,
     xPct: Math.floor(20 + Math.random() * 60), yPct: Math.floor(25 + Math.random() * 45)
   }).catch(() => {});
+  if (typeof trackDailyQuestEvent === 'function') trackDailyQuestEvent('use_reaction', 1);
 }
 
 async function startOnlineGame() {
@@ -294,7 +310,6 @@ async function startOnlineGame() {
     stats: m.stats || null,
     scores: {}, yahtzeeBonus: 0
   }));
-
 
   await roomRef.update({
     status: 'playing', updatedAt: firebase.database.ServerValue.TIMESTAMP, rematchVotes: null, reaction: null,
@@ -329,7 +344,9 @@ function applyIncomingGameState(gs) {
 
   if (isNewGame) {
     state.prevTotals = {};
+    if (typeof setUserPresenceStatus === 'function') setUserPresenceStatus('in_game');
     document.getElementById('modal-mode-setup')?.classList.remove('active');
+    document.getElementById('modal-invite-friends')?.classList.remove('active');
     document.getElementById('modal-gameover')?.classList.remove('active');
     document.getElementById('screen-setup')?.classList.remove('active');
     const gameEl = document.getElementById('screen-game');
@@ -353,11 +370,11 @@ function applyIncomingGameState(gs) {
   if (shouldAnimate) net.lastAnimKey = animKey;
 
   renderAll(shouldAnimate);
+  if (typeof renderInGameQuestsPC === 'function') renderInGameQuestsPC();
 
   if (gs.toastMsg && gs.toastMsg !== net.lastToast) { net.lastToast = gs.toastMsg; showToast(gs.toastMsg); }
   if (state.round > 13 && !document.getElementById('modal-gameover')?.classList.contains('active')) endGame();
 }
-
 
 async function broadcastState(animate = false, toastMsg = '') {
   if (!net.roomCode) return;
@@ -385,6 +402,7 @@ async function voteForRematch() {
 function leaveOnlineRoom() {
   if (net.roomRef) { net.roomRef.off(); net.roomRef = null; }
   if (net.graceTimer) { clearInterval(net.graceTimer); net.graceTimer = null; }
+  if (typeof setUserPresenceStatus === 'function') setUserPresenceStatus('online');
   if (net.roomCode && net.myId) {
     const roomRef = rtdb.ref('rooms/' + net.roomCode);
     roomRef.child('members/' + net.myId).remove().then(() => {
@@ -399,4 +417,3 @@ function leaveOnlineRoom() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && net.roomCode && net.myId) setupMemberPresence(rtdb.ref('rooms/' + net.roomCode), net.myId);
 });
-
