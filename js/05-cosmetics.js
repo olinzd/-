@@ -79,9 +79,9 @@ const COSMETIC_ITEMS = [
   { id: 'em_meow', slot: 'nickEmoji', rarity: 'legendary', name: 'Мяу', desc: 'Котик рядом с ником' },
   { id: 'em_demon', slot: 'nickEmoji', rarity: 'legendary', name: 'Демон', desc: 'Красный рогатый демон' },
   { id: 'em_death', slot: 'nickEmoji', rarity: 'legendary', name: 'Смерть', desc: 'Смерть в капюшоне без косы' },
-  { id: 'dice_tester_girl', slot: 'diceSkin', rarity: 'exclusive', name: 'Рыжик', desc: 'Эксклюзивный набор тестера на тёплом жёлтом фоне' },
-  { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжик', desc: 'Эксклюзивный фон и частицы для тестера' },
-  { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжик', desc: 'Эксклюзивный статус тестера рядом с ником' }
+  { id: 'dice_tester_girl', slot: 'diceSkin', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный набор тестера на тёплом жёлтом фоне' },
+  { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный фон и частицы для тестера' },
+  { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный статус тестера рядом с ником' }
 ];
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
