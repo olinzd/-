@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/03-game.css">
   <link rel="stylesheet" href="css/04-modals-rules.css">
   <link rel="stylesheet" href="css/05-skins-fx.css">
+  <link rel="stylesheet" href="css/06-features.css">
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
@@ -31,7 +32,7 @@
       <nav class="pc-nav-tabs">
         <button type="button" id="btn-pc-shop-tab" class="pc-nav-btn shop-locked" data-nav-tab="shop" aria-disabled="true">🔒 МАГАЗИН</button>
         <button type="button" class="pc-nav-btn active" data-nav-tab="play">ИГРАТЬ</button>
-        <button type="button" id="btn-pc-profile-tab" class="pc-nav-btn" data-nav-tab="profile">ВХОД</button>
+        <button type="button" class="pc-nav-btn" data-nav-tab="profile">ВХОД</button>
       </nav>
 
       <div class="topbar-actions">
@@ -67,7 +68,7 @@
           </div>
         </div>
 
-        <div id="battlepass-section" class="bp-section"></div>
+        <div id="battlepass-shop-wrap" class="bp-section"></div>
       </section>
 
       <section id="view-play" class="hub-view active">
@@ -78,7 +79,6 @@
           </div>
           <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
         </div>
-
         <div class="modes-grid">
           <button type="button" class="mode-tile" data-mode="virtual">
             <div class="tile-emoji-box">🎲</div>
@@ -89,6 +89,7 @@
               <span class="tile-cta pc-only-cta">ИГРАТЬ →</span>
             </div>
           </button>
+
           <button type="button" class="mode-tile" data-mode="physical">
             <div class="tile-emoji-box">✋</div>
             <div class="tile-body">
@@ -109,8 +110,6 @@
             </div>
           </button>
         </div>
-
-        <div id="daily-quests-home-wrap" class="quests-section hidden"></div>
 
         <div class="news-feed-section">
           <div class="news-feed-header">
@@ -153,6 +152,10 @@
                 <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
                   <input type="text" id="profile-nickname-input" class="player-input" maxlength="16" placeholder="Никнейм">
                   <button type="button" id="btn-save-nickname" class="btn btn-primary btn-sm">ОК</button>
+                </div>
+                <div class="profile-id-bar">
+                  <span class="profile-id-label">ID: <strong id="profile-friend-code">------</strong></span>
+                  <button type="button" id="btn-copy-my-id" class="btn btn-secondary btn-sm">📋 СКОПИРОВАТЬ</button>
                 </div>
               </div>
             </div>
@@ -262,14 +265,17 @@
           </div>
         </section>
 
-        <section class="scorecard-panel">
-          <div class="table-wrapper">
-            <table id="score-table" class="score-table">
-              <thead id="score-thead"></thead>
-              <tbody id="score-tbody"></tbody>
-            </table>
-          </div>
-        </section>
+        <div class="score-column-stack">
+          <section class="scorecard-panel">
+            <div class="table-wrapper">
+              <table id="score-table" class="score-table">
+                <thead id="score-thead"></thead>
+                <tbody id="score-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+          <div id="pc-ingame-quests" class="pc-ingame-quests hidden"></div>
+        </div>
       </div>
       <div id="mobile-bottom-dock" class="mobile-bottom-dock"></div>
     </main>
@@ -281,11 +287,11 @@
       <span class="ios-nav-ico">🔒</span>
       <span class="ios-nav-lbl">Магазин</span>
     </button>
-    <button type="button" id="btn-ios-play-tab" class="ios-nav-item active" data-nav-tab="play">
+    <button type="button" class="ios-nav-item active" data-nav-tab="play">
       <img src="logo.svg" alt="Играть" class="ios-nav-logo">
       <span class="ios-nav-lbl">Играть</span>
     </button>
-    <button type="button" id="btn-ios-profile-tab" class="ios-nav-item" data-nav-tab="profile">
+    <button type="button" class="ios-nav-item" data-nav-tab="profile">
       <span class="ios-nav-ico">👤</span>
       <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
     </button>
@@ -332,6 +338,7 @@
               <span id="lobby-room-code" class="room-code-display">----</span>
             </div>
             <div class="room-banner-actions">
+              <button id="btn-invite-friends-open" class="btn btn-primary btn-sm hidden">👥 ДРУЗЬЯ</button>
               <button id="btn-copy-code" class="btn btn-secondary btn-sm">📋 КОД</button>
               <button id="btn-copy-link" class="btn btn-secondary btn-sm">🔗 ССЫЛКА</button>
             </div>
@@ -363,7 +370,21 @@
           <div id="case-result-box" class="case-result-box"></div>
         </div>
       </div>
-      <button id="btn-spin-case" class="btn btn-primary btn-lg w-full case-spin-footer-btn">ОТКРЫТЬ ЗА 100 $</button>
+      <div class="case-footer-actions">
+        <button id="btn-spin-case" class="btn btn-primary btn-lg">ОТКРЫТЬ ЗА 100 $</button>
+        <button id="btn-open-luck-picker" class="btn btn-luck btn-lg">🍀 С УДАЧЕЙ • 100 $</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-case-luck" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🍀 ВЫБОР УДАЧИ</h2>
+        <button type="button" id="btn-close-case-luck" class="icon-btn">✕</button>
+      </div>
+      <p class="dice-hint" style="text-align:left;margin-bottom:10px;">Выберите заряд удачи (списывается 1 шт. + 100 $):</p>
+      <div id="case-luck-options-grid" class="luck-options-grid"></div>
     </div>
   </div>
 
@@ -449,6 +470,28 @@
     </div>
   </div>
 
+  <div id="modal-invite-friends" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>👥 ПРИГЛАСИТЬ ДРУЗЕЙ</h2>
+        <button type="button" id="btn-close-invite-friends" class="icon-btn">✕</button>
+      </div>
+      <div id="invite-friends-list" class="friends-list"></div>
+    </div>
+  </div>
+
+  <div id="modal-room-invite" class="modal-backdrop" data-locked="true">
+    <div class="modal-card text-center">
+      <div class="guest-lock-icon">🎮</div>
+      <h2 class="modal-display-title">ПРИГЛАШЕНИЕ В ИГРУ</h2>
+      <p id="room-invite-text" class="dice-hint" style="margin:10px 0 16px;"></p>
+      <div class="online-choice-grid">
+        <button type="button" id="btn-accept-room-invite" class="btn btn-primary btn-lg">ПРИНЯТЬ</button>
+        <button type="button" id="btn-decline-room-invite" class="btn btn-secondary btn-lg">ЗАКРЫТЬ</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-trade" class="modal-backdrop">
     <div class="modal-card wide">
       <div class="modal-header">
@@ -474,6 +517,10 @@
   <script src="js/05-cosmetics.js"></script>
   <script src="js/10-scene3d.js"></script>
   <script src="js/11-textures-skins.js"></script>
+  <script src="js/12-news.js"></script>
+  <script src="js/13-quests.js"></script>
+  <script src="js/14-battlepass.js"></script>
+  <script src="js/15-social-trade.js"></script>
   <script src="js/06-game-render.js"></script>
   <script src="js/07-game-core.js"></script>
   <script src="js/08-network.js"></script>
