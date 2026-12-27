@@ -70,7 +70,7 @@ function renderPlayersSetup() {
 function resetTurn() {
   state.held = [false, false, false, false, false];
   state.rollsLeft = 3;
-  state.hasRolledThisTurn = false;
+  state.hasRolledThisTurn = state.mode === 'physical';
   state.highlightedIndices = [];
   state.previewIndices = [];
   state.lastAnnouncedKey = '';
@@ -95,7 +95,10 @@ function startGame() {
 
   document.getElementById('modal-mode-setup').classList.remove('active');
   document.getElementById('screen-setup').classList.remove('active');
-  document.getElementById('screen-game').classList.add('active');
+  const gameEl = document.getElementById('screen-game');
+  gameEl.classList.toggle('is-physical-mode', state.mode === 'physical');
+  gameEl.classList.add('active');
+  document.getElementById('btn-reactions-toggle')?.classList.add('hidden');
   document.body.classList.add('in-game-mode');
   window.scrollTo(0, 0);
   renderAll();
@@ -141,7 +144,6 @@ function toggleHold(index) {
   updateRollControls();
   if (state.mode === 'online') broadcastState(false, '');
 }
-
 function selectCategory(categoryId) {
   if (!isMyTurn() || !state.hasRolledThisTurn) return;
 
@@ -154,7 +156,7 @@ function selectCategory(categoryId) {
   }
 
   player.scores[categoryId] = calculateScore(categoryId, state.dice);
-  state.lastScoredCell = state.currentPlayerIndex + ':' + categoryId;
+  state.lastScoredCell = state.currentPlayerIndex + '_' + categoryId;
   state.lastScoredPlayerIdx = state.currentPlayerIndex;
   sound.score();
 
@@ -179,6 +181,7 @@ function selectCategory(categoryId) {
   state.lastActionId = net.myId + '_' + Date.now();
   if (state.mode === 'online') broadcastState(false, nextMsg);
 }
+
 function endGame() {
   sound.win();
   renderScoreTable();
