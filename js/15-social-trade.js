@@ -2,6 +2,8 @@ const socialState = {
   friendsData: {},
   friendRefs: {},
   inviteModalOpen: false,
+  friendsModalOpen: false,
+  activeFriendsTab: 'list',
   pendingInvite: null
 };
 
@@ -9,6 +11,10 @@ function getPresenceMeta(presence) {
   if (presence === 'in_game') return { cls: 'in_game', label: 'В игре', rank: 1 };
   if (presence === 'online') return { cls: 'online', label: 'В сети', rank: 0 };
   return { cls: 'offline', label: 'Не в сети', rank: 2 };
+}
+
+function isCurrentlyInMatch() {
+  return Boolean(document.getElementById('screen-game')?.classList.contains('active'));
 }
 
 function syncFriendsLiveListeners(friendUids) {
@@ -35,19 +41,37 @@ function syncFriendsLiveListeners(friendUids) {
   });
 }
 
-async function sendFriendRequestByUid(targetUid) {
+async function sendFriendRequestByUid(targetUid, targetNameHint = '') {
   if (!isUserLoggedIn() || !targetUid || targetUid === authState.user.uid) return;
   if (authState.profile.friends && authState.profile.friends[targetUid]) {
     showToast('Этот игрок уже у вас в друзьях');
     return;
   }
+  if (authState.profile.sentRequests && authState.profile.sentRequests[targetUid]) {
+    showToast('Заявка этому игроку уже отправлена');
+    return;
+  }
+
+  let targetName = targetNameHint;
+  if (!targetName) {
+    try {
+      const tSnap = await rtdb.ref('users/' + targetUid + '/nickname').get();
+      if (tSnap.exists()) targetName = tSnap.val();
+    } catch (e) {}
+  }
+
   const myUid = authState.user.uid;
   const myNick = authState.profile.nickname || authState.user.displayName || 'Игрок';
+  const now = Date.now();
+
   await rtdb.ref('users/' + targetUid + '/friendRequests/' + myUid).set({
-    uid: myUid,
-    name: myNick,
-    ts: Date.now()
+    uid: myUid, name: myNick, ts: now
   }).catch(() => {});
+
+  await rtdb.ref('users/' + myUid + '/sentRequests/' + targetUid).set({
+    uid: targetUid, name: targetName || 'Игрок', ts: now
+  }).catch(() => {});
+
   showToast('Заявка в друзья отправлена!');
 }
 
@@ -64,6 +88,7 @@ async function sendFriendRequestByCode(rawCode) {
   }
 
   let targetUid = '';
+  let targetName = '';
   try {
     const snap = await rtdb.ref('friendCodes/' + code).get();
     if (snap.exists()) targetUid = snap.val();
@@ -73,7 +98,11 @@ async function sendFriendRequestByCode(rawCode) {
     try {
       const usersSnap = await rtdb.ref('users').orderByChild('friendCode').equalTo(code).get();
       if (usersSnap.exists()) {
-        usersSnap.forEach(ch => { targetUid = ch.key; });
+        usersSnap.forEach(ch => {
+          targetUid = ch.key;
+          const v = ch.val();
+          if (v && v.nickname) targetName = v.nickname;
+        });
       }
     } catch (e) {}
   }
@@ -82,68 +111,150 @@ async function sendFriendRequestByCode(rawCode) {
     showToast('Игрок с ID ' + code + ' не найден');
     return;
   }
-  await sendFriendRequestByUid(targetUid);
+  await sendFriendRequestByUid(targetUid, targetName);
 }
 
+async function acceptFriendRequest(fromUid) {
+  if (!isUserLoggedIn() || !fromUid) return;
+  const myUid = authState.user.uid;
+  await rtdb.ref('users/' + myUid + '/friends/' + fromUid).set(true).catch(() => {});
+  await rtdb.ref('users/' + fromUid + '/friends/' + myUid).set(true).catch(() => {});
+  await rtdb.ref('users/' + myUid + '/friendRequests/' + fromUid).remove().catch(() => {});
+  await rtdb.ref('users/' + fromUid + '/sentRequests/' + myUid).remove().catch(() => {});
+  showToast('Игрок добавлен в друзья!');
+}
 
 async function declineFriendRequest(fromUid) {
   if (!isUserLoggedIn() || !fromUid) return;
-  await rtdb.ref('users/' + authState.user.uid + '/friendRequests/' + fromUid).remove().catch(() => {});
+  const myUid = authState.user.uid;
+  await rtdb.ref('users/' + myUid + '/friendRequests/' + fromUid).remove().catch(() => {});
+  await rtdb.ref('users/' + fromUid + '/sentRequests/' + myUid).remove().catch(() => {});
+}
+
+async function cancelSentFriendRequest(targetUid) {
+  if (!isUserLoggedIn() || !targetUid) return;
+  const myUid = authState.user.uid;
+  await rtdb.ref('users/' + myUid + '/sentRequests/' + targetUid).remove().catch(() => {});
+  await rtdb.ref('users/' + targetUid + '/friendRequests/' + myUid).remove().catch(() => {});
+  showToast('Заявка отменена');
+}
+
+async function removeFriendByUid(friendUid) {
+  if (!isUserLoggedIn() || !friendUid) return;
+  if (!confirm('Удалить игрока из друзей?')) return;
+  const myUid = authState.user.uid;
+  await rtdb.ref('users/' + myUid + '/friends/' + friendUid).remove().catch(() => {});
+  await rtdb.ref('users/' + friendUid + '/friends/' + myUid).remove().catch(() => {});
+  showToast('Игрок удалён из друзей');
+}
+
+function updateFriendsNavButtons() {
+  const logged = isUserLoggedIn();
+  const reqCount = logged && authState.profile.friendRequests
+    ? Object.keys(authState.profile.friendRequests).length : 0;
+
+  ['btn-pc-friends', 'btn-mob-game-friends'].forEach(id => {
+    document.getElementById(id)?.classList.toggle('hidden', !logged);
+  });
+
+  ['pc-friends-badge', 'mob-game-friends-badge', 'prof-friends-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = String(reqCount);
+    el.classList.toggle('hidden', reqCount === 0);
+  });
+}
+
+function switchFriendsModalTab(tabName) {
+  const isReq = tabName === 'requests';
+  socialState.activeFriendsTab = isReq ? 'requests' : 'list';
+
+  const pill = document.getElementById('friends-slider-pill');
+  if (pill) pill.style.transform = isReq ? 'translateX(100%)' : 'translateX(0%)';
+
+  document.querySelectorAll('[data-friends-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.friendsTab === socialState.activeFriendsTab);
+  });
+  document.getElementById('friends-tab-list')?.classList.toggle('active', !isReq);
+  document.getElementById('friends-tab-requests')?.classList.toggle('active', isReq);
+}
+
+function openFriendsModal(defaultTab = 'list') {
+  if (!isUserLoggedIn()) {
+    showToast('Войдите через Google, чтобы открыть друзей');
+    return;
+  }
+  const modal = document.getElementById('modal-friends');
+  if (!modal) return;
+  socialState.friendsModalOpen = true;
+  renderFriendsSectionUI();
+  switchFriendsModalTab(defaultTab);
+  modal.classList.add('active');
 }
 
 function renderFriendsSectionUI() {
-  const sec = document.getElementById('profile-friends-section');
-  if (!sec || !isUserLoggedIn()) return;
+  updateFriendsNavButtons();
+  if (!isUserLoggedIn()) return;
 
   const p = authState.profile;
-  const reqs = Object.values(p.friendRequests || {});
   const friendUids = Object.keys(p.friends || {});
+  const incomingReqs = Object.values(p.friendRequests || {});
+  const sentReqs = Object.values(p.sentRequests || {});
+
   syncFriendsLiveListeners(friendUids);
 
-  let reqsHtml = '';
-  if (reqs.length > 0) {
-    reqsHtml += '<div class="friends-list" style="margin-bottom:6px;">';
-    reqs.forEach(r => {
-      reqsHtml +=
+  const listCntEl = document.getElementById('friends-tab-count');
+  const reqCntEl = document.getElementById('requests-tab-count');
+  if (listCntEl) listCntEl.textContent = String(friendUids.length);
+  if (reqCntEl) reqCntEl.textContent = String(incomingReqs.length);
+
+  renderFriendsListRows();
+  renderFriendsRequestsBox(incomingReqs, sentReqs);
+}
+
+function renderFriendsRequestsBox(incomingReqs, sentReqs) {
+  const box = document.getElementById('friends-requests-box');
+  if (!box) return;
+
+  let incHtml = '<div class="req-group-title">ВХОДЯЩИЕ ЗАПРОСЫ (' + incomingReqs.length + ')</div>';
+  if (incomingReqs.length === 0) {
+    incHtml += '<p class="dice-hint" style="text-align:left;margin-bottom:10px;">Нет входящих запросов в друзья</p>';
+  } else {
+    incHtml += '<div class="friends-list" style="margin-bottom:12px;">';
+    incomingReqs.forEach(r => {
+      incHtml +=
         '<div class="friend-row" style="border-color:var(--accent-primary);">' +
-          '<span class="friend-name">📩 Заявка: ' + r.name + '</span>' +
+          '<span class="friend-name">' + (r.name || 'Игрок') + '</span>' +
           '<div class="friend-actions">' +
-            '<button type="button" class="btn btn-primary btn-sm" data-acc-fr="' + r.uid + '">✓</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-acc-fr="' + r.uid + '">✓ ПРИНЯТЬ</button>' +
             '<button type="button" class="btn btn-secondary btn-sm" data-dec-fr="' + r.uid + '">✕</button>' +
           '</div>' +
         '</div>';
     });
-    reqsHtml += '</div>';
+    incHtml += '</div>';
   }
 
-  sec.innerHTML =
-    '<span class="field-label">ДРУЗЬЯ (' + friendUids.length + ')</span>' +
-    '<div class="friend-add-bar">' +
-      '<input type="text" id="inp-friend-code" class="friend-code-inp" maxlength="6" placeholder="ID ДРУГА">' +
-      '<button type="button" id="btn-paste-friend-id" class="btn btn-secondary btn-sm">ВСТАВИТЬ</button>' +
-      '<button type="button" id="btn-add-friend-id" class="btn btn-primary btn-sm">ДОБАВИТЬ</button>' +
-    '</div>' +
-    reqsHtml +
-    '<div id="friends-live-list" class="friends-list"></div>';
+  let sentHtml = '<div class="req-group-title">ОТПРАВЛЕННЫЕ ЗАПРОСЫ (' + sentReqs.length + ')</div>';
+  if (sentReqs.length === 0) {
+    sentHtml += '<p class="dice-hint" style="text-align:left;">Нет исходящих запросов</p>';
+  } else {
+    sentHtml += '<div class="friends-list">';
+    sentReqs.forEach(s => {
+      sentHtml +=
+        '<div class="friend-row">' +
+          '<span class="friend-name">' + (s.name || 'Игрок') + '</span>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-can-fr="' + s.uid + '">ОТМЕНИТЬ</button>' +
+        '</div>';
+    });
+    sentHtml += '</div>';
+  }
 
-  sec.querySelector('#btn-paste-friend-id')?.addEventListener('click', async () => {
-    try {
-      const txt = await navigator.clipboard.readText();
-      const inp = sec.querySelector('#inp-friend-code');
-      if (inp && txt) inp.value = txt.trim().slice(0, 6).toUpperCase();
-    } catch (e) {
-      showToast('Вставьте код вручную (Ctrl+V)');
-    }
-  });
-  sec.querySelector('#btn-add-friend-id')?.addEventListener('click', () => {
-    const inp = sec.querySelector('#inp-friend-code');
-    if (inp) sendFriendRequestByCode(inp.value);
-  });
-  sec.querySelectorAll('[data-acc-fr]').forEach(b => b.addEventListener('click', () => acceptFriendRequest(b.dataset.accFr)));
-  sec.querySelectorAll('[data-dec-fr]').forEach(b => b.addEventListener('click', () => declineFriendRequest(b.dataset.decFr)));
-
-  renderFriendsListRows();
+  box.innerHTML = '<div>' + incHtml + '</div><div>' + sentHtml + '</div>';
+  box.querySelectorAll('[data-acc-fr]').forEach(b => b.addEventListener('click', () => acceptFriendRequest(b.dataset.accFr)));
+  box.querySelectorAll('[data-dec-fr]').forEach(b => b.addEventListener('click', () => declineFriendRequest(b.dataset.decFr)));
+  box.querySelectorAll('[data-can-fr]').forEach(b => b.addEventListener('click', () => cancelSentFriendRequest(b.dataset.canFr)));
 }
+
 function getSortedFriendsEntries() {
   if (!isUserLoggedIn() || !authState.profile.friends) return [];
   const uids = Object.keys(authState.profile.friends);
@@ -164,11 +275,23 @@ function renderFriendsListRows() {
     return;
   }
 
+  const inMatch = isCurrentlyInMatch();
   list.innerHTML = '';
+
   entries.forEach(({ uid, data, meta }) => {
     const row = document.createElement('div');
     row.className = 'friend-row';
     const name = data.nickname || 'Игрок';
+
+    let actionsHtml = '';
+    if (!inMatch) {
+      if (net.roomCode && data.presence === 'online') {
+        actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" title="Пригласить в комнату" data-inv-uid="' + uid + '">🎮</button>';
+      }
+      actionsHtml += '<button type="button" class="btn btn-primary btn-sm" title="Обмен предметами" data-trade-uid="' + uid + '">🔄 ТРЕЙД</button>';
+    }
+    actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" title="Удалить из друзей" data-del-uid="' + uid + '">🗑️</button>';
+
     row.innerHTML =
       '<div class="friend-info">' +
         '<span class="friend-status-dot ' + meta.cls + '"></span>' +
@@ -177,11 +300,22 @@ function renderFriendsListRows() {
           '<span class="friend-state-txt">' + meta.label + '</span>' +
         '</div>' +
       '</div>' +
-      '<div class="friend-actions">' +
-        '<button type="button" class="btn btn-primary btn-sm" data-trade-uid="' + uid + '">🔄 ТРЕЙД</button>' +
-      '</div>';
+      '<div class="friend-actions">' + actionsHtml + '</div>';
+
     row.querySelector('.friend-name').textContent = name;
-    row.querySelector('[data-trade-uid]')?.addEventListener('click', () => openTradeComposer(uid, data, null));
+    row.querySelector('[data-inv-uid]')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      const myNick = authState.profile.nickname || authState.user.displayName || 'Игрок';
+      await rtdb.ref('users/' + uid + '/roomInvite').set({
+        fromUid: authState.user.uid, fromName: myNick, code: net.roomCode, ts: Date.now()
+      }).catch(() => {});
+      showToast('Приглашение отправлено!');
+    });
+    row.querySelector('[data-trade-uid]')?.addEventListener('click', () => {
+      document.getElementById('modal-friends')?.classList.remove('active');
+      openTradeComposer(uid, data, null);
+    });
+    row.querySelector('[data-del-uid]')?.addEventListener('click', () => removeFriendByUid(uid));
     list.appendChild(row);
   });
 }
@@ -238,6 +372,7 @@ function renderInviteFriendsList() {
     list.appendChild(row);
   });
 }
+
 function handleIncomingSocialAlerts(profile) {
   if (!profile || !authState.user) return;
   const myUid = authState.user.uid;
@@ -245,7 +380,7 @@ function handleIncomingSocialAlerts(profile) {
   if (profile.roomInvite && profile.roomInvite.code) {
     const inv = profile.roomInvite;
     rtdb.ref('users/' + myUid + '/roomInvite').remove().catch(() => {});
-    if (Date.now() - (inv.ts || 0) < 120000) {
+    if (Date.now() - (inv.ts || 0) < 120000 && !isCurrentlyInMatch()) {
       socialState.pendingInvite = inv;
       const modal = document.getElementById('modal-room-invite');
       const txt = document.getElementById('room-invite-text');
@@ -254,12 +389,12 @@ function handleIncomingSocialAlerts(profile) {
     }
   }
 
-  if (profile.tradeOffer && profile.tradeOffer.fromUid) {
+  if (profile.tradeOffer && profile.tradeOffer.fromUid && !isCurrentlyInMatch()) {
     openIncomingTradeReview(profile.tradeOffer);
   }
 }
 
-function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet, onToggle) {
+function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet) {
   const grid = document.createElement('div');
   grid.className = 'trade-items-grid';
   if (!itemsList || itemsList.length === 0) {
@@ -283,7 +418,6 @@ function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet, onToggle
       if (selectedSet.has(invKey)) selectedSet.delete(invKey);
       else selectedSet.add(invKey);
       btn.classList.toggle('selected', selectedSet.has(invKey));
-      if (typeof onToggle === 'function') onToggle();
     });
     grid.appendChild(btn);
   });
@@ -293,6 +427,10 @@ function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet, onToggle
 }
 
 async function openTradeComposer(friendUid, friendData, initialOffer = null) {
+  if (isCurrentlyInMatch()) {
+    showToast('Нельзя отправлять трейды во время партии');
+    return;
+  }
   const modal = document.getElementById('modal-trade');
   const body = document.getElementById('trade-modal-body');
   if (!modal || !body || !isUserLoggedIn()) return;
@@ -363,7 +501,7 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
   modal.classList.add('active');
 }
 
-function formatTradeListHtml(itemsArr, varsMap) {
+function formatTradeListHtml(itemsArr) {
   if (!itemsArr || itemsArr.length === 0) return '<p class="dice-hint">Ничего (Подарок)</p>';
   return itemsArr.map(k => {
     const p = parseInventoryKey(k);
@@ -386,8 +524,8 @@ function openIncomingTradeReview(offer) {
   body.innerHTML =
     '<p class="dice-hint" style="text-align:left;">' + headerTxt + '</p>' +
     '<div class="trade-split-grid">' +
-      '<div class="trade-col-box"><div class="trade-col-title">ВЫ ОТДАЁТЕ:</div>' + formatTradeListHtml(offer.wantItems, offer.wantVars) + '</div>' +
-      '<div class="trade-col-box"><div class="trade-col-title">ВЫ ПОЛУЧАЕТЕ:</div>' + formatTradeListHtml(offer.giveItems, offer.giveVars) + '</div>' +
+      '<div class="trade-col-box"><div class="trade-col-title">ВЫ ОТДАЁТЕ:</div>' + formatTradeListHtml(offer.wantItems) + '</div>' +
+      '<div class="trade-col-box"><div class="trade-col-title">ВЫ ПОЛУЧАЕТЕ:</div>' + formatTradeListHtml(offer.giveItems) + '</div>' +
     '</div>' +
     '<div class="trade-actions-bar">' +
       '<button type="button" id="btn-trade-accept" class="btn btn-primary">✓ ПРИНЯТЬ</button>' +
@@ -487,9 +625,14 @@ async function openPlayerProfileModal(playerObj) {
   let friendBtnHtml = '';
   if (!isGuest && isUserLoggedIn() && peerId !== authState.user.uid) {
     const alreadyFriend = Boolean(authState.profile.friends && authState.profile.friends[peerId]);
-    friendBtnHtml = alreadyFriend
-      ? '<span class="badge" style="align-self:center;">✓ ВЫ ДРУЗЬЯ</span>'
-      : '<button type="button" id="btn-modal-add-friend" class="btn btn-primary btn-sm w-full">➕ ДОБАВИТЬ В ДРУЗЬЯ</button>';
+    const alreadySent = Boolean(authState.profile.sentRequests && authState.profile.sentRequests[peerId]);
+    if (alreadyFriend) {
+      friendBtnHtml = '<span class="badge" style="align-self:center;">✓ ВЫ ДРУЗЬЯ</span>';
+    } else if (alreadySent) {
+      friendBtnHtml = '<span class="badge" style="align-self:center;">⏳ ЗАЯВКА ОТПРАВЛЕНА</span>';
+    } else {
+      friendBtnHtml = '<button type="button" id="btn-modal-add-friend" class="btn btn-primary btn-sm w-full">➕ ДОБАВИТЬ В ДРУЗЬЯ</button>';
+    }
   }
 
   const statsHtml = !isGuest && profileData
@@ -520,8 +663,7 @@ async function openPlayerProfileModal(playerObj) {
   body.querySelector('#btn-modal-add-friend')?.addEventListener('click', (e) => {
     e.currentTarget.disabled = true;
     e.currentTarget.textContent = 'ЗАЯВКА ОТПРАВЛЕНА';
-    sendFriendRequestByUid(peerId);
+    sendFriendRequestByUid(peerId, displayNick);
   });
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(body);
 }
-
