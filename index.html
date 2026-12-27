@@ -37,6 +37,7 @@
 
       <div class="topbar-actions">
         <button type="button" id="btn-pc-rules" class="btn btn-secondary btn-sm">📖 ПРАВИЛА</button>
+        <button type="button" id="btn-pc-friends" class="btn btn-secondary btn-sm hidden">👥 ДРУЗЬЯ <span id="pc-friends-badge" class="nav-notif-badge hidden">0</span></button>
         <button type="button" id="btn-pc-profile" class="btn btn-primary btn-sm profile-nav-btn" data-nav-tab="profile">ВОЙТИ</button>
         <button type="button" id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
@@ -148,14 +149,14 @@
                     <strong id="profile-nickname-text" class="profile-nick-val">Игрок</strong>
                   </div>
                   <button type="button" id="btn-edit-nickname" class="icon-btn-mini" title="Изменить ник">✏️</button>
+                  <div class="profile-id-inline">
+                    <span class="profile-id-txt">ID: <strong id="profile-friend-code">------</strong></span>
+                    <button type="button" id="btn-copy-my-id" class="icon-btn-mini" title="Скопировать ID">📋</button>
+                  </div>
                 </div>
                 <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
                   <input type="text" id="profile-nickname-input" class="player-input" maxlength="16" placeholder="Никнейм">
                   <button type="button" id="btn-save-nickname" class="btn btn-primary btn-sm">ОК</button>
-                </div>
-                <div class="profile-id-bar">
-                  <span class="profile-id-label">ID: <strong id="profile-friend-code">------</strong></span>
-                  <button type="button" id="btn-copy-my-id" class="btn btn-secondary btn-sm">📋 СКОПИРОВАТЬ</button>
                 </div>
               </div>
             </div>
@@ -217,7 +218,7 @@
               </div>
             </div>
 
-            <div id="profile-friends-section" class="friends-section"></div>
+            <button type="button" id="btn-profile-open-friends" class="btn btn-secondary w-full">👥 ДРУЗЬЯ И ЗАПРОСЫ <span id="prof-friends-badge" class="nav-notif-badge hidden">0</span></button>
 
             <button type="button" id="btn-mob-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
           </div>
@@ -233,7 +234,10 @@
           <div class="mob-game-topbar">
             <button type="button" id="btn-mob-game-back" class="btn btn-secondary btn-sm">← НАЗАД</button>
             <span class="mob-game-title">ЯХТА</span>
-            <button type="button" id="btn-mob-game-settings" class="icon-btn" aria-label="Настройки">⚙️</button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" id="btn-mob-game-friends" class="icon-btn hidden" aria-label="Друзья">👥<span id="mob-game-friends-badge" class="nav-notif-badge hidden">0</span></button>
+              <button type="button" id="btn-mob-game-settings" class="icon-btn" aria-label="Настройки">⚙️</button>
+            </div>
           </div>
 
           <div class="turn-banner">
@@ -499,6 +503,31 @@
         <button type="button" id="btn-close-trade" class="icon-btn">✕</button>
       </div>
       <div id="trade-modal-body" class="modal-body-stack"></div>
+    </div>
+  </div>
+
+    <div id="modal-friends" class="modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2>👥 ДРУЗЬЯ</h2>
+        <button type="button" id="btn-close-friends" class="icon-btn">✕</button>
+      </div>
+      <div class="friend-add-bar" style="margin-bottom:12px;">
+        <input type="text" id="inp-friend-code" class="friend-code-inp" maxlength="6" placeholder="ВВЕДИТЕ 6-ЗНАЧНЫЙ ID">
+        <button type="button" id="btn-paste-friend-id" class="btn btn-secondary btn-sm">ВСТАВИТЬ</button>
+        <button type="button" id="btn-add-friend-id" class="btn btn-primary btn-sm">ДОБАВИТЬ</button>
+      </div>
+      <div class="rules-slider-bar" role="tablist" style="margin-bottom:12px;">
+        <div id="friends-slider-pill" class="rules-slider-pill"></div>
+        <button type="button" class="rules-slider-btn active" data-friends-tab="list">СПИСОК ДРУЗЕЙ (<span id="friends-tab-count">0</span>)</button>
+        <button type="button" class="rules-slider-btn" data-friends-tab="requests">ЗАПРОСЫ (<span id="requests-tab-count">0</span>)</button>
+      </div>
+      <div id="friends-tab-list" class="rules-slide-panel active">
+        <div id="friends-live-list" class="friends-list"></div>
+      </div>
+      <div id="friends-tab-requests" class="rules-slide-panel">
+        <div id="friends-requests-box" class="modal-body-stack"></div>
+      </div>
     </div>
   </div>
 
