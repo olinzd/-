@@ -7,6 +7,7 @@ const scene3d = {
   isMobileMode: false,
   tableMeshes: [],
   diceMeshes: [],
+  holdSlots: [],
   diceAnim: [],
   hoveredDieIndex: -1,
   camIndex: 0,
@@ -14,7 +15,8 @@ const scene3d = {
   lastTime: 0,
   raycaster: null,
   pointer: null,
-  textureCache: new Map()
+  textureCache: new Map(),
+  specialGlowTextures: {}
 };
 
 const TABLE_PALETTES = {
@@ -38,6 +40,85 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
+
+function createHoldCapsuleTexture(spanCount) {
+  const unitPx = 128;
+  const w = spanCount * unitPx;
+  const h = unitPx;
+  const cvs = document.createElement('canvas');
+  cvs.width = w;
+  cvs.height = h;
+  const ctx = cvs.getContext('2d');
+
+  const pad = 10;
+  const rad = 26;
+  const rw = w - pad * 2;
+  const rh = h - pad * 2;
+
+  ctx.beginPath();
+  ctx.moveTo(pad + rad, pad);
+  ctx.lineTo(pad + rw - rad, pad);
+  ctx.quadraticCurveTo(pad + rw, pad, pad + rw, pad + rad);
+  ctx.lineTo(pad + rw, pad + rh - rad);
+  ctx.quadraticCurveTo(pad + rw, pad + rh, pad + rw - rad, pad + rh);
+  ctx.lineTo(pad + rad, pad + rh);
+  ctx.quadraticCurveTo(pad, pad + rh, pad, pad + rh - rad);
+  ctx.lineTo(pad, pad + rad);
+  ctx.quadraticCurveTo(pad, pad, pad + rad, pad);
+  ctx.closePath();
+
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.92)';
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function getSpecialGlowTexture(variant) {
+  if (scene3d.specialGlowTextures[variant]) return scene3d.specialGlowTextures[variant];
+  const S = 256;
+  const cvs = document.createElement('canvas');
+  cvs.width = S;
+  cvs.height = S;
+  const ctx = cvs.getContext('2d');
+  const cx = S / 2;
+
+  if (variant === 'rainbow') {
+    const offsets = [
+      { dx: -18, dy: -16, c1: 'rgba(236, 72, 153, 0.72)', c2: 'rgba(236, 72, 153, 0)' },
+      { dx: 18, dy: -14, c1: 'rgba(56, 189, 248, 0.72)', c2: 'rgba(56, 189, 248, 0)' },
+      { dx: 0, dy: 20, c1: 'rgba(250, 204, 21, 0.72)', c2: 'rgba(250, 204, 21, 0)' }
+    ];
+    offsets.forEach(o => {
+      const g = ctx.createRadialGradient(cx + o.dx, cx + o.dy, 24, cx + o.dx, cx + o.dy, 114);
+      g.addColorStop(0, o.c1);
+      g.addColorStop(1, o.c2);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+    });
+  } else {
+    const g = ctx.createRadialGradient(cx, cx, 32, cx, cx, 124);
+    if (variant === 'gold') {
+      g.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+      g.addColorStop(0.55, 'rgba(250, 204, 21, 0.36)');
+      g.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(168, 85, 247, 0.85)');
+      g.addColorStop(0.55, 'rgba(107, 33, 168, 0.45)');
+      g.addColorStop(1, 'rgba(88, 28, 135, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+  }
+
+  const tex = new THREE.CanvasTexture(cvs);
+  scene3d.specialGlowTextures[variant] = tex;
+  return tex;
+}
 
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
@@ -115,25 +196,55 @@ function initScene3D() {
   scene3d.scene.add(rimMesh, boardMesh, inlayMesh);
   scene3d.tableMeshes = Array.of(boardMesh, rimMesh, inlayMesh);
 
-  const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
   const positions = Array.of(-2.5, -1.25, 0, 1.25, 2.5);
+  const stepX = 1.25;
+
+  // 15 заготовок капсул Холда: 5 одиночных, 4 двойных, 3 тройных, 2 четверных, 1 пятёрная
+  scene3d.holdSlots = [];
+  for (let len = 1; len <= 5; len++) {
+    const tex = createHoldCapsuleTexture(len);
+    const w = 1.18 + (len - 1) * stepX;
+    const geo = new THREE.PlaneGeometry(w, 1.22);
+    geo.rotateX(-Math.PI / 2);
+    for (let start = 0; start <= 5 - len; start++) {
+      const end = start + len - 1;
+      const cx = (positions.at(start) + positions.at(end)) / 2;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
+      const plane = new THREE.Mesh(geo, mat);
+      plane.position.set(cx, 0.012, 0.25);
+      plane.visible = false;
+      scene3d.scene.add(plane);
+      scene3d.holdSlots.push({ start, end, len, mesh: plane });
+    }
+  }
+
+  const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
+  const hintShellGeo = new THREE.BoxGeometry(1.085, 1.085, 1.085);
+  const hintEdgesGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.09, 1.09, 1.09));
+  const specAuraGeo = new THREE.PlaneGeometry(2.15, 2.15);
+
   for (let i = 0; i < 5; i++) {
     const px = positions.at(i);
     const mesh = new THREE.Mesh(boxGeo, buildCubeMaterials('classic', 'dark'));
     mesh.position.set(px, 0.54, 0.25);
     mesh.userData.dieIndex = i;
 
-    const ringGeo = new THREE.PlaneGeometry(1.38, 1.38);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0 });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.position.set(px, 0.01, 0.25);
+    // Полупрозрачная подсветка граней и рёбер для подсказок
+    const hintShellMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, depthWrite: false });
+    const hintShell = new THREE.Mesh(hintShellGeo, hintShellMat);
+    const hintEdgesMat = new THREE.LineBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0 });
+    const hintEdges = new THREE.LineSegments(hintEdgesGeo, hintEdgesMat);
+    mesh.add(hintShell, hintEdges);
 
-    scene3d.scene.add(mesh, ringMesh);
-    scene3d.diceMeshes.push({ mesh, ringMesh, baseX: px, baseZ: 0.25 });
+    // Нарисованный световой ореол для особых вариантов (Золото / Тень / Радуга)
+    const specAuraMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const specAura = new THREE.Mesh(specAuraGeo, specAuraMat);
+    specAura.position.set(px, 0.54, 0.25);
+
+    scene3d.scene.add(mesh, specAura);
+    scene3d.diceMeshes.push({ mesh, hintShell, hintEdges, specAura, specVariant: '', baseX: px, baseZ: 0.25 });
     scene3d.diceAnim.push({
-      active: false,
-      t: 0,
+      active: false, t: 0,
       startRot: Array.of(0, 0, 0),
       targetRot: Array.of(0, 0, 0),
       spin: Array.of(0, 0, 0)
@@ -224,36 +335,72 @@ function syncScene3DTheme() {
   }
 }
 
+function updateHoldCapsules() {
+  if (!scene3d.holdSlots.length) return;
+  const activeRuns = [];
+  let i = 0;
+  while (i < 5) {
+    if (state.held.at(i)) {
+      const start = i;
+      while (i < 5 && state.held.at(i)) i++;
+      activeRuns.push({ start, end: i - 1 });
+    } else {
+      i++;
+    }
+  }
+
+  scene3d.holdSlots.forEach(slot => {
+    const matched = activeRuns.some(r => r.start === slot.start && r.end === slot.end);
+    slot.mesh.visible = matched;
+    slot.mesh.material.opacity = matched ? 0.95 : 0;
+  });
+}
+
 function syncScene3DDice(animate = false) {
   if (!scene3d.ready) initScene3D();
   if (!scene3d.ready) return;
   mountScene3DHost();
   syncScene3DTheme();
+  updateHoldCapsules();
 
   const theme = document.documentElement.getAttribute('data-theme') || 'dark';
   const activePlayer = state.players.at(state.currentPlayerIndex);
-  const vis = typeof resolveEquippedVisuals === 'function' ? resolveEquippedVisuals(activePlayer) : { diceSkin: 'classic' };
+  const vis = typeof resolveEquippedVisuals === 'function' ? resolveEquippedVisuals(activePlayer) : { diceSkin: 'classic', diceSpec: '' };
   const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
+  const specVariant = vis.diceSpec || '';
 
   state.dice.forEach((val, i) => {
     const slot = scene3d.diceMeshes.at(i);
     const anim = scene3d.diceAnim.at(i);
     if (!slot || !anim) return;
 
-    const skinKey = vis.diceSkin + (vis.diceSpec ? '__' + vis.diceSpec : '');
+    const skinKey = vis.diceSkin + (specVariant ? '__' + specVariant : '');
     if (slot.mesh.userData.skinKey !== skinKey || slot.mesh.userData.theme !== theme) {
       slot.mesh.material = buildCubeMaterials(skinKey, theme);
       slot.mesh.userData.skinKey = skinKey;
       slot.mesh.userData.theme = theme;
     }
 
+    if (slot.specVariant !== specVariant) {
+      slot.specVariant = specVariant;
+      if (specVariant) {
+        slot.specAura.material.map = getSpecialGlowTexture(specVariant);
+        slot.specAura.material.needsUpdate = true;
+        slot.specAura.visible = true;
+      } else {
+        slot.specAura.visible = false;
+        slot.specAura.material.opacity = 0;
+      }
+    }
+
     const baseEuler = FACE_EULERS[val] || Array.of(0, 0, 0);
     const isHeld = Boolean(state.held.at(i));
     const isPreview = hasPreview && state.previewIndices.includes(i);
     const isCombo = !hasPreview && state.highlightedIndices.includes(i);
+    const showHint = isPreview || isCombo;
 
-    slot.ringMesh.material.color.setHex(isHeld ? 0xfacc15 : 0x22c55e);
-    slot.ringMesh.material.opacity = (isHeld || isPreview || isCombo) ? 0.85 : 0;
+    slot.hintShell.material.opacity = isPreview ? 0.22 : (isCombo ? 0.14 : 0);
+    slot.hintEdges.material.opacity = showHint ? 0.88 : 0;
 
     if (animate && !isHeld && state.mode !== 'physical') {
       anim.active = true;
@@ -274,6 +421,7 @@ function loopScene3D(now) {
 
   const dt = Math.min(0.05, (now - (scene3d.lastTime || now)) / 1000);
   scene3d.lastTime = now;
+  const sec = now * 0.001;
 
   if (scene3d.isMobileMode) {
     scene3d.camera.position.set(0, 6.4, 3.6);
@@ -297,21 +445,11 @@ function loopScene3D(now) {
       );
       scene3d.camera.lookAt(camCfg.look.at(0), camCfg.look.at(1), camCfg.look.at(2));
     } else if (camCfg.type === 'orbit') {
-      const ang = now * 0.001 * camCfg.speed;
+      const ang = sec * camCfg.speed;
       scene3d.camera.position.set(Math.cos(ang) * camCfg.radius, camCfg.height, Math.sin(ang) * camCfg.radius);
       scene3d.camera.lookAt(0, 0, 0);
     }
   }
-
-  const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
-  scene3d.diceMeshes.forEach((slot, i) => {
-    const isPreview = hasPreview && state.previewIndices.includes(i);
-    const isHovered = !scene3d.isMobileMode && scene3d.hoveredDieIndex === i;
-    const targetScale = isPreview ? 1.16 : (isHovered ? 1.07 : 1.0);
-    const curScale = slot.mesh.scale.x;
-    const nextScale = curScale + (targetScale - curScale) * Math.min(1, dt * 14);
-    slot.mesh.scale.set(nextScale, nextScale, nextScale);
-  });
 
   scene3d.diceAnim.forEach((anim, i) => {
     if (!anim.active) return;
@@ -333,7 +471,32 @@ function loopScene3D(now) {
     }
   });
 
-  const sec = now * 0.001;
+  const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
+  const gleamPhase = typeof getGoldGleamPhase === 'function' ? getGoldGleamPhase(sec) : ((sec * 0.22) % 1);
+  const goldPeak = Math.max(0, 1 - Math.abs(gleamPhase - 0.52) * 3.1);
+
+  scene3d.diceMeshes.forEach((slot, i) => {
+    const isPreview = hasPreview && state.previewIndices.includes(i);
+    const isHovered = !scene3d.isMobileMode && scene3d.hoveredDieIndex === i;
+    const targetScale = isPreview ? 1.16 : (isHovered ? 1.07 : 1.0);
+    const curScale = slot.mesh.scale.x;
+    const nextScale = curScale + (targetScale - curScale) * Math.min(1, dt * 14);
+    slot.mesh.scale.set(nextScale, nextScale, nextScale);
+
+    if (slot.specVariant && slot.specAura.visible) {
+      slot.specAura.position.set(slot.mesh.position.x, slot.mesh.position.y + 0.04, slot.mesh.position.z);
+      slot.specAura.quaternion.copy(scene3d.camera.quaternion);
+      if (slot.specVariant === 'gold') {
+        slot.specAura.material.opacity = 0.14 + goldPeak * 0.44;
+      } else if (slot.specVariant === 'shadow') {
+        slot.specAura.material.opacity = 0.34 + 0.36 * (0.5 + 0.5 * Math.sin(sec * 1.8 + i * 0.7));
+      } else if (slot.specVariant === 'rainbow') {
+        slot.specAura.material.opacity = 0.45 + 0.42 * (0.5 + 0.5 * Math.sin(sec * 6.5 + i));
+        slot.specAura.rotation.z += dt * 1.6;
+      }
+    }
+  });
+
   scene3d.textureCache.forEach(tex => {
     if (tex && tex.userData && tex.userData.isAnimated) tex.userData.updateFrame(sec);
   });
