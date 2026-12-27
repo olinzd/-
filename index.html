@@ -66,6 +66,8 @@
             <button type="button" id="btn-buy-case-1" class="btn btn-primary btn-sm">100 $ • ОТКРЫТЬ</button>
           </div>
         </div>
+
+        <div id="battlepass-section" class="bp-section"></div>
       </section>
 
       <section id="view-play" class="hub-view active">
@@ -87,7 +89,6 @@
               <span class="tile-cta pc-only-cta">ИГРАТЬ →</span>
             </div>
           </button>
-
           <button type="button" class="mode-tile" data-mode="physical">
             <div class="tile-emoji-box">✋</div>
             <div class="tile-body">
@@ -107,6 +108,22 @@
               <span class="tile-cta pc-only-cta">ВОЙТИ →</span>
             </div>
           </button>
+        </div>
+
+        <div id="daily-quests-home-wrap" class="quests-section hidden"></div>
+
+        <div class="news-feed-section">
+          <div class="news-feed-header">
+            <h2 class="news-feed-title">📰 НОВОСТИ И ПАТЧИ</h2>
+            <div class="news-filter-tabs" id="news-filter-tabs">
+              <button type="button" class="news-filter-btn active" data-news-cat="all">Все</button>
+              <button type="button" class="news-filter-btn" data-news-cat="major">Крупные</button>
+              <button type="button" class="news-filter-btn" data-news-cat="minor">Обновления</button>
+              <button type="button" class="news-filter-btn" data-news-cat="patch">Хотфиксы</button>
+              <button type="button" class="news-filter-btn" data-news-cat="teaser">Тизеры</button>
+            </div>
+          </div>
+          <div id="news-feed-list" class="news-feed-list"></div>
         </div>
       </section>
       <section id="view-guest-auth" class="hub-view">
@@ -197,12 +214,15 @@
               </div>
             </div>
 
+            <div id="profile-friends-section" class="friends-section"></div>
+
             <button type="button" id="btn-mob-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
           </div>
           <button type="button" id="btn-google-logout" class="btn btn-secondary profile-side-logout">🚪 ВЫЙТИ</button>
         </div>
       </section>
     </main>
+
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
@@ -261,11 +281,11 @@
       <span class="ios-nav-ico">🔒</span>
       <span class="ios-nav-lbl">Магазин</span>
     </button>
-    <button type="button" class="ios-nav-item active" data-nav-tab="play">
+    <button type="button" id="btn-ios-play-tab" class="ios-nav-item active" data-nav-tab="play">
       <img src="logo.svg" alt="Играть" class="ios-nav-logo">
       <span class="ios-nav-lbl">Играть</span>
     </button>
-    <button type="button" class="ios-nav-item" data-nav-tab="profile">
+    <button type="button" id="btn-ios-profile-tab" class="ios-nav-item" data-nav-tab="profile">
       <span class="ios-nav-ico">👤</span>
       <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
     </button>
@@ -294,6 +314,7 @@
           <button id="btn-choose-create" class="btn btn-primary btn-lg w-full">✨ СОЗДАТЬ КОМНАТУ</button>
           <button id="btn-choose-join" class="btn btn-secondary btn-lg w-full">🔑 ВОЙТИ ПО КОДУ</button>
         </div>
+
         <div id="online-join-step" class="hidden" style="margin-top:12px;">
           <div class="players-section">
             <div class="section-label">
@@ -325,6 +346,7 @@
       </div>
     </div>
   </div>
+
   <div id="modal-case" class="modal-backdrop">
     <div class="modal-card xwide case-fixed-modal">
       <div class="modal-header">
@@ -414,6 +436,26 @@
         <button id="btn-close-player-profile" class="icon-btn">✕</button>
       </div>
       <div id="player-profile-modal-body" class="modal-body-stack"></div>
+    </div>
+  </div>
+
+  <div id="modal-news-detail" class="modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div id="news-modal-badges" class="news-modal-badges"></div>
+        <button type="button" id="btn-close-news-detail" class="icon-btn">✕</button>
+      </div>
+      <div id="news-modal-body" class="news-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="modal-trade" class="modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2>🔄 ОБМЕН С ДРУГОМ</h2>
+        <button type="button" id="btn-close-trade" class="icon-btn">✕</button>
+      </div>
+      <div id="trade-modal-body" class="modal-body-stack"></div>
     </div>
   </div>
 
