@@ -343,12 +343,69 @@ function drawHighTierSkinLayer(ctx, S, faceNum, baseSkin, themeName, t) {
     }
     return { pipColor: '#DC2626', borderColor: '#94A3B8', pipRadius: 21 };
   }
+  if (baseSkin === 'dice_tester_girl') {
+    const bg = ctx.createLinearGradient(0, 0, S, S);
+    bg.addColorStop(0, '#FEF9C3');
+    bg.addColorStop(0.55, '#FEF08A');
+    bg.addColorStop(1, '#FDE047');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, S, S);
+
+    ctx.save();
+    ctx.translate(S * 0.5, S * 0.53);
+    ctx.fillStyle = '#EA580C';
+    ctx.beginPath();
+    ctx.arc(0, -8, 72, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.lineTo(68, 76);
+    ctx.lineTo(-68, 76);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#FFEDD5';
+    ctx.beginPath();
+    ctx.arc(0, 8, 52, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#F97316';
+    ctx.beginPath();
+    ctx.arc(0, -10, 56, Math.PI, Math.PI * 2);
+    ctx.lineTo(46, 6);
+    ctx.lineTo(18, -12);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-18, -12);
+    ctx.lineTo(-46, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#7C2D12';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-20, 14, 10, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(20, 14, 10, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(-28, 26, 12, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(28, 26, 12, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#9A3412';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 31, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+
+    return { pipColor: '#B45309', borderColor: '#F59E0B', pipRadius: 19, pipRing: '#FEF9C3' };
+  }
 
   return drawSkinBaseLayer(ctx, S, faceNum, baseSkin, themeName, t);
 }
-function getGoldGleamPhase(t) {
-  return ((t * 110) % 512) / 512;
-}
+
 
 function applySpecialOverlayAndPips(ctx, S, faceNum, spec, meta, t) {
   const k = S / 256;
