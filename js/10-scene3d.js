@@ -8,6 +8,7 @@ const scene3d = {
   tableMeshes: [],
   diceMeshes: [],
   diceAnim: [],
+  hoveredDieIndex: -1,
   camIndex: 0,
   camTimer: 0,
   lastTime: 0,
@@ -37,6 +38,7 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
+
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
   const cvs = document.createElement('canvas');
@@ -88,6 +90,7 @@ function buildCubeMaterials(skinId, themeName) {
     return new THREE.MeshBasicMaterial({ map: tex });
   });
 }
+
 function initScene3D() {
   if (scene3d.ready || typeof THREE === 'undefined') return;
   scene3d.scene = new THREE.Scene();
@@ -149,10 +152,35 @@ function initScene3D() {
     }
   });
 
+  scene3d.renderer.domElement.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || window.innerWidth <= 820) {
+      scene3d.hoveredDieIndex = -1;
+      return;
+    }
+    if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) {
+      scene3d.hoveredDieIndex = -1;
+      return;
+    }
+    const rect = scene3d.renderer.domElement.getBoundingClientRect();
+    scene3d.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    scene3d.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    scene3d.raycaster.setFromCamera(scene3d.pointer, scene3d.camera);
+    const hits = scene3d.raycaster.intersectObjects(scene3d.diceMeshes.map(d => d.mesh));
+    const nextHover = hits.length > 0 ? hits.at(0).object.userData.dieIndex : -1;
+    scene3d.hoveredDieIndex = nextHover;
+    scene3d.renderer.domElement.style.cursor = nextHover >= 0 ? 'pointer' : 'default';
+  });
+
+  scene3d.renderer.domElement.addEventListener('pointerleave', () => {
+    scene3d.hoveredDieIndex = -1;
+    scene3d.renderer.domElement.style.cursor = 'default';
+  });
+
   scene3d.ready = true;
   mountScene3DHost();
   requestAnimationFrame(loopScene3D);
 }
+
 function mountScene3DHost() {
   if (!scene3d.ready) return;
   const isMobile = window.innerWidth <= 820;
@@ -226,8 +254,6 @@ function syncScene3DDice(animate = false) {
 
     slot.ringMesh.material.color.setHex(isHeld ? 0xfacc15 : 0x22c55e);
     slot.ringMesh.material.opacity = (isHeld || isPreview || isCombo) ? 0.85 : 0;
-    const sc = isPreview ? 1.15 : 1.0;
-    slot.mesh.scale.set(sc, sc, sc);
 
     if (animate && !isHeld && state.mode !== 'physical') {
       anim.active = true;
@@ -241,6 +267,7 @@ function syncScene3DDice(animate = false) {
     }
   });
 }
+
 function loopScene3D(now) {
   requestAnimationFrame(loopScene3D);
   if (!scene3d.ready || !document.getElementById('screen-game')?.classList.contains('active')) return;
@@ -275,6 +302,16 @@ function loopScene3D(now) {
       scene3d.camera.lookAt(0, 0, 0);
     }
   }
+
+  const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
+  scene3d.diceMeshes.forEach((slot, i) => {
+    const isPreview = hasPreview && state.previewIndices.includes(i);
+    const isHovered = !scene3d.isMobileMode && scene3d.hoveredDieIndex === i;
+    const targetScale = isPreview ? 1.16 : (isHovered ? 1.07 : 1.0);
+    const curScale = slot.mesh.scale.x;
+    const nextScale = curScale + (targetScale - curScale) * Math.min(1, dt * 14);
+    slot.mesh.scale.set(nextScale, nextScale, nextScale);
+  });
 
   scene3d.diceAnim.forEach((anim, i) => {
     if (!anim.active) return;
