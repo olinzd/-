@@ -56,7 +56,6 @@ function countPlayerYahtzees(player) {
   if (!player || !player.scores || player.scores.yahtzee !== 50) return 0;
   return 1 + Math.floor((player.yahtzeeBonus || 0) / 100);
 }
-
 function updateShopAccessLock() {
   const logged = isUserLoggedIn();
   const pcShopBtn = document.getElementById('btn-pc-shop-tab');
@@ -74,7 +73,6 @@ function updateShopAccessLock() {
     if (ico) ico.textContent = logged ? '🛒' : '🔒';
   }
 
-  // Если гость каким-то образом оказался на вкладке магазина — выкидываем на экран входа
   const shopView = document.getElementById('view-shop');
   if (!logged && shopView && shopView.classList.contains('active')) {
     if (typeof switchHubTab === 'function') switchHubTab('profile');
@@ -99,7 +97,6 @@ function renderProfileUI() {
     if (iosProfileLbl) iosProfileLbl.textContent = 'Войти';
     onlineNameWrap?.classList.remove('hidden');
 
-    // Если открыто окно профиля — переключаем на отдельное окно входа гостя
     if (document.getElementById('view-profile')?.classList.contains('active')) {
       if (typeof switchHubTab === 'function') switchHubTab('profile');
     }
@@ -109,7 +106,6 @@ function renderProfileUI() {
   const p = authState.profile;
   const prog = calcLevelProgress(p.xp || 0);
   const displayNick = p.nickname || authState.user.displayName || 'Игрок';
-
   if (pcNavBtn) {
     pcNavBtn.textContent = displayNick + ' • LVL ' + prog.level;
     pcNavBtn.className = 'btn btn-secondary btn-sm profile-nav-btn';
@@ -154,7 +150,6 @@ function renderProfileUI() {
     spinBtn.disabled = (p.money || 0) < (typeof CASE_PRICE !== 'undefined' ? CASE_PRICE : 100);
   }
 }
-
 function subscribeUserProfile(user) {
   if (authState.profileRef) {
     authState.profileRef.off();
@@ -209,7 +204,6 @@ function toggleNicknameEdit(editing) {
     if (input) { input.focus(); input.select(); }
   }
 }
-
 async function saveProfileNickname() {
   if (!isUserLoggedIn()) return;
   const input = document.getElementById('profile-nickname-input');
@@ -320,11 +314,10 @@ async function openPlayerProfileModal(playerObj) {
 
   modal.classList.add('active');
   const peerId = playerObj.peerId || '';
-  const isRegistered = peerId && !peerId.startsWith('guest_');
+  const isGuest = !peerId || peerId.startsWith('guest_');
 
-  let profileData = null;
-  if (isRegistered) {
-    body.innerHTML = '<p class="dice-hint text-center" style="padding:18px;">Загрузка профиля...</p>';
+  let profileData = playerObj.stats ? Object.assign({ nickname: playerObj.name }, playerObj.stats) : null;
+  if (!isGuest && isUserLoggedIn()) {
     try {
       const snap = await rtdb.ref('users/' + peerId).get();
       if (snap.exists()) profileData = snap.val();
@@ -350,13 +343,11 @@ async function openPlayerProfileModal(playerObj) {
 
   const dieHtml = typeof buildMiniDieHtml === 'function' ? buildMiniDieHtml(diceSkin, diceSpec, 48, 5) : '🎲';
   const fxLayer = (nickEffect && nickEffect !== 'default' && typeof buildNickEffectLayerHtml === 'function')
-    ? buildNickEffectLayerHtml(nickEffect, fxSpec, 7)
-    : '';
+    ? buildNickEffectLayerHtml(nickEffect, fxSpec, 7) : '';
   const emHtml = (emBaseId && typeof getStatusIconHtml === 'function')
-    ? '<span class="nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '') + '" style="position:relative;z-index:2;"> ' + getStatusIconHtml(emBaseId) + '</span>'
-    : '';
+    ? '<span class="nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '') + '" style="position:relative;z-index:2;"> ' + getStatusIconHtml(emBaseId) + '</span>' : '';
 
-  const statsHtml = profileData
+  const statsHtml = !isGuest && profileData
     ? '<div class="mc-xp-section">' +
         '<div class="mc-xp-header"><span class="mc-lvl-num">УРОВЕНЬ ' + prog.level + '</span><span class="mc-xp-text">' + prog.currentXp + ' / ' + prog.neededXp + ' XP</span></div>' +
         '<div class="mc-xp-bar"><div class="mc-xp-fill" style="width:' + prog.pct + '%"></div><div class="mc-xp-segments"></div></div>' +
@@ -374,15 +365,13 @@ async function openPlayerProfileModal(playerObj) {
       '<div class="profile-dice-preview" style="cursor:default;">' + dieHtml + '</div>' +
       '' +
         '<div class="profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '') + '" style="max-width:100%;">' +
-          fxLayer +
-          '<strong class="profile-nick-val" style="position:relative;z-index:2;"></strong>' +
-          emHtml +
+          fxLayer + '<strong class="profile-nick-val" style="position:relative;z-index:2;"></strong>' + emHtml +
         '</div>' +
       '</div>' +
-    '</div>' +
-    statsHtml;
+    '</div>' + statsHtml;
 
   const nickStrong = body.querySelector('.profile-nick-val');
   if (nickStrong) nickStrong.textContent = displayNick;
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(body);
 }
+
