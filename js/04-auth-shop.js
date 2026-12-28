@@ -138,6 +138,7 @@ async function renderProfileActiveGames() {
   const myUid = authState.user.uid;
   const entries = Object.values(authState.profile.activeRooms || {});
   const validRooms = Array.of();
+  let awayCount = 0;
 
   for (const item of entries) {
     if (!item || !item.code) continue;
@@ -157,6 +158,13 @@ async function renderProfileActiveGames() {
         rtdb.ref('users/' + myUid + '/activeRooms/' + code).remove().catch(() => {});
         continue;
       }
+
+      const isPlayingNow = Boolean(document.getElementById('screen-game')?.classList.contains('active')) && net.roomCode === code;
+      const isInLobbyNow = Boolean(document.getElementById('modal-mode-setup')?.classList.contains('active')) && net.roomCode === code;
+      if (!isPlayingNow && !isInLobbyNow) {
+        awayCount++;
+      }
+
       validRooms.push({
         code,
         status: rData.status || 'lobby',
@@ -166,7 +174,7 @@ async function renderProfileActiveGames() {
     } catch (e) {}
   }
 
-  updateActiveGameBadges(validRooms.length);
+  updateActiveGameBadges(awayCount);
 
   if (validRooms.length === 0) {
     box.classList.add('hidden');
