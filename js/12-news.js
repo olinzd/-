@@ -5,54 +5,92 @@ const NEWS_CATEGORIES = {
   teaser: { label: 'Тизер / Новость', cls: 'news-cat-teaser' }
 };
 
-const NEWS_POSTS = [
-  {
-    id: 'upd_1_4',
-    pinned: true,
-    category: 'major',
-    version: 'v1.4',
-    date: '27.12.2026',
-    image: '', // Пример: 'pics/update-1-4.webp' (1200x675 px, формат 16:9)
-    title: 'Социальный сезон, Ежедневные задания и 3D-камера',
-    summary: 'Крупное обновление: 5 ежедневных заданий, система друзей по 6-значному ID, обмены и зум 3D-стола.',
-    text: 'Мы обновили игру до версии 1.4! Теперь на ПК можно приближать и отдалять 3D-сцену колёсиком мыши, выполнять 5 ежедневных заданий с наградой по 250 $, добавлять друзей по 6-значному ID и обмениваться предметами.',
-    changes: [
-      'Добавлен зум 3D-сцены колёсиком мыши на ПК (от 2x приближения до 3x отдаления).',
-      'Появились 5 ежедневных заданий с трекером под таблицей на ПК и наградой +250 $ за каждое.',
-      'В Магазине добавлена система Удачи в кейсах и подготовка к сезону Батлпасса (150 уровней).',
-      'Добавлен уникальный 6-значный ID игрока, список друзей, приглашения в лобби и двусторонний трейд.'
-    ]
-  },
-  {
-    id: 'patch_1_3_2',
-    pinned: false,
-    category: 'patch',
-    version: 'v1.3.2',
-    date: '21.12.2026',
-    image: '',
-    title: 'Исправление анимаций профилей и оптимизация',
-    summary: 'Устранили перезапуск эффектов никнейма при клике по кубикам во время хода.',
-    text: 'Технический хотфикс, исправляющий сброс CSS-анимаций эффектов вокруг ника в таблице очков и нижнем доке при взаимодействии с костями.',
-    changes: [
-      'Эффекты и статусы профилей в таблице больше не перезапускаются при каждом броске или холде.',
-      'Улучшена проверка уникальности 4-значного кода при создании онлайн-комнаты.'
-    ]
-  },
-  {
-    id: 'teaser_bp',
-    pinned: false,
-    category: 'teaser',
-    version: '',
-    date: '15.12.2026',
-    image: '',
-    title: 'Тизер: Сезонный Батлпасс на 150 уровней',
-    summary: 'Совсем скоро откроется первый сезон Батлпасса с двумя дорожками наград и зарядами Удачи!',
-    text: 'Мы готовим запуск первого большого сезона Батлпасса на 150 уровней. Вас ждут бесплатная и бонусная дорожки, растущие денежные награды и заряды Удачи для кейсов.',
-    changes: []
-  }
-];
-
+let loadedNewsPosts = Array.of();
 let currentNewsFilter = 'all';
+
+function parseTxtNewsPost(rawText, fileId) {
+  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  const post = {
+    id: fileId,
+    pinned: false,
+    category: 'minor',
+    version: '',
+    date: '',
+    image: '',
+    title: 'Без названия',
+    summary: '',
+    text: '',
+    changes: Array.of()
+  };
+
+  let section = 'meta';
+  const textLines = Array.of();
+
+  lines.forEach(rawLine => {
+    const line = rawLine.trim();
+    if (!line && section === 'meta') return;
+
+    if (line === '---ТЕКСТ---') { section = 'text'; return; }
+    if (line === '---СПИСОК---') { section = 'changes'; return; }
+
+    if (section === 'meta') {
+      const idx = line.indexOf(':');
+      if (idx === -1) return;
+      const key = line.slice(0, idx).trim().toUpperCase();
+      const val = line.slice(idx + 1).trim();
+      if (key === 'ЗАКРЕП') post.pinned = (val.toLowerCase() === 'да' || val === '1' || val.toLowerCase() === 'true');
+      else if (key === 'ТИП') post.category = NEWS_CATEGORIES[val] ? val : 'minor';
+      else if (key === 'ВЕРСИЯ') post.version = val;
+      else if (key === 'ДАТА') post.date = val;
+      else if (key === 'КАРТИНКА') post.image = val;
+      else if (key === 'ЗАГОЛОВОК') post.title = val;
+      else if (key === 'КРАТКО') post.summary = val;
+    } else if (section === 'text') {
+      textLines.push(rawLine.trimEnd());
+    } else if (section === 'changes') {
+      if (line.startsWith('-') || line.startsWith('*') || line.startsWith('•')) {
+        post.changes.push(line.slice(1).trim());
+      } else if (line) {
+        post.changes.push(line);
+      }
+    }
+  });
+
+  post.text = textLines.join('\n').trim();
+  if (!post.summary && post.text) {
+    post.summary = post.text.slice(0, 140) + (post.text.length > 140 ? '...' : '');
+  }
+  return post;
+}
+
+async function loadNewsFromFolder() {
+  try {
+    const idxRes = await fetch('news/index.txt?v=' + Date.now());
+    if (!idxRes.ok) return;
+    const idxText = await idxRes.text();
+    const fileNames = idxText
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map(s => s.trim())
+      .filter(s => s && !s.startsWith('#'));
+
+    const fetched = Array.of();
+    for (const fname of fileNames) {
+      const cleanName = fname.endsWith('.txt') ? fname : (fname + '.txt');
+      try {
+        const res = await fetch('news/' + cleanName + '?v=' + Date.now());
+        if (!res.ok) continue;
+        const raw = await res.text();
+        fetched.push(parseTxtNewsPost(raw, cleanName.replace(/\.txt$/i, '')));
+      } catch (e) {}
+    }
+
+    if (fetched.length > 0) {
+      loadedNewsPosts = fetched;
+      renderNewsFeed(currentNewsFilter);
+    }
+  } catch (e) {}
+}
 
 function openNewsDetailModal(post) {
   const modal = document.getElementById('modal-news-detail');
@@ -61,7 +99,7 @@ function openNewsDetailModal(post) {
   if (!modal || !badgesEl || !bodyEl || !post) return;
 
   const cat = NEWS_CATEGORIES[post.category] || NEWS_CATEGORIES.minor;
-  badgesEl.innerHTML = '';
+  badgesEl.textContent = '';
 
   if (post.pinned) {
     const pin = document.createElement('span');
@@ -87,7 +125,7 @@ function openNewsDetailModal(post) {
   dt.textContent = post.date;
   badgesEl.appendChild(dt);
 
-  bodyEl.innerHTML = '';
+  bodyEl.textContent = '';
   if (post.image) {
     const img = document.createElement('img');
     img.className = 'news-modal-cover';
@@ -128,17 +166,21 @@ function renderNewsFeed(filterCat = currentNewsFilter) {
   const list = document.getElementById('news-feed-list');
   if (!list) return;
 
+  if (loadedNewsPosts.length === 0) {
+    loadNewsFromFolder();
+  }
+
   document.querySelectorAll('.news-filter-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.newsCat === currentNewsFilter);
   });
 
   const filtered = currentNewsFilter === 'all'
-    ? [...NEWS_POSTS]
-    : NEWS_POSTS.filter(p => p.category === currentNewsFilter);
+    ? Array.of(...loadedNewsPosts)
+    : loadedNewsPosts.filter(p => p.category === currentNewsFilter);
 
   filtered.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
-  list.innerHTML = '';
+  list.textContent = '';
   filtered.forEach(post => {
     const cat = NEWS_CATEGORIES[post.category] || NEWS_CATEGORIES.minor;
     const card = document.createElement('article');
