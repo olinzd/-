@@ -51,6 +51,7 @@ function exitToMainMenu() {
   document.getElementById('screen-game')?.classList.remove('active');
   document.getElementById('screen-setup')?.classList.add('active');
   document.body.classList.remove('in-game-mode');
+  if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
   switchHubTab('play');
 }
 
@@ -61,7 +62,10 @@ function bindBackdropClose() {
       if (backdrop.dataset.locked === 'true') return;
       if (backdrop.id === 'modal-gameover') return;
       if (backdrop.id === 'modal-case' && typeof isCaseSpinning !== 'undefined' && isCaseSpinning) return;
-      if (backdrop.id === 'modal-mode-setup') leaveOnlineRoom();
+      if (backdrop.id === 'modal-mode-setup') {
+        leaveOnlineRoom();
+        if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
+      }
       if (backdrop.id === 'modal-invite-friends' && typeof socialState !== 'undefined') socialState.inviteModalOpen = false;
       if (backdrop.id === 'modal-friends' && typeof socialState !== 'undefined') socialState.friendsModalOpen = false;
       if (backdrop.id === 'modal-trade' && typeof tradeState !== 'undefined') tradeState.modalOpen = false;
@@ -100,6 +104,7 @@ function bindEvents() {
         document.getElementById('screen-game')?.classList.remove('active');
         document.getElementById('screen-setup')?.classList.add('active');
         document.body.classList.remove('in-game-mode');
+        if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
       }
       switchHubTab(targetTab);
     });
@@ -111,6 +116,7 @@ function bindEvents() {
   on('btn-close-setup', 'click', () => {
     leaveOnlineRoom();
     document.getElementById('modal-mode-setup')?.classList.remove('active');
+    if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
   });
   on('btn-close-player-profile', 'click', () => document.getElementById('modal-player-profile')?.classList.remove('active'));
   on('btn-close-news-detail', 'click', () => document.getElementById('modal-news-detail')?.classList.remove('active'));
@@ -346,4 +352,3 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('room-code-input').value = autoRoom;
   }
 });
-
