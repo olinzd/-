@@ -53,6 +53,7 @@ function exitToMainMenu() {
   document.body.classList.remove('in-game-mode');
   switchHubTab('play');
 }
+
 function bindBackdropClose() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
@@ -63,6 +64,7 @@ function bindBackdropClose() {
       if (backdrop.id === 'modal-mode-setup') leaveOnlineRoom();
       if (backdrop.id === 'modal-invite-friends' && typeof socialState !== 'undefined') socialState.inviteModalOpen = false;
       if (backdrop.id === 'modal-friends' && typeof socialState !== 'undefined') socialState.friendsModalOpen = false;
+      if (backdrop.id === 'modal-trade' && typeof tradeState !== 'undefined') tradeState.modalOpen = false;
       backdrop.classList.remove('active');
     });
   });
@@ -112,10 +114,19 @@ function bindEvents() {
   });
   on('btn-close-player-profile', 'click', () => document.getElementById('modal-player-profile')?.classList.remove('active'));
   on('btn-close-news-detail', 'click', () => document.getElementById('modal-news-detail')?.classList.remove('active'));
-  on('btn-close-trade', 'click', () => document.getElementById('modal-trade')?.classList.remove('active'));
+  on('btn-close-trade', 'click', () => {
+    if (typeof tradeState !== 'undefined') tradeState.modalOpen = false;
+    document.getElementById('modal-trade')?.classList.remove('active');
+  });
   on('btn-close-case-luck', 'click', () => document.getElementById('modal-case-luck')?.classList.remove('active'));
 
-  Array.of('btn-pc-friends', 'btn-profile-open-friends', 'btn-mob-game-friends').forEach(id => {
+  Array.of('btn-pc-trades', 'btn-profile-open-trades', 'btn-mob-hub-trades').forEach(id => {
+    on(id, 'click', () => {
+      if (typeof openTradesModal === 'function') openTradesModal();
+    });
+  });
+
+  Array.of('btn-pc-friends', 'btn-profile-open-friends', 'btn-mob-game-friends', 'btn-mob-hub-friends').forEach(id => {
     on(id, 'click', () => {
       if (typeof openFriendsModal === 'function') openFriendsModal('list');
     });
@@ -129,6 +140,7 @@ function bindEvents() {
       if (typeof switchFriendsModalTab === 'function') switchFriendsModalTab(btn.dataset.friendsTab);
     });
   });
+
   on('btn-add-friend-id', 'click', () => {
     const inp = document.getElementById('inp-friend-code');
     if (inp && typeof sendFriendRequestByCode === 'function') {
@@ -334,3 +346,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('room-code-input').value = autoRoom;
   }
 });
+
