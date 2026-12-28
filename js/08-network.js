@@ -219,6 +219,7 @@ async function createOnlineRoom() {
   subscribeToRoom(code);
 }
 
+
 async function joinOnlineRoom(forcedCode, forcedName) {
   cleanupStaleRooms();
   const rawCode = (forcedCode || document.getElementById('room-code-input')?.value || '').trim();
@@ -405,10 +406,11 @@ async function startOnlineGame() {
     gameState: {
       gameId: 'g_' + Date.now(), players, currentPlayerIndex: 0, round: 1,
       dice: Array.of(1, 1, 1, 1, 1), held: Array.of(false, false, false, false, false), rollsLeft: 3,
-      hasRolledThisTurn: false, lastScoredCell: '', lastScoredPlayerIdx: -1, animate: false, toastMsg: 'Партия началась! Ходит ' + players.at(0).name
+      hasRolledThisTurn: false, lastScoredCell: '', lastMoveCell: '', lastScoredPlayerIdx: -1, animate: false, toastMsg: 'Партия началась! Ходит ' + players.at(0).name
     }
   });
 }
+
 
 function applyIncomingGameState(gs) {
   if (gs.actionId && gs.actionId === state.lastActionId) return;
@@ -429,6 +431,7 @@ function applyIncomingGameState(gs) {
   state.rollsLeft = typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3;
   state.hasRolledThisTurn = Boolean(gs.hasRolledThisTurn);
   state.lastScoredCell = gs.lastScoredCell || '';
+  state.lastMoveCell = gs.lastMoveCell || gs.lastScoredCell || '';
   state.lastScoredPlayerIdx = typeof gs.lastScoredPlayerIdx === 'number' ? gs.lastScoredPlayerIdx : -1;
 
   if (isNewGame) {
@@ -456,7 +459,10 @@ function applyIncomingGameState(gs) {
 
   const animKey = gs.gameId + '_' + state.round + '_' + state.currentPlayerIndex + '_' + state.rollsLeft + '_' + state.dice.join('');
   const shouldAnimate = Boolean(gs.animate) && state.hasRolledThisTurn && net.lastAnimKey !== animKey;
-  if (shouldAnimate) net.lastAnimKey = animKey;
+  if (shouldAnimate) {
+    net.lastAnimKey = animKey;
+    if (typeof sound !== 'undefined' && sound.roll) sound.roll();
+  }
 
   renderAll(shouldAnimate);
   if (typeof renderInGameQuestsPC === 'function') renderInGameQuestsPC();
@@ -476,7 +482,7 @@ async function broadcastState(animate = false, toastMsg = '') {
       gameId: net.lastGameId || ('g_' + Date.now()), actionId: state.lastActionId || '', players: state.players,
       currentPlayerIndex: state.currentPlayerIndex, round: state.round, dice: state.dice,
       held: state.held, rollsLeft: state.rollsLeft, hasRolledThisTurn: state.hasRolledThisTurn,
-      lastScoredCell: state.lastScoredCell, lastScoredPlayerIdx: state.lastScoredPlayerIdx,
+      lastScoredCell: state.lastScoredCell, lastMoveCell: state.lastMoveCell || '', lastScoredPlayerIdx: state.lastScoredPlayerIdx,
       animate: Boolean(animate), toastMsg: toastMsg || ''
     }
   }).catch(() => {});
@@ -528,4 +534,5 @@ function leaveOnlineRoom() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && net.roomCode && net.myId) setupMemberPresence(rtdb.ref('rooms/' + net.roomCode), net.myId);
 });
+
 
