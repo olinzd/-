@@ -293,3 +293,14 @@
   .trade-items-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); max-height: 240px; }
 }
 
+.news-changes-list li.news-change-cat {
+  padding-left: 0;
+  margin-top: 8px;
+  font-family: 'Days One', sans-serif;
+  font-size: 13px;
+  color: var(--accent-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.news-changes-list li.news-change-cat:first-child { margin-top: 0; }
+.news-changes-list li.news-change-cat::before { content: none; }
