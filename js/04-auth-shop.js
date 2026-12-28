@@ -56,6 +56,7 @@ function countPlayerYahtzees(player) {
   if (!player || !player.scores || player.scores.yahtzee !== 50) return 0;
   return 1 + Math.floor((player.yahtzeeBonus || 0) / 100);
 }
+
 const FRIEND_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function isValidFirebaseKey(str) {
@@ -111,6 +112,17 @@ function updateShopAccessLock() {
     if (typeof switchHubTab === 'function') switchHubTab('profile');
   }
 }
+
+function updateActiveGameBadges(count) {
+  const show = count > 0;
+  Array.of('pc-profile-active-badge', 'ios-profile-active-badge').forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = String(count);
+    el.classList.toggle('hidden', !show);
+  });
+}
+
 async function renderProfileActiveGames() {
   const box = document.getElementById('profile-active-games-box');
   const list = document.getElementById('profile-active-games-list');
@@ -119,6 +131,7 @@ async function renderProfileActiveGames() {
   if (!isUserLoggedIn() || !authState.profile.activeRooms) {
     box.classList.add('hidden');
     list.innerHTML = '';
+    updateActiveGameBadges(0);
     return;
   }
 
@@ -153,6 +166,8 @@ async function renderProfileActiveGames() {
     } catch (e) {}
   }
 
+  updateActiveGameBadges(validRooms.length);
+
   if (validRooms.length === 0) {
     box.classList.add('hidden');
     list.innerHTML = '';
@@ -183,10 +198,11 @@ async function renderProfileActiveGames() {
 
   box.classList.remove('hidden');
 }
+
 function renderProfileUI() {
   const logged = isUserLoggedIn();
   const pcNavBtn = document.getElementById('btn-pc-profile');
-  const pcProfileTab = document.getElementById('btn-pc-profile-tab');
+  const pcProfileTabLbl = document.getElementById('pc-profile-tab-lbl');
   const iosProfileLbl = document.getElementById('ios-profile-lbl');
   const onlineNameWrap = document.getElementById('online-name-section');
 
@@ -197,15 +213,17 @@ function renderProfileUI() {
       pcNavBtn.textContent = 'ВОЙТИ';
       pcNavBtn.className = 'btn btn-primary btn-sm profile-nav-btn';
     }
-    if (pcProfileTab) pcProfileTab.textContent = 'ВХОД';
+    if (pcProfileTabLbl) pcProfileTabLbl.textContent = 'ВХОД';
     if (iosProfileLbl) iosProfileLbl.textContent = 'Войти';
     onlineNameWrap?.classList.remove('hidden');
+    updateActiveGameBadges(0);
 
     if (document.getElementById('view-profile')?.classList.contains('active')) {
       if (typeof switchHubTab === 'function') switchHubTab('profile');
     }
     if (typeof renderBattlepassUI === 'function') renderBattlepassUI();
     if (typeof renderDailyQuestsUI === 'function') renderDailyQuestsUI();
+    if (typeof updateTradesNavButtons === 'function') updateTradesNavButtons();
     renderProfileActiveGames();
     return;
   }
@@ -217,7 +235,7 @@ function renderProfileUI() {
     pcNavBtn.textContent = displayNick + ' • LVL ' + prog.level;
     pcNavBtn.className = 'btn btn-secondary btn-sm profile-nav-btn';
   }
-  if (pcProfileTab) pcProfileTab.textContent = 'ПРОФИЛЬ';
+  if (pcProfileTabLbl) pcProfileTabLbl.textContent = 'ПРОФИЛЬ';
   if (iosProfileLbl) iosProfileLbl.textContent = 'Профиль';
   onlineNameWrap?.classList.add('hidden');
 
@@ -257,18 +275,16 @@ function renderProfileUI() {
   if (typeof renderBattlepassUI === 'function') renderBattlepassUI();
   if (typeof renderDailyQuestsUI === 'function') renderDailyQuestsUI();
   if (typeof renderFriendsSectionUI === 'function') renderFriendsSectionUI();
+  if (typeof updateTradesNavButtons === 'function') updateTradesNavButtons();
   renderProfileActiveGames();
 
   const spinBtn = document.getElementById('btn-spin-case');
   const luckBtn = document.getElementById('btn-open-luck-picker');
   const hasMoney = (p.money || 0) >= (typeof CASE_PRICE !== 'undefined' ? CASE_PRICE : 100);
-  if (spinBtn && typeof isCaseSpinning !== 'undefined' && !isCaseSpinning) {
-    spinBtn.disabled = !hasMoney;
-  }
-  if (luckBtn && typeof isCaseSpinning !== 'undefined' && !isCaseSpinning) {
-    luckBtn.disabled = !hasMoney;
-  }
+  if (spinBtn && typeof isCaseSpinning !== 'undefined' && !isCaseSpinning) spinBtn.disabled = !hasMoney;
+  if (luckBtn && typeof isCaseSpinning !== 'undefined' && !isCaseSpinning) luckBtn.disabled = !hasMoney;
 }
+
 function subscribeUserProfile(user) {
   if (authState.profileRef) {
     authState.profileRef.off();
@@ -305,7 +321,7 @@ function subscribeUserProfile(user) {
         activeRoom: null,
         activeRooms: {},
         roomInvite: null,
-        tradeOffer: null,
+        tradeOffers: {},
         createdAt: Date.now()
       };
       await ref.set(data);
@@ -352,6 +368,7 @@ async function saveProfileNickname() {
   toggleNicknameEdit(false);
   showToast('Никнейм сохранён: ' + raw);
 }
+
 async function loginWithGoogle() {
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
@@ -462,3 +479,4 @@ fbAuth.onAuthStateChanged((user) => {
     renderProfileUI();
   }
 });
+
