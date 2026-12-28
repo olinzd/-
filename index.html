@@ -32,11 +32,14 @@
       <nav class="pc-nav-tabs">
         <button type="button" id="btn-pc-shop-tab" class="pc-nav-btn shop-locked" data-nav-tab="shop" aria-disabled="true">🔒 МАГАЗИН</button>
         <button type="button" class="pc-nav-btn active" data-nav-tab="play">ИГРАТЬ</button>
-        <button type="button" class="pc-nav-btn" data-nav-tab="profile">ВХОД</button>
+        <button type="button" id="btn-pc-profile-tab" class="pc-nav-btn" data-nav-tab="profile">
+          <span id="pc-profile-tab-lbl">ВХОД</span>
+          <span id="pc-profile-active-badge" class="nav-notif-badge hidden">!</span>
+        </button>
       </nav>
-
       <div class="topbar-actions">
         <button type="button" id="btn-pc-rules" class="btn btn-secondary btn-sm">📖 ПРАВИЛА</button>
+        <button type="button" id="btn-pc-trades" class="btn btn-secondary btn-sm hidden">🔄 ТРЕЙДЫ <span id="pc-trades-badge" class="nav-notif-badge hidden">0</span></button>
         <button type="button" id="btn-pc-friends" class="btn btn-secondary btn-sm hidden">👥 ДРУЗЬЯ <span id="pc-friends-badge" class="nav-notif-badge hidden">0</span></button>
         <button type="button" id="btn-pc-profile" class="btn btn-primary btn-sm profile-nav-btn" data-nav-tab="profile">ВОЙТИ</button>
         <button type="button" id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
@@ -71,7 +74,6 @@
 
         <div id="battlepass-shop-wrap" class="bp-section"></div>
       </section>
-
       <section id="view-play" class="hub-view active">
         <div class="play-top-bar">
           <div class="hero-header pc-only-block">
@@ -79,6 +81,7 @@
             <p class="hero-subtitle">От 2 до 8 игроков</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+            <button type="button" id="btn-mob-hub-trades" class="btn btn-secondary btn-sm mob-only-btn hidden">🔄 <span id="mob-hub-trades-badge" class="nav-notif-badge hidden">0</span></button>
             <button type="button" id="btn-mob-hub-friends" class="btn btn-secondary btn-sm mob-only-btn hidden">👥 ДРУЗЬЯ <span id="mob-hub-friends-badge" class="nav-notif-badge hidden">0</span></button>
             <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
           </div>
@@ -90,7 +93,6 @@
               <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
               <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
               <p class="tile-desc">Автоматический генератор бросков для игры компанией на одном устройстве.</p>
-              <span class="tile-cta pc-only-cta">ИГРАТЬ →</span>
             </div>
           </button>
 
@@ -100,7 +102,6 @@
               <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
               <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
               <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте значения и ведите подсчёт.</p>
-              <span class="tile-cta pc-only-cta">ОТКРЫТЬ →</span>
             </div>
           </button>
 
@@ -110,11 +111,9 @@
               <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
               <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
               <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с разных телефонов.</p>
-              <span class="tile-cta pc-only-cta">ВОЙТИ →</span>
             </div>
           </button>
         </div>
-
         <div class="news-feed-section">
           <div class="news-feed-header">
             <h2 class="news-feed-title">📰 НОВОСТИ</h2>
@@ -225,7 +224,10 @@
               </div>
             </div>
 
-            <button type="button" id="btn-profile-open-friends" class="btn btn-secondary w-full mob-only-btn">👥 ДРУЗЬЯ И ЗАПРОСЫ <span id="prof-friends-badge" class="nav-notif-badge hidden">0</span></button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" class="mob-only-btn">
+              <button type="button" id="btn-profile-open-friends" class="btn btn-secondary w-full">👥 ДРУЗЬЯ <span id="prof-friends-badge" class="nav-notif-badge hidden">0</span></button>
+              <button type="button" id="btn-profile-open-trades" class="btn btn-secondary w-full">🔄 ТРЕЙДЫ <span id="prof-trades-badge" class="nav-notif-badge hidden">0</span></button>
+            </div>
 
             <button type="button" id="btn-mob-settings" class="btn btn-secondary w-full mob-only-btn">⚙️ НАСТРОЙКИ</button>
           </div>
@@ -304,6 +306,7 @@
     <button type="button" class="ios-nav-item" data-nav-tab="profile">
       <span class="ios-nav-ico">👤</span>
       <span class="ios-nav-lbl" id="ios-profile-lbl">Войти</span>
+      <span id="ios-profile-active-badge" class="nav-notif-badge ios-dot-badge hidden">!</span>
     </button>
   </nav>
   <div id="modal-mode-setup" class="modal-backdrop">
@@ -501,9 +504,9 @@
   </div>
 
   <div id="modal-trade" class="modal-backdrop">
-    <div class="modal-card wide">
+    <div class="modal-card xwide">
       <div class="modal-header">
-        <h2>🔄 ОБМЕН С ДРУГОМ</h2>
+        <h2>🔄 ОБМЕНЫ И ТРЕЙДЫ</h2>
         <button type="button" id="btn-close-trade" class="icon-btn">✕</button>
       </div>
       <div id="trade-modal-body" class="modal-body-stack"></div>
@@ -553,7 +556,8 @@
   <script src="js/12-news.js"></script>
   <script src="js/13-quests.js"></script>
   <script src="js/14-battlepass.js"></script>
-  <script src="js/15-social-trade.js"></script>
+  <script src="js/15-friends.js"></script>
+  <script src="js/16-trade.js"></script>
   <script src="js/06-game-render.js"></script>
   <script src="js/07-game-core.js"></script>
   <script src="js/08-network.js"></script>
