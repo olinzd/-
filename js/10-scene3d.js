@@ -9,7 +9,13 @@ const scene3d = {
   diceMeshes: Array.of(),
   holdSlots: Array.of(),
   diceAnim: Array.of(),
-  diceYaw: Array.of(0, 0, 0, 0, 0),
+  diceScatter: Array.of(
+    { yaw: 0, dx: 0, dz: 0 },
+    { yaw: 0, dx: 0, dz: 0 },
+    { yaw: 0, dx: 0, dz: 0 },
+    { yaw: 0, dx: 0, dz: 0 },
+    { yaw: 0, dx: 0, dz: 0 }
+  ),
   hoveredDieIndex: -1,
   camIndex: 0,
   camTimer: 0,
@@ -132,7 +138,6 @@ function getSpecialGlowTexture(variant) {
   return tex;
 }
 
-
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
   const cvs = document.createElement('canvas');
@@ -209,14 +214,14 @@ function initScene3D() {
   scene3d.scene.add(rimMesh, boardMesh, inlayMesh);
   scene3d.tableMeshes = Array.of(boardMesh, rimMesh, inlayMesh);
 
-  const positions = Array.of(-2.5, -1.25, 0, 1.25, 2.5);
-  const stepX = 1.25;
+  const positions = Array.of(-2.7, -1.35, 0, 1.35, 2.7);
+  const stepX = 1.35;
 
   scene3d.holdSlots = Array.of();
   for (let len = 1; len <= 5; len++) {
     const tex = createHoldCapsuleTexture(len);
-    const w = 1.18 + (len - 1) * stepX;
-    const geo = new THREE.PlaneGeometry(w, 1.22);
+    const w = 1.26 + (len - 1) * stepX;
+    const geo = new THREE.PlaneGeometry(w, 1.38);
     geo.rotateX(-Math.PI / 2);
     for (let start = 0; start <= 5 - len; start++) {
       const end = start + len - 1;
@@ -310,7 +315,6 @@ function initScene3D() {
   mountScene3DHost();
   requestAnimationFrame(loopScene3D);
 }
-
 
 function mountScene3DHost() {
   if (!scene3d.ready) return;
@@ -421,10 +425,20 @@ function syncScene3DDice(animate = false) {
     slot.hintShell.material.opacity = isPreview ? 0.22 : (isCombo ? 0.14 : 0);
     slot.hintEdges.material.opacity = showHint ? 0.88 : 0;
 
+    if (!state.hasRolledThisTurn && animate) {
+      scene3d.diceScatter[i] = { yaw: 0, dx: 0, dz: 0 };
+    }
+
     if (animate && !isHeld && state.mode !== 'physical') {
       const quarterTurns = Math.floor(Math.random() * 4);
-      scene3d.diceYaw[i] = quarterTurns * (Math.PI / 2);
-      const targetEuler = getTargetEulerWithYaw(val, scene3d.diceYaw[i]);
+      const tiltJitter = (Math.random() - 0.5) * 0.72;
+      scene3d.diceScatter[i] = {
+        yaw: quarterTurns * (Math.PI / 2) + tiltJitter,
+        dx: (Math.random() - 0.5) * 0.16,
+        dz: (Math.random() - 0.5) * 0.24
+      };
+      const sc = scene3d.diceScatter.at(i);
+      const targetEuler = getTargetEulerWithYaw(val, sc.yaw);
       anim.active = true;
       anim.t = 0;
       anim.startRot = Array.of(slot.mesh.rotation.x, slot.mesh.rotation.y, slot.mesh.rotation.z);
@@ -436,9 +450,10 @@ function syncScene3DDice(animate = false) {
         (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4
       );
     } else if (!anim.active) {
-      const targetEuler = getTargetEulerWithYaw(val, scene3d.diceYaw[i] || 0);
+      const sc = scene3d.diceScatter.at(i) || { yaw: 0, dx: 0, dz: 0 };
+      const targetEuler = getTargetEulerWithYaw(val, sc.yaw);
       slot.mesh.rotation.set(targetEuler.at(0), targetEuler.at(1), targetEuler.at(2));
-      slot.mesh.position.y = isHeld ? 0.92 : 0.54;
+      slot.mesh.position.set(slot.baseX + sc.dx, isHeld ? 0.92 : 0.54, slot.baseZ + sc.dz);
     }
   });
 }
@@ -491,14 +506,19 @@ function loopScene3D(now) {
     if (!anim.active) return;
     anim.t += dt / 0.55;
     const slot = scene3d.diceMeshes.at(i);
+    const sc = scene3d.diceScatter.at(i) || { yaw: 0, dx: 0, dz: 0 };
     if (anim.t >= 1) {
       anim.active = false;
       slot.mesh.rotation.set(anim.targetRot.at(0), anim.targetRot.at(1), anim.targetRot.at(2));
-      slot.mesh.position.y = state.held.at(i) ? 0.92 : 0.54;
+      slot.mesh.position.set(slot.baseX + sc.dx, state.held.at(i) ? 0.92 : 0.54, slot.baseZ + sc.dz);
     } else {
       const ease = 1 - Math.pow(1 - anim.t, 3.2);
       const rem = 1 - ease;
-      slot.mesh.position.y = 0.54 + Math.sin(anim.t * Math.PI) * 1.45;
+      slot.mesh.position.set(
+        slot.baseX + sc.dx * ease,
+        0.54 + Math.sin(anim.t * Math.PI) * 1.45,
+        slot.baseZ + sc.dz * ease
+      );
       slot.mesh.rotation.set(
         anim.targetRot.at(0) + anim.spin.at(0) * rem,
         anim.targetRot.at(1) + anim.spin.at(1) * rem,
@@ -539,5 +559,4 @@ function loopScene3D(now) {
 
   scene3d.renderer.render(scene3d.scene, scene3d.camera);
 }
-
 
