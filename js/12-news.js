@@ -152,11 +152,17 @@ function openNewsDetailModal(post) {
     ul.className = 'news-changes-list';
     post.changes.forEach(line => {
       const li = document.createElement('li');
-      li.textContent = line;
+      if (line.startsWith('[') && line.endsWith(']')) {
+        li.className = 'news-change-cat';
+        li.textContent = line.slice(1, -1).trim();
+      } else {
+        li.textContent = line;
+      }
       ul.appendChild(li);
     });
     bodyEl.appendChild(ul);
   }
+
 
   modal.classList.add('active');
 }
