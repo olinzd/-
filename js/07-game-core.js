@@ -1,4 +1,4 @@
-const HUB_TABS = ['shop', 'play', 'profile'];
+const HUB_TABS = Array.of('shop', 'play', 'profile');
 
 function switchHubTab(tabName) {
   const target = HUB_TABS.includes(tabName) ? tabName : 'play';
@@ -68,11 +68,11 @@ function renderPlayersSetup() {
 }
 
 function resetTurn() {
-  state.held = [false, false, false, false, false];
+  state.held = Array.of(false, false, false, false, false);
   state.rollsLeft = 3;
   state.hasRolledThisTurn = state.mode === 'physical';
-  state.highlightedIndices = [];
-  state.previewIndices = [];
+  state.highlightedIndices = Array.of();
+  state.previewIndices = Array.of();
   state.lastAnnouncedKey = '';
 }
 
@@ -82,7 +82,7 @@ function startGame() {
 
   state.players = state.playerNames.map((name, i) => ({
     name: name.trim() || 'Игрок ' + (i + 1),
-    color: colors[i],
+    color: colors.at(i),
     equipped: Object.assign({}, classicEq),
     scores: {},
     yahtzeeBonus: 0
@@ -90,6 +90,7 @@ function startGame() {
   state.currentPlayerIndex = 0;
   state.round = 1;
   state.lastScoredCell = '';
+  state.lastMoveCell = '';
   state.lastScoredPlayerIdx = -1;
   state.prevTotals = {};
   resetTurn();
@@ -100,10 +101,11 @@ function startGame() {
   gameEl.classList.toggle('is-physical-mode', state.mode === 'physical');
   gameEl.classList.add('active');
   document.getElementById('btn-reactions-toggle')?.classList.add('hidden');
+  document.getElementById('pc-ingame-quests')?.classList.add('hidden');
   document.body.classList.add('in-game-mode');
   window.scrollTo(0, 0);
   renderAll();
-  showToast('Первым ходит ' + state.players[0].name + '!');
+  showToast('Первым ходит ' + state.players.at(0).name + '!');
 }
 
 function handleRollAction(animate = true) {
@@ -115,7 +117,7 @@ function handleRollAction(animate = true) {
 
   if (state.mode === 'virtual' || state.mode === 'online') {
     for (let i = 0; i < 5; i++) {
-      if (!state.held[i]) state.dice[i] = Math.floor(Math.random() * 6) + 1;
+      if (!state.held.at(i)) state.dice[i] = Math.floor(Math.random() * 6) + 1;
     }
   }
   checkSpecialCombos();
@@ -124,9 +126,9 @@ function handleRollAction(animate = true) {
 }
 
 function shiftDieValue(index, delta) {
-  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held[index]) return;
+  if (state.mode !== 'physical' || !state.hasRolledThisTurn || state.held.at(index)) return;
   sound.tick();
-  let next = state.dice[index] + delta;
+  let next = state.dice.at(index) + delta;
   if (next > 6) next = 1;
   if (next < 1) next = 6;
   state.dice[index] = next;
@@ -140,7 +142,7 @@ function toggleHold(index) {
   if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
 
   sound.hold();
-  state.held[index] = !state.held[index];
+  state.held[index] = !state.held.at(index);
   renderDice(false);
   updateRollControls();
   if (state.mode === 'online') broadcastState(false, '');
@@ -149,7 +151,7 @@ function toggleHold(index) {
 function selectCategory(categoryId) {
   if (!isMyTurn() || !state.hasRolledThisTurn) return;
 
-  const player = state.players[state.currentPlayerIndex];
+  const player = state.players.at(state.currentPlayerIndex);
   if (!player.scores) player.scores = {};
   if (typeof player.scores[categoryId] === 'number') return;
 
@@ -168,7 +170,9 @@ function selectCategory(categoryId) {
     if (categoryId === 'chance' && pts >= 25) trackDailyQuestEvent('chance_25', 1);
   }
 
-  state.lastScoredCell = state.currentPlayerIndex + '_' + categoryId;
+  const cellKey = state.currentPlayerIndex + '_' + categoryId;
+  state.lastScoredCell = cellKey;
+  state.lastMoveCell = cellKey;
   state.lastScoredPlayerIdx = state.currentPlayerIndex;
   sound.score();
 
@@ -187,7 +191,7 @@ function selectCategory(categoryId) {
   }
 
   resetTurn();
-  const nextMsg = 'Ход переходит к ' + state.players[state.currentPlayerIndex].name;
+  const nextMsg = 'Ход переходит к ' + state.players.at(state.currentPlayerIndex).name;
   renderAll();
   showToast(nextMsg);
   state.lastActionId = net.myId + '_' + Date.now();
@@ -208,7 +212,7 @@ function endGame() {
 
   let currentRank = 1;
   sorted.forEach((item, idx) => {
-    if (idx > 0 && item.total < sorted[idx - 1].total) currentRank = idx + 1;
+    if (idx > 0 && item.total < sorted.at(idx - 1).total) currentRank = idx + 1;
     item.rank = currentRank;
   });
 
@@ -254,4 +258,5 @@ function openModeSetup(mode) {
   }
   document.getElementById('modal-mode-setup').classList.add('active');
 }
+
 
