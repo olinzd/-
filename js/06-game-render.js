@@ -1,4 +1,4 @@
-let prevColWidths = [];
+let prevColWidths = Array.of();
 let colAnimRaf = 0;
 let cachedTheadSig = '';
 let cachedDockSig = '';
@@ -42,6 +42,7 @@ function isPlayerProfileClickable(playerObj) {
   if (!playerObj || typeof playerObj.peerId !== 'string') return false;
   return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
 }
+
 function renderDice(animate = false) {
   const isPhys = state.mode === 'physical';
   if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
@@ -128,6 +129,7 @@ function renderDice(animate = false) {
   });
 }
 
+
 function applyColumnWidths(table) {
   if (!table) return;
   const count = state.players.length;
@@ -145,7 +147,7 @@ function applyColumnWidths(table) {
   const targetCols = count + 1;
   while (colgroup.children.length < targetCols) colgroup.appendChild(document.createElement('col'));
   while (colgroup.children.length > targetCols) colgroup.lastElementChild.remove();
-  const nextWidths = [];
+  const nextWidths = Array.of();
   if (count <= 1) {
     nextWidths.push(isMobile ? 60 : 54);
     if (count === 1) nextWidths.push(isMobile ? 40 : 46);
@@ -200,9 +202,10 @@ function applyColumnWidths(table) {
   }
   colAnimRaf = requestAnimationFrame(step);
 }
+
 function getFireSizePx(total) {
   if (total < 30) return 0;
-  return Math.round(Math.min(72, 22 + (total - 30) * 0.18));
+  return Math.round(Math.min(54, 20 + (total - 30) * 0.14));
 }
 
 function createTotalScoreDisplay(total, prevTotal) {
@@ -241,8 +244,8 @@ function createTotalScoreDisplay(total, prevTotal) {
     requestAnimationFrame(tickCount);
 
     const ratio = Math.min(1, total / 300);
-    const scale = (1.12 + ratio * 0.58).toFixed(2);
-    const wobble = (3.5 + ratio * 7.5).toFixed(1) + 'deg';
+    const scale = (1.1 + ratio * 0.36).toFixed(2);
+    const wobble = (3.0 + ratio * 5.0).toFixed(1) + 'deg';
     const tier = total >= 250 ? 4 : (total >= 180 ? 3 : (total >= 100 ? 2 : 1));
     wrap.style.setProperty('--score-scale', scale);
     wrap.style.setProperty('--score-wobble', wobble);
@@ -334,6 +337,7 @@ function createRow(cellsData, rowClass = '') {
   return tr;
 }
 
+
 function buildCategoryRow(cat, totals) {
   const cells = Array.of({ text: cat.name, className: 'col-combo' });
   state.players.forEach((player, pIdx) => {
@@ -344,6 +348,7 @@ function buildCategoryRow(cat, totals) {
     const isZero = isFilled && val === 0;
     const cellKey = pIdx + '_' + cat.id;
     const isFresh = state.lastScoredCell === cellKey;
+    const isLastMove = state.lastMoveCell === cellKey;
 
     let display = '—', cls = 'score-cell';
     if (isActivePlayer && !isOffline) cls += ' active-col-cell';
@@ -355,6 +360,7 @@ function buildCategoryRow(cat, totals) {
       cls += ' filled';
       if (isZero) cls += ' zero-filled';
       if (isFresh) cls += ' score-pop fresh-hatch';
+      if (isLastMove) cls += ' last-move-cell';
     } else if (isActivePlayer && state.hasRolledThisTurn && !isOffline) {
       if (typeof isMyTurn === 'function' && isMyTurn()) {
         const pot = calculateScore(cat.id, state.dice);
@@ -374,7 +380,8 @@ function buildPlayersVisualSignature() {
   return state.players.map((p, idx) => {
     const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
     const eq = p.equipped || {};
-    return [idx, p.name, p.peerId || '', isOffline ? 1 : 0, eq.nickEffect || '', eq.fxVariant || '', eq.nickEmoji || '', eq.emVariant || ''].join(':');
+    const cHex = (p.color && p.color.hex) ? p.color.hex : '';
+    return [idx, p.name, p.peerId || '', cHex, isOffline ? 1 : 0, eq.nickEffect || '', eq.fxVariant || '', eq.nickEmoji || '', eq.emVariant || ''].join(':');
   }).join('|');
 }
 
