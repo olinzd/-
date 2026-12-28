@@ -5,10 +5,11 @@ const scene3d = {
   camera: null,
   hostEl: null,
   isMobileMode: false,
-  tableMeshes: [],
-  diceMeshes: [],
-  holdSlots: [],
-  diceAnim: [],
+  tableMeshes: Array.of(),
+  diceMeshes: Array.of(),
+  holdSlots: Array.of(),
+  diceAnim: Array.of(),
+  diceYaw: Array.of(0, 0, 0, 0, 0),
   hoveredDieIndex: -1,
   camIndex: 0,
   camTimer: 0,
@@ -26,13 +27,13 @@ const TABLE_PALETTES = {
   light: { bg: 0xdedcf0, board: 0xcbc7e6, rim: 0xb1abd4, accent: 0x8e86bf }
 };
 
-const RETRO_CAMERAS = [
+const RETRO_CAMERAS = Array.of(
   { type: 'static', pos: Array.of(0, 7.6, 5.4), look: Array.of(0, 0, 0.2) },
   { type: 'pan', from: Array.of(-4.5, 6.2, 5.8), to: Array.of(4.5, 6.2, 5.8), look: Array.of(0, 0, 0) },
   { type: 'orbit', radius: 7.4, height: 5.6, speed: 0.24 },
   { type: 'pan', from: Array.of(0, 9.2, 1.6), to: Array.of(0, 6.8, 6.4), look: Array.of(0, 0, 0) },
   { type: 'static', pos: Array.of(4.8, 5.4, 4.8), look: Array.of(-0.2, 0, -0.2) }
-];
+);
 
 const FACE_EULERS = {
   1: Array.of(0, 0, Math.PI / 2),
@@ -43,6 +44,14 @@ const FACE_EULERS = {
   6: Array.of(Math.PI / 2, 0, 0)
 };
 
+function getTargetEulerWithYaw(faceNum, yawAngle) {
+  const base = FACE_EULERS[faceNum] || Array.of(0, 0, 0);
+  const qBase = new THREE.Quaternion().setFromEuler(new THREE.Euler(base.at(0), base.at(1), base.at(2), 'XYZ'));
+  const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawAngle);
+  qYaw.multiply(qBase);
+  const res = new THREE.Euler().setFromQuaternion(qYaw, 'XYZ');
+  return Array.of(res.x, res.y, res.z);
+}
 
 function createHoldCapsuleTexture(spanCount) {
   const unitPx = 128;
@@ -91,11 +100,11 @@ function getSpecialGlowTexture(variant) {
   const cx = S / 2;
 
   if (variant === 'rainbow') {
-    const offsets = [
+    const offsets = Array.of(
       { dx: -18, dy: -16, c1: 'rgba(236, 72, 153, 0.72)', c2: 'rgba(236, 72, 153, 0)' },
       { dx: 18, dy: -14, c1: 'rgba(56, 189, 248, 0.72)', c2: 'rgba(56, 189, 248, 0)' },
       { dx: 0, dy: 20, c1: 'rgba(250, 204, 21, 0.72)', c2: 'rgba(250, 204, 21, 0)' }
-    ];
+    );
     offsets.forEach(o => {
       const g = ctx.createRadialGradient(cx + o.dx, cx + o.dy, 24, cx + o.dx, cx + o.dy, 114);
       g.addColorStop(0, o.c1);
@@ -147,7 +156,7 @@ function drawClassicFaceCanvas(faceNum, skinId, themeName) {
     Array.of(64, 128), Array.of(128, 128), Array.of(192, 128),
     Array.of(64, 192), Array.of(128, 192), Array.of(192, 192)
   );
-  const active = PIP_MAP[faceNum] || [];
+  const active = PIP_MAP[faceNum] || Array.of();
   ctx.fillStyle = pip;
   active.forEach(idx => {
     const pt = coords.at(idx);
@@ -185,7 +194,6 @@ function initScene3D() {
   scene3d.raycaster = new THREE.Raycaster();
   scene3d.pointer = new THREE.Vector2();
 
-
   const boardGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.35, 8);
   const rimGeo = new THREE.CylinderGeometry(6.15, 6.35, 0.45, 8);
   const inlayGeo = new THREE.RingGeometry(2.6, 4.6, 8);
@@ -204,7 +212,7 @@ function initScene3D() {
   const positions = Array.of(-2.5, -1.25, 0, 1.25, 2.5);
   const stepX = 1.25;
 
-  scene3d.holdSlots = [];
+  scene3d.holdSlots = Array.of();
   for (let len = 1; len <= 5; len++) {
     const tex = createHoldCapsuleTexture(len);
     const w = 1.18 + (len - 1) * stepX;
@@ -303,6 +311,7 @@ function initScene3D() {
   requestAnimationFrame(loopScene3D);
 }
 
+
 function mountScene3DHost() {
   if (!scene3d.ready) return;
   const isMobile = window.innerWidth <= 820;
@@ -348,7 +357,7 @@ function syncScene3DTheme() {
 
 function updateHoldCapsules() {
   if (!scene3d.holdSlots.length) return;
-  const activeRuns = [];
+  const activeRuns = Array.of();
   let i = 0;
   while (i < 5) {
     if (state.held.at(i)) {
@@ -404,7 +413,6 @@ function syncScene3DDice(animate = false) {
       }
     }
 
-    const baseEuler = FACE_EULERS[val] || Array.of(0, 0, 0);
     const isHeld = Boolean(state.held.at(i));
     const isPreview = hasPreview && state.previewIndices.includes(i);
     const isCombo = !hasPreview && state.highlightedIndices.includes(i);
@@ -414,13 +422,22 @@ function syncScene3DDice(animate = false) {
     slot.hintEdges.material.opacity = showHint ? 0.88 : 0;
 
     if (animate && !isHeld && state.mode !== 'physical') {
+      const quarterTurns = Math.floor(Math.random() * 4);
+      scene3d.diceYaw[i] = quarterTurns * (Math.PI / 2);
+      const targetEuler = getTargetEulerWithYaw(val, scene3d.diceYaw[i]);
       anim.active = true;
       anim.t = 0;
       anim.startRot = Array.of(slot.mesh.rotation.x, slot.mesh.rotation.y, slot.mesh.rotation.z);
-      anim.targetRot = Array.of(baseEuler.at(0), baseEuler.at(1) + (Math.random() - 0.5) * 0.35, baseEuler.at(2));
-      anim.spin = Array.of((Math.random() > 0.5 ? 1 : -1) * Math.PI * 4, Math.PI * 2, (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4);
+      anim.targetRot = targetEuler;
+      const dirY = Math.random() > 0.5 ? 1 : -1;
+      anim.spin = Array.of(
+        (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4,
+        dirY * Math.PI * (2 + Math.floor(Math.random() * 2)),
+        (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4
+      );
     } else if (!anim.active) {
-      slot.mesh.rotation.set(baseEuler.at(0), baseEuler.at(1), baseEuler.at(2));
+      const targetEuler = getTargetEulerWithYaw(val, scene3d.diceYaw[i] || 0);
+      slot.mesh.rotation.set(targetEuler.at(0), targetEuler.at(1), targetEuler.at(2));
       slot.mesh.position.y = isHeld ? 0.92 : 0.54;
     }
   });
@@ -522,3 +539,5 @@ function loopScene3D(now) {
 
   scene3d.renderer.render(scene3d.scene, scene3d.camera);
 }
+
+
