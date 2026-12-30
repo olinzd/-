@@ -45,20 +45,30 @@ const SPECIAL_VARIANTS = Array.of(
 );
 
 const SLOT_PREFIX = { diceSkin: 'Кости – ', nickEffect: 'Эффект – ', nickEmoji: 'Статус – ' };
-
-const TESTER_GIRL_SVG = '<svg class="status-svg-icon" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="11" fill="#FEF08A" stroke="#F59E0B" stroke-width="1.4"/><path d="M5 12c0-5 3.2-8.5 7-8.5s7 3.5 7 8.5c0 2.5-.8 4.8-2 6.2l-1.2-3.5H8.2L7 18.2C5.8 16.8 5 14.5 5 12z" fill="#EA580C"/><circle cx="12" cy="13.2" r="5.6" fill="#FFEDD5"/><path d="M6.4 12.2c1.2-2.8 3.2-4.2 5.6-4.2s4.4 1.4 5.6 4.2c-1.5-1.2-3.5-1.8-5.6-1.8s-4.1.6-5.6 1.8z" fill="#F97316"/><path d="M8.6 13.4c.5-.8 1.5-.8 2 0M13.4 13.4c.5-.8 1.5-.8 2 0" fill="none" stroke="#7C2D12" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="8.4" cy="15.1" rx="1.3" ry="0.7" fill="#FB7185" opacity="0.75"/><ellipse cx="15.6" cy="15.1" rx="1.3" ry="0.7" fill="#FB7185" opacity="0.75"/><path d="M11 16.2c.5.5 1.5.5 2 0" fill="none" stroke="#9A3412" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const TESTER_GIRL_SVG = '<svg class="status-svg-icon" viewBox="0 0 24 24" width="20" height="20">' +
+  '<circle cx="12" cy="12" r="11" fill="#FEF08A" stroke="#F59E0B" stroke-width="1.4"/>' +
+  '<path d="M5 12c0-5 3.2-8.5 7-8.5s7 3.5 7 8.5c0 2.5-.8 4.8-2 6.2l-1.2-3.5H8.2L7 18.2C5.8 16.8 5 14.5 5 12z" fill="#EA580C"/>' +
+  '<circle cx="12" cy="13.2" r="5.6" fill="#FFEDD5"/>' +
+  '<path d="M6.4 12.2c1.2-2.8 3.2-4.2 5.6-4.2s4.4 1.4 5.6 4.2c-1.5-1.2-3.5-1.8-5.6-1.8s-4.1.6-5.6 1.8z" fill="#F97316"/>' +
+  '<path d="M8.6 13.4c.5-.8 1.5-.8 2 0M13.4 13.4c.5-.8 1.5-.8 2 0" fill="none" stroke="#7C2D12" stroke-width="1.4" stroke-linecap="round"/>' +
+  '<ellipse cx="8.4" cy="15.1" rx="1.3" ry="0.7" fill="#FB7185" opacity="0.75"/>' +
+  '<ellipse cx="15.6" cy="15.1" rx="1.3" ry="0.7" fill="#FB7185" opacity="0.75"/>' +
+  '<path d="M11 16.2c.5.5 1.5.5 2 0" fill="none" stroke="#9A3412" stroke-width="1.3" stroke-linecap="round"/>' +
+  '</svg>';
 
 const STATUS_SVGS = {
   em_whitedie: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="4" fill="#F8FAFC" stroke="#475569" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="#0F172A"/><circle cx="15.5" cy="8.5" r="1.6" fill="#0F172A"/><circle cx="12" cy="12" r="1.6" fill="#0F172A"/><circle cx="8.5" cy="15.5" r="1.6" fill="#0F172A"/><circle cx="15.5" cy="15.5" r="1.6" fill="#0F172A"/></svg>',
   em_plane: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#E0F2FE" stroke="#0284C7" stroke-width="1.8" stroke-linejoin="round" d="M21 3L3 10.5l6.5 2.5L18 6.5l-6.5 8.5v5.5l3.5-3.5 4.5 2L21 3z"/></svg>',
   em_clover: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#22C55E" stroke="#15803D" stroke-width="1.5" d="M12 11c-2-4-7-4-7 0s5 3 7 1c2 2 7 3 7-1s-5-4-7 0zm0 2c-2 2-7 1-7 5s5 4 7 0c2 4 7 4 7 0s-5-3-7-5z"/><path stroke="#15803D" stroke-width="2" stroke-linecap="round" d="M12 13v8"/></svg>',
-  em_bolt: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><defs><filter id="elGlow"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path filter="url(#elGlow)" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M13 5L8 12h5l-2 7 6-8h-5l1-6z"/><path fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M13 5L8 12h5l-2 7 6-8h-5l1-6z"/></svg>',
+  em_bolt: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M13 5L8 12h5l-2 7 6-8h-5l1-6z"/><path fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M13 5L8 12h5l-2 7 6-8h-5l1-6z"/></svg>'
+};
+Object.assign(STATUS_SVGS, {
   em_fire: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#EA580C" d="M12 2c1.4 4.2-2.2 6.2-2.2 9.4 0 1.6 1.1 2.6 2.5 2.6 1.5 0 2.6-1.1 2.6-2.7 2.2 2.1 3.4 4.6 3.4 7.1A6.3 6.3 0 0 1 5.7 18c0-4.6 3.7-8.8 6.3-16z"/><path fill="#FACC15" d="M12 9c1 2.6-1.2 4.1-1.2 6.2 0 1.1.8 1.9 1.8 1.9s1.9-.8 1.9-2c1.2 1.3 1.8 2.8 1.8 4.2a4.3 4.3 0 0 1-8.6 0c0-3 2.3-5.8 4.3-10.3z"/><path fill="#FEF9C3" d="M12 14.5c.5 1.3-.4 2.2-.4 3.2a1.6 1.6 0 0 0 3.2 0c0-1.3-1.2-2.3-2.8-3.2z"/></svg>',
   em_meow: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#FDE68A" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round" d="M5 9L4 3l5 3h6l5-3-1 6c1.5 1.8 2 3.8 2 6 0 4-4 6-9 6s-9-2-9-6c0-2.2.5-4.2 2-6z"/><circle cx="9" cy="13" r="1.4" fill="#1E293B"/><circle cx="15" cy="13" r="1.4" fill="#1E293B"/><path fill="#F43F5E" d="M11 15.5h2l-1 1.3z"/></svg>',
   em_demon: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5" d="M6.5 6.5C4.5 5 4 2.5 4.5 1.5 6 3 7.5 4 8.5 4.5A8 8 0 0 1 15.5 4.5C16.5 4 18 3 19.5 1.5 20 2.5 19.5 5 17.5 6.5A8 8 0 1 1 6.5 6.5z"/><path fill="#FEF08A" d="M8 11.5l3.2 1.6-2.7 1.1zm8 0l-3.2 1.6 2.7 1.1z"/><path stroke="#FEF08A" stroke-width="1.7" stroke-linecap="round" fill="none" d="M8.5 16.8c2 1.7 5 1.7 7 0"/></svg>',
   em_death: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#0F172A" stroke="#334155" stroke-width="1.3" d="M12 2C6.8 2 4 6.6 4 12.2V21l2.8-2 2.4 2 2.8-2 2.8 2 2.4-2 2.8 2v-8.8C20 6.6 17.2 2 12 2z"/><path fill="#F8FAFC" d="M12 6.5c-2.6 0-4.5 2-4.5 4.4 0 1.6.9 3 2.2 3.7V16h4.6v-1.4c1.3-.7 2.2-2.1 2.2-3.7 0-2.4-1.9-4.4-4.5-4.4z"/><circle cx="10.3" cy="10.8" r="1.2" fill="#0F172A"/><circle cx="13.7" cy="10.8" r="1.2" fill="#0F172A"/></svg>',
   em_tester_girl: TESTER_GIRL_SVG
-};
+});
 
 const EFFECT_PARTICLE_SVGS = {
   fx_xmas: '<svg viewBox="0 0 20 20" width="13" height="13"><line x1="10" y1="0" x2="10" y2="5" stroke="#FACC15" stroke-width="1.5"/><circle cx="10" cy="11" r="5.5" fill="#EF4444"/><circle cx="8" cy="9" r="1.6" fill="#FCA5A5"/></svg>',
@@ -73,7 +83,6 @@ const EFFECT_PARTICLE_SVGS = {
   fx_hearts: '<svg viewBox="0 0 20 20" width="11" height="11"><path d="M10 17s-6-4.2-6-8.5A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6 2.5C16 12.8 10 17 10 17z" fill="#F472B6"/></svg>',
   fx_tester_girl: TESTER_GIRL_SVG
 };
-
 const COSMETIC_ITEMS = Array.of(
   { id: 'dice_diy', slot: 'diceSkin', rarity: 'base', name: 'Самоделка', desc: 'Деревянные кубики из внутренней древесины' },
   { id: 'dice_puzzle', slot: 'diceSkin', rarity: 'base', name: 'Головоломка', desc: 'Цвета кубика Рубика по числам 1–6' },
@@ -94,7 +103,9 @@ const COSMETIC_ITEMS = Array.of(
   { id: 'fx_clouds', slot: 'nickEffect', rarity: 'elite', name: 'Тучи', desc: 'Тучи, дождь и периодические грозы' },
   { id: 'em_bolt', slot: 'nickEmoji', rarity: 'elite', name: 'Разряд', desc: 'Короткая электрическая молния у ника' },
   { id: 'dice_ice', slot: 'diceSkin', rarity: 'exceptional', name: 'Лёд', desc: 'Полупрозрачный морозный лёд' },
-  { id: 'fx_treasure', slot: 'nickEffect', rarity: 'exceptional', name: 'Сокровище', desc: 'Медленно падающие монеты и самоцветы' },
+  { id: 'fx_treasure', slot: 'nickEffect', rarity: 'exceptional', name: 'Сокровище', desc: 'Медленно падающие монеты и самоцветы' }
+);
+COSMETIC_ITEMS.push(
   { id: 'dice_crystal', slot: 'diceSkin', rarity: 'legendary', name: 'Кристалл', desc: 'Белый драгоценный камень с дисперсией и бликами' },
   { id: 'dice_flame', slot: 'diceSkin', rarity: 'legendary', name: 'Пламя', desc: 'Анимированная текстура огня' },
   { id: 'dice_spark', slot: 'diceSkin', rarity: 'legendary', name: 'Разряд', desc: 'Яркие синие молнии с белой сердцевиной' },
@@ -114,7 +125,6 @@ const COSMETIC_ITEMS = Array.of(
   { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный фон и частицы для тестера' },
   { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный статус тестера рядом с ником' }
 );
-
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
 let currentPickerSlot = 'diceSkin';
@@ -164,7 +174,6 @@ function getItemVisualHtml(item, specialVariant) {
   }
   return '<div class="fx-mini-badge">' + buildNickEffectLayerHtml(item.id, specialVariant, 6) + '</div>';
 }
-
 function getCosmeticById(itemId) {
   if (!itemId) return null;
   return COSMETIC_ITEMS.find(it => it.id === itemId.split('__').at(0)) || null;
@@ -217,7 +226,6 @@ function rollRandomCaseDrop(profile, luckTierId = null) {
   }
   return { item, isSpecial, specialVariant, invKey: isSpecial ? (item.id + '__special') : item.id };
 }
-
 function renderCasePreviewGrid() {
   const grid = document.getElementById('case-preview-grid');
   if (!grid) return;
@@ -303,7 +311,6 @@ function openCaseLuckModal() {
 
   modal.classList.add('active');
 }
-
 async function spinStarterCase(luckTierId = null) {
   if (isCaseSpinning || !isUserLoggedIn()) return;
   const p = authState.profile;
@@ -386,7 +393,6 @@ async function spinStarterCase(luckTierId = null) {
     track.style.transform = 'translate3d(' + targetX + 'px, 0, 0)';
     requestAnimationFrame(tickLoop);
   });
-
   setTimeout(async () => {
     const rar = RARITIES[winDrop.item.rarity];
     let compMoney = 0, compXp = 0;
@@ -435,7 +441,6 @@ async function spinStarterCase(luckTierId = null) {
     if (closeBtn) closeBtn.disabled = false;
   }, spinDuration + 180);
 }
-
 function renderProfileShowcase(animate = false) {
   if (!isUserLoggedIn()) return;
   const p = authState.profile;
@@ -503,7 +508,6 @@ function rollProfilePreviewDie() {
   profilePreviewFace = next;
   renderProfileShowcase(true);
 }
-
 function renderEquipPickerItems() {
   if (!isUserLoggedIn()) return;
   const grid = document.getElementById('hotbar-picker-grid');
@@ -596,4 +600,3 @@ function updateHotbarLabels() {
   });
   renderProfileShowcase(false);
 }
-
