@@ -14,6 +14,7 @@ const scene3d = {
     { yaw: 0, dx: 0, dz: 0 },
     { yaw: 0, dx: 0, dz: 0 },
     { yaw: 0, dx: 0, dz: 0 },
+    { yaw: 0, dx: 0, dz: 0 },
     { yaw: 0, dx: 0, dz: 0 }
   ),
   hoveredDieIndex: -1,
@@ -49,6 +50,7 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
+
 
 function getTargetEulerWithYaw(faceNum, yawAngle) {
   const base = FACE_EULERS[faceNum] || Array.of(0, 0, 0);
@@ -96,6 +98,7 @@ function createHoldCapsuleTexture(spanCount) {
   return tex;
 }
 
+
 function getSpecialGlowTexture(variant) {
   if (scene3d.specialGlowTextures[variant]) return scene3d.specialGlowTextures[variant];
   const S = 256;
@@ -107,26 +110,26 @@ function getSpecialGlowTexture(variant) {
 
   if (variant === 'rainbow') {
     const offsets = Array.of(
-      { dx: -18, dy: -16, c1: 'rgba(236, 72, 153, 0.72)', c2: 'rgba(236, 72, 153, 0)' },
-      { dx: 18, dy: -14, c1: 'rgba(56, 189, 248, 0.72)', c2: 'rgba(56, 189, 248, 0)' },
-      { dx: 0, dy: 20, c1: 'rgba(250, 204, 21, 0.72)', c2: 'rgba(250, 204, 21, 0)' }
+      { dx: -16, dy: -14, c1: 'rgba(236, 72, 153, 0.78)', c2: 'rgba(236, 72, 153, 0)' },
+      { dx: 16, dy: -12, c1: 'rgba(56, 189, 248, 0.78)', c2: 'rgba(56, 189, 248, 0)' },
+      { dx: 0, dy: 18, c1: 'rgba(250, 204, 21, 0.78)', c2: 'rgba(250, 204, 21, 0)' }
     );
     offsets.forEach(o => {
-      const g = ctx.createRadialGradient(cx + o.dx, cx + o.dy, 24, cx + o.dx, cx + o.dy, 114);
+      const g = ctx.createRadialGradient(cx + o.dx, cx + o.dy, 20, cx + o.dx, cx + o.dy, 114);
       g.addColorStop(0, o.c1);
       g.addColorStop(1, o.c2);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, S, S);
     });
   } else {
-    const g = ctx.createRadialGradient(cx, cx, 32, cx, cx, 124);
+    const g = ctx.createRadialGradient(cx, cx, 28, cx, cx, 124);
     if (variant === 'gold') {
-      g.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
-      g.addColorStop(0.55, 'rgba(250, 204, 21, 0.36)');
+      g.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+      g.addColorStop(0.55, 'rgba(250, 204, 21, 0.42)');
       g.addColorStop(1, 'rgba(250, 204, 21, 0)');
     } else {
-      g.addColorStop(0, 'rgba(168, 85, 247, 0.85)');
-      g.addColorStop(0.55, 'rgba(107, 33, 168, 0.45)');
+      g.addColorStop(0, 'rgba(168, 85, 247, 0.92)');
+      g.addColorStop(0.55, 'rgba(107, 33, 168, 0.52)');
       g.addColorStop(1, 'rgba(88, 28, 135, 0)');
     }
     ctx.fillStyle = g;
@@ -137,6 +140,7 @@ function getSpecialGlowTexture(variant) {
   scene3d.specialGlowTextures[variant] = tex;
   return tex;
 }
+
 
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
@@ -190,6 +194,13 @@ function buildCubeMaterials(skinId, themeName) {
   });
 }
 
+function getDiceLayoutPositions(count) {
+  if (count === 4) return Array.of(-2.025, -0.675, 0.675, 2.025);
+  if (count === 6) return Array.of(-3.1, -1.86, -0.62, 0.62, 1.86, 3.1);
+  return Array.of(-2.7, -1.35, 0, 1.35, 2.7);
+}
+
+
 function initScene3D() {
   if (scene3d.ready || typeof THREE === 'undefined') return;
   scene3d.scene = new THREE.Scene();
@@ -214,37 +225,38 @@ function initScene3D() {
   scene3d.scene.add(rimMesh, boardMesh, inlayMesh);
   scene3d.tableMeshes = Array.of(boardMesh, rimMesh, inlayMesh);
 
-  const positions = Array.of(-2.7, -1.35, 0, 1.35, 2.7);
+  const positions = getDiceLayoutPositions(5);
   const stepX = 1.35;
 
   scene3d.holdSlots = Array.of();
-  for (let len = 1; len <= 5; len++) {
+  for (let len = 1; len <= 6; len++) {
     const tex = createHoldCapsuleTexture(len);
     const w = 1.26 + (len - 1) * stepX;
     const geo = new THREE.PlaneGeometry(w, 1.38);
     geo.rotateX(-Math.PI / 2);
-    for (let start = 0; start <= 5 - len; start++) {
-      const end = start + len - 1;
-      const cx = (positions.at(start) + positions.at(end)) / 2;
+    for (let start = 0; start <= 6 - len; start++) {
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
       const plane = new THREE.Mesh(geo, mat);
-      plane.position.set(cx, 0.012, 0.25);
+      plane.position.set(0, 0.012, 0.25);
       plane.visible = false;
       scene3d.scene.add(plane);
-      scene3d.holdSlots.push({ start, end, len, mesh: plane });
+      scene3d.holdSlots.push({ start, end: start + len - 1, len, mesh: plane });
     }
   }
+
 
   const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
   const hintShellGeo = new THREE.BoxGeometry(1.085, 1.085, 1.085);
   const hintEdgesGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.09, 1.09, 1.09));
-  const specAuraGeo = new THREE.PlaneGeometry(2.15, 2.15);
+  const specAuraGeo = new THREE.PlaneGeometry(1.48, 1.48);
+  specAuraGeo.rotateX(-Math.PI / 2);
 
-  for (let i = 0; i < 5; i++) {
-    const px = positions.at(i);
+  for (let i = 0; i < 6; i++) {
+    const px = i < 5 ? positions.at(i) : 3.1;
     const mesh = new THREE.Mesh(boxGeo, buildCubeMaterials('classic', 'dark'));
     mesh.position.set(px, 0.54, 0.25);
     mesh.userData.dieIndex = i;
+    mesh.visible = i < 5;
 
     const hintShellMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, depthWrite: false });
     const hintShell = new THREE.Mesh(hintShellGeo, hintShellMat);
@@ -252,9 +264,10 @@ function initScene3D() {
     const hintEdges = new THREE.LineSegments(hintEdgesGeo, hintEdgesMat);
     mesh.add(hintShell, hintEdges);
 
-    const specAuraMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const specAuraMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
     const specAura = new THREE.Mesh(specAuraGeo, specAuraMat);
-    specAura.position.set(px, 0.54, 0.25);
+    specAura.position.set(px, 0.014, 0.25);
+    specAura.visible = false;
 
     scene3d.scene.add(mesh, specAura);
     scene3d.diceMeshes.push({ mesh, hintShell, hintEdges, specAura, specVariant: '', baseX: px, baseZ: 0.25 });
@@ -266,32 +279,29 @@ function initScene3D() {
     });
   }
 
+
   scene3d.renderer.domElement.addEventListener('pointerdown', (e) => {
     if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) return;
     const rect = scene3d.renderer.domElement.getBoundingClientRect();
     scene3d.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     scene3d.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     scene3d.raycaster.setFromCamera(scene3d.pointer, scene3d.camera);
-    const hits = scene3d.raycaster.intersectObjects(scene3d.diceMeshes.map(d => d.mesh));
+    const visibleMeshes = scene3d.diceMeshes.filter(d => d.mesh.visible).map(d => d.mesh);
+    const hits = scene3d.raycaster.intersectObjects(visibleMeshes);
     if (hits.length > 0 && typeof toggleHold === 'function') {
       toggleHold(hits.at(0).object.userData.dieIndex);
     }
   });
 
   scene3d.renderer.domElement.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || window.innerWidth <= 820) {
-      scene3d.hoveredDieIndex = -1;
-      return;
-    }
-    if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) {
-      scene3d.hoveredDieIndex = -1;
-      return;
-    }
+    if (e.pointerType !== 'mouse' || window.innerWidth <= 820) { scene3d.hoveredDieIndex = -1; return; }
+    if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) { scene3d.hoveredDieIndex = -1; return; }
     const rect = scene3d.renderer.domElement.getBoundingClientRect();
     scene3d.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     scene3d.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     scene3d.raycaster.setFromCamera(scene3d.pointer, scene3d.camera);
-    const hits = scene3d.raycaster.intersectObjects(scene3d.diceMeshes.map(d => d.mesh));
+    const visibleMeshes = scene3d.diceMeshes.filter(d => d.mesh.visible).map(d => d.mesh);
+    const hits = scene3d.raycaster.intersectObjects(visibleMeshes);
     const nextHover = hits.length > 0 ? hits.at(0).object.userData.dieIndex : -1;
     scene3d.hoveredDieIndex = nextHover;
     scene3d.renderer.domElement.style.cursor = nextHover >= 0 ? 'pointer' : 'default';
@@ -316,6 +326,7 @@ function initScene3D() {
   requestAnimationFrame(loopScene3D);
 }
 
+
 function mountScene3DHost() {
   if (!scene3d.ready) return;
   const isMobile = window.innerWidth <= 820;
@@ -330,7 +341,7 @@ function mountScene3DHost() {
     target.appendChild(scene3d.renderer.domElement);
   }
   const w = target.clientWidth || (isMobile ? 320 : window.innerWidth);
-  const h = target.clientHeight || (isMobile ? 196 : window.innerHeight);
+  const h = target.clientHeight || (isMobile ? 176 : window.innerHeight);
   scene3d.renderer.setSize(w, h, false);
   scene3d.renderer.domElement.style.width = '100%';
   scene3d.renderer.domElement.style.height = '100%';
@@ -361,12 +372,14 @@ function syncScene3DTheme() {
 
 function updateHoldCapsules() {
   if (!scene3d.holdSlots.length) return;
+  const count = state.dice.length;
+  const positions = getDiceLayoutPositions(count);
   const activeRuns = Array.of();
   let i = 0;
-  while (i < 5) {
+  while (i < count) {
     if (state.held.at(i)) {
       const start = i;
-      while (i < 5 && state.held.at(i)) i++;
+      while (i < count && state.held.at(i)) i++;
       activeRuns.push({ start, end: i - 1 });
     } else {
       i++;
@@ -374,11 +387,16 @@ function updateHoldCapsules() {
   }
 
   scene3d.holdSlots.forEach(slot => {
-    const matched = activeRuns.some(r => r.start === slot.start && r.end === slot.end);
+    const matched = activeRuns.some(r => r.start === slot.start && r.end === slot.end && slot.end < count);
     slot.mesh.visible = matched;
     slot.mesh.material.opacity = matched ? 0.95 : 0;
+    if (matched) {
+      const cx = (positions.at(slot.start) + positions.at(slot.end)) / 2;
+      slot.mesh.position.x = cx;
+    }
   });
 }
+
 
 function syncScene3DDice(animate = false) {
   if (!scene3d.ready) initScene3D();
@@ -392,11 +410,23 @@ function syncScene3DDice(animate = false) {
   const vis = typeof resolveEquippedVisuals === 'function' ? resolveEquippedVisuals(activePlayer) : { diceSkin: 'classic', diceSpec: '' };
   const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
   const specVariant = vis.diceSpec || '';
+  const diceCount = state.dice.length;
+  const layoutPos = getDiceLayoutPositions(diceCount);
 
-  state.dice.forEach((val, i) => {
+  for (let i = 0; i < 6; i++) {
     const slot = scene3d.diceMeshes.at(i);
     const anim = scene3d.diceAnim.at(i);
-    if (!slot || !anim) return;
+    if (!slot || !anim) continue;
+
+    if (i >= diceCount) {
+      slot.mesh.visible = false;
+      slot.specAura.visible = false;
+      continue;
+    }
+
+    slot.mesh.visible = true;
+    slot.baseX = layoutPos.at(i);
+    const val = state.dice.at(i);
 
     const skinKey = vis.diceSkin + (specVariant ? '__' + specVariant : '');
     if (slot.mesh.userData.skinKey !== skinKey || slot.mesh.userData.theme !== theme) {
@@ -415,6 +445,8 @@ function syncScene3DDice(animate = false) {
         slot.specAura.visible = false;
         slot.specAura.material.opacity = 0;
       }
+    } else {
+      slot.specAura.visible = Boolean(specVariant);
     }
 
     const isHeld = Boolean(state.held.at(i));
@@ -424,6 +456,7 @@ function syncScene3DDice(animate = false) {
 
     slot.hintShell.material.opacity = isPreview ? 0.22 : (isCombo ? 0.14 : 0);
     slot.hintEdges.material.opacity = showHint ? 0.88 : 0;
+
 
     if (!state.hasRolledThisTurn && animate) {
       scene3d.diceScatter[i] = { yaw: 0, dx: 0, dz: 0 };
@@ -455,7 +488,7 @@ function syncScene3DDice(animate = false) {
       slot.mesh.rotation.set(targetEuler.at(0), targetEuler.at(1), targetEuler.at(2));
       slot.mesh.position.set(slot.baseX + sc.dx, isHeld ? 0.92 : 0.54, slot.baseZ + sc.dz);
     }
-  });
+  }
 }
 
 function loopScene3D(now) {
@@ -482,11 +515,7 @@ function loopScene3D(now) {
     const p = scene3d.camTimer / 5.0;
     if (camCfg.type === 'static') {
       const lx = camCfg.look.at(0), ly = camCfg.look.at(1), lz = camCfg.look.at(2);
-      scene3d.camera.position.set(
-        lx + (camCfg.pos.at(0) - lx) * z,
-        ly + (camCfg.pos.at(1) - ly) * z,
-        lz + (camCfg.pos.at(2) - lz) * z
-      );
+      scene3d.camera.position.set(lx + (camCfg.pos.at(0) - lx) * z, ly + (camCfg.pos.at(1) - ly) * z, lz + (camCfg.pos.at(2) - lz) * z);
       scene3d.camera.lookAt(lx, ly, lz);
     } else if (camCfg.type === 'pan') {
       const lx = camCfg.look.at(0), ly = camCfg.look.at(1), lz = camCfg.look.at(2);
@@ -502,6 +531,7 @@ function loopScene3D(now) {
     }
   }
 
+
   scene3d.diceAnim.forEach((anim, i) => {
     if (!anim.active) return;
     anim.t += dt / 0.55;
@@ -511,19 +541,13 @@ function loopScene3D(now) {
       anim.active = false;
       slot.mesh.rotation.set(anim.targetRot.at(0), anim.targetRot.at(1), anim.targetRot.at(2));
       slot.mesh.position.set(slot.baseX + sc.dx, state.held.at(i) ? 0.92 : 0.54, slot.baseZ + sc.dz);
+      const sbVar = typeof getActiveSpecialSetVariant === 'function' ? getActiveSpecialSetVariant(state.players.at(state.currentPlayerIndex)) : '';
+      if (sbVar && typeof spawnSetLandingEffect === 'function') spawnSetLandingEffect(slot.baseX + sc.dx, slot.baseZ + sc.dz, sbVar);
     } else {
       const ease = 1 - Math.pow(1 - anim.t, 3.2);
       const rem = 1 - ease;
-      slot.mesh.position.set(
-        slot.baseX + sc.dx * ease,
-        0.54 + Math.sin(anim.t * Math.PI) * 1.45,
-        slot.baseZ + sc.dz * ease
-      );
-      slot.mesh.rotation.set(
-        anim.targetRot.at(0) + anim.spin.at(0) * rem,
-        anim.targetRot.at(1) + anim.spin.at(1) * rem,
-        anim.targetRot.at(2) + anim.spin.at(2) * rem
-      );
+      slot.mesh.position.set(slot.baseX + sc.dx * ease, 0.54 + Math.sin(anim.t * Math.PI) * 1.45, slot.baseZ + sc.dz * ease);
+      slot.mesh.rotation.set(anim.targetRot.at(0) + anim.spin.at(0) * rem, anim.targetRot.at(1) + anim.spin.at(1) * rem, anim.targetRot.at(2) + anim.spin.at(2) * rem);
     }
   });
 
@@ -532,31 +556,35 @@ function loopScene3D(now) {
   const goldPeak = Math.max(0, 1 - Math.abs(gleamPhase - 0.52) * 3.1);
 
   scene3d.diceMeshes.forEach((slot, i) => {
+    if (!slot.mesh.visible) return;
     const isPreview = hasPreview && state.previewIndices.includes(i);
     const isHovered = !scene3d.isMobileMode && scene3d.hoveredDieIndex === i;
-    const targetScale = isPreview ? 1.16 : (isHovered ? 1.07 : 1.0);
+    const baseDieScale = typeof getChaosDieScale === 'function' ? getChaosDieScale() : 1.0;
+    const targetScale = baseDieScale * (isPreview ? 1.16 : (isHovered ? 1.07 : 1.0));
     const curScale = slot.mesh.scale.x;
     const nextScale = curScale + (targetScale - curScale) * Math.min(1, dt * 14);
     slot.mesh.scale.set(nextScale, nextScale, nextScale);
 
     if (slot.specVariant && slot.specAura.visible) {
-      slot.specAura.position.set(slot.mesh.position.x, slot.mesh.position.y + 0.04, slot.mesh.position.z);
-      slot.specAura.quaternion.copy(scene3d.camera.quaternion);
-      if (slot.specVariant === 'gold') {
-        slot.specAura.material.opacity = 0.14 + goldPeak * 0.44;
-      } else if (slot.specVariant === 'shadow') {
-        slot.specAura.material.opacity = 0.34 + 0.36 * (0.5 + 0.5 * Math.sin(sec * 1.8 + i * 0.7));
-      } else if (slot.specVariant === 'rainbow') {
-        slot.specAura.material.opacity = 0.45 + 0.42 * (0.5 + 0.5 * Math.sin(sec * 6.5 + i));
-        slot.specAura.rotation.z += dt * 1.6;
+      slot.specAura.position.set(slot.mesh.position.x, 0.015, slot.mesh.position.z);
+      const liftShrink = Math.max(0.65, 1 - (slot.mesh.position.y - 0.54) * 0.25) * baseDieScale;
+      slot.specAura.scale.set(liftShrink, liftShrink, 1);
+      if (slot.specVariant === 'gold') slot.specAura.material.opacity = 0.22 + goldPeak * 0.52;
+      else if (slot.specVariant === 'shadow') slot.specAura.material.opacity = 0.42 + 0.38 * (0.5 + 0.5 * Math.sin(sec * 1.8 + i * 0.7));
+      else if (slot.specVariant === 'rainbow') {
+        slot.specAura.material.opacity = 0.55 + 0.38 * (0.5 + 0.5 * Math.sin(sec * 6.5 + i));
+        slot.specAura.rotation.y += dt * 1.6;
       }
     }
   });
 
+  if (typeof tickChaosScene3DEffects === 'function') tickChaosScene3DEffects(dt, sec);
   scene3d.textureCache.forEach(tex => {
     if (tex && tex.userData && tex.userData.isAnimated) tex.userData.updateFrame(sec);
   });
 
+  if (typeof tickSetBonusEffects === 'function') tickSetBonusEffects(dt, sec);
   scene3d.renderer.render(scene3d.scene, scene3d.camera);
 }
+
 
