@@ -20,26 +20,28 @@ const hub3d = {
   exitFlying: false,
   lastTime: 0,
   skinCache: new Map(),
-  tableMeshes: Array.of()
+  lastTheme: ''
 };
 
 const HUB_PALETTES = {
   dark: {
     bg: 0x11141d,
-    water: 0x161d2e,
-    wood: 0x252c3f,
-    woodDark: 0x1a1f2e,
+    water: 0x151b2b,
+    plankA: 0x262e42,
+    plankB: 0x1f2638,
+    piling: 0x181d2b,
     board: 0x1b202e,
     rim: 0x2a3246,
     accent: 0x3b496b,
     green: 0x166534,
-    gold: 0xb45309
+    gold: 0xd97706
   },
   light: {
     bg: 0xdedcf0,
-    water: 0xc5c2e2,
-    wood: 0xb4afd4,
-    woodDark: 0x9892bd,
+    water: 0xc8c4e6,
+    plankA: 0xb7b2d9,
+    plankB: 0xa8a2cc,
+    piling: 0x918ab8,
     board: 0xcbc7e6,
     rim: 0xb1abd4,
     accent: 0x8e86bf,
@@ -49,8 +51,8 @@ const HUB_PALETTES = {
 };
 
 const HUB_CAM_TARGETS = {
-  play: { pos: Array.of(0, 3.8, 5.6), look: Array.of(0, 0.8, 0) },
-  shop: { pos: Array.of(-12.5, 4.4, 8.6), look: Array.of(-15.5, 1.5, 3.2) },
+  play: { pos: Array.of(0, 4.2, 6.6), look: Array.of(0, 0.6, 0.5) },
+  shop: { pos: Array.of(-12.2, 3.8, 7.6), look: Array.of(-15.5, 1.35, 3.0) },
   profile: { pos: Array.of(16.0, 6.2, 5.4), look: Array.of(16.0, 0.2, 0.2) },
   preview: { pos: Array.of(16.0, 6.6, 5.0), look: Array.of(16.0, 0.2, 0.2) }
 };
@@ -84,107 +86,119 @@ function getHubCubeMaterials(skinKey, themeName) {
   hub3d.skinCache.set(fullKey, mats);
   return mats;
 }
-
 function buildHubPlayZone(pal) {
   const g = new THREE.Group();
-  const seaGeo = new THREE.PlaneGeometry(90, 70);
+  const seaGeo = new THREE.PlaneGeometry(110, 90);
   seaGeo.rotateX(-Math.PI / 2);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
-  sea.position.set(0, -0.9, -10);
+  sea.position.set(0, -0.85, -14);
+  g.add(sea);
 
-  const pierDeck = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 0.26, 7.6),
-    new THREE.MeshBasicMaterial({ color: pal.wood })
-  );
-  pierDeck.position.set(0, 0.1, 0.4);
+  const plankMatA = new THREE.MeshBasicMaterial({ color: pal.plankA });
+  const plankMatB = new THREE.MeshBasicMaterial({ color: pal.plankB });
+  const plankGeo = new THREE.BoxGeometry(5.2, 0.26, 0.96);
 
-  const plankMat = new THREE.MeshBasicMaterial({ color: pal.woodDark });
-  for (let z = -3.0; z <= 3.8; z += 0.85) {
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(5.24, 0.03, 0.08), plankMat);
-    seam.position.set(0, 0.24, z);
-    g.add(seam);
+  let idx = 0;
+  for (let z = -5.5; z <= 6.5; z += 0.96) {
+    const plank = new THREE.Mesh(plankGeo, idx % 2 === 0 ? plankMatA : plankMatB);
+    plank.position.set(0, 0.12, z);
+    g.add(plank);
+    idx++;
   }
 
-  const postGeo = new THREE.CylinderGeometry(0.16, 0.18, 1.5, 6);
+  const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
+  const postGeo = new THREE.CylinderGeometry(0.18, 0.2, 1.5, 6);
   Array.of(
-    Array.of(-2.4, -3.1), Array.of(2.4, -3.1),
-    Array.of(-2.4, 0.4), Array.of(2.4, 0.4),
-    Array.of(-2.4, 3.9), Array.of(2.4, 3.9)
+    Array.of(-2.45, -5.0), Array.of(2.45, -5.0),
+    Array.of(-2.45, -1.2), Array.of(2.45, -1.2),
+    Array.of(-2.45, 2.6), Array.of(2.45, 2.6),
+    Array.of(-2.45, 6.2), Array.of(2.45, 6.2)
   ).forEach(pt => {
-    const post = new THREE.Mesh(postGeo, plankMat);
-    post.position.set(pt.at(0), -0.35, pt.at(1));
+    const post = new THREE.Mesh(postGeo, pilingMat);
+    post.position.set(pt.at(0), -0.32, pt.at(1));
     g.add(post);
   });
 
   const ropeMat = new THREE.MeshBasicMaterial({ color: pal.accent });
-  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 7.2), ropeMat);
-  railLeft.position.set(-2.4, 0.34, 0.4);
-  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 7.2), ropeMat);
-  railRight.position.set(2.4, 0.34, 0.4);
+  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 11.4), ropeMat);
+  railLeft.position.set(-2.45, 0.44, 0.6);
+  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 11.4), ropeMat);
+  railRight.position.set(2.45, 0.44, 0.6);
 
   const heroDie = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, 1.15, 1.15),
+    new THREE.BoxGeometry(1.18, 1.18, 1.18),
     getHubCubeMaterials('classic', 'dark')
   );
-  heroDie.position.set(0, 0.81, 0);
-  heroDie.rotation.set(0, 0.55, 0);
+  heroDie.position.set(0, 0.84, 0.4);
+  heroDie.rotation.set(0, 0.48, 0);
 
-  g.add(sea, pierDeck, railLeft, railRight, heroDie);
-  g.userData = { sea, pierDeck, heroDie, plankMat, ropeMat };
+  g.add(railLeft, railRight, heroDie);
+  g.userData = { sea, plankMatA, plankMatB, pilingMat, ropeMat, heroDie };
   return g;
 }
-
 function buildHubShopZone(pal) {
   const g = new THREE.Group();
-  const seaGeo = new THREE.PlaneGeometry(70, 50);
+  const seaGeo = new THREE.PlaneGeometry(90, 70);
   seaGeo.rotateX(-Math.PI / 2);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
-  sea.position.set(-15.5, -0.9, 2.0);
+  sea.position.set(-15.5, -0.85, 2.0);
+  g.add(sea);
 
-  const dock = new THREE.Mesh(
-    new THREE.BoxGeometry(6.8, 0.28, 5.6),
-    new THREE.MeshBasicMaterial({ color: pal.wood })
-  );
-  dock.position.set(-15.5, 0.1, 3.2);
+  const plankMatA = new THREE.MeshBasicMaterial({ color: pal.plankA });
+  const plankMatB = new THREE.MeshBasicMaterial({ color: pal.plankB });
+  const plankGeo = new THREE.BoxGeometry(7.2, 0.26, 0.96);
 
-  const darkMat = new THREE.MeshBasicMaterial({ color: pal.woodDark });
-  for (let x = -18.2; x <= -12.8; x += 2.7) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.6, 6), darkMat);
-    post.position.set(x, -0.35, 5.7);
-    g.add(post);
+  let idx = 0;
+  for (let z = -0.5; z <= 6.5; z += 0.96) {
+    const plank = new THREE.Mesh(plankGeo, idx % 2 === 0 ? plankMatA : plankMatB);
+    plank.position.set(-15.5, 0.12, z);
+    g.add(plank);
+    idx++;
   }
 
-  const booth = new THREE.Mesh(
-    new THREE.BoxGeometry(3.6, 2.2, 2.4),
+  const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
+  Array.of(-18.6, -15.5, -12.4).forEach(x => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1.6, 6), pilingMat);
+    post.position.set(x, -0.32, 6.3);
+    g.add(post);
+  });
+
+  const backWall = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 2.5, 0.25),
     new THREE.MeshBasicMaterial({ color: pal.rim })
   );
-  booth.position.set(-15.5, 1.3, 2.2);
+  backWall.position.set(-15.5, 1.48, 1.6);
 
   const counter = new THREE.Mesh(
-    new THREE.BoxGeometry(3.8, 0.24, 0.95),
+    new THREE.BoxGeometry(4.4, 1.05, 1.25),
+    new THREE.MeshBasicMaterial({ color: pal.board })
+  );
+  counter.position.set(-15.5, 0.77, 3.2);
+
+  const counterTop = new THREE.Mesh(
+    new THREE.BoxGeometry(4.6, 0.16, 1.4),
     new THREE.MeshBasicMaterial({ color: pal.accent })
   );
-  counter.position.set(-15.5, 1.2, 3.6);
+  counterTop.position.set(-15.5, 1.36, 3.2);
 
   const awning = new THREE.Mesh(
-    new THREE.BoxGeometry(4.0, 0.28, 3.2),
+    new THREE.BoxGeometry(4.7, 0.22, 2.8),
     new THREE.MeshBasicMaterial({ color: pal.green })
   );
-  awning.position.set(-15.5, 2.52, 2.5);
-  awning.rotation.x = 0.14;
+  awning.position.set(-15.5, 2.75, 2.65);
+  awning.rotation.x = 0.16;
 
   const caseBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.75, 0.75, 0.75),
+    new THREE.BoxGeometry(0.95, 0.85, 0.95),
     new THREE.MeshBasicMaterial({ color: pal.gold })
   );
-  caseBox.position.set(-14.4, 1.7, 3.6);
-  caseBox.rotation.y = 0.45;
+  caseBox.position.set(-15.5, 1.86, 3.2);
+  caseBox.rotation.y = 0.42;
 
-  g.add(sea, dock, booth, counter, awning, caseBox);
-  g.userData = { sea, dock, darkMat, booth, counter, awning, caseBox };
+  g.add(backWall, counter, counterTop, awning, caseBox);
+  g.userData = { sea, plankMatA, plankMatB, pilingMat, backWall, counter, counterTop, awning, caseBox };
   return g;
 }
-
 function buildHubProfileZone(pal) {
   const g = new THREE.Group();
   const boardGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.35, 8);
@@ -228,27 +242,30 @@ function buildHubProfileZone(pal) {
   }
   return g;
 }
-
 function syncHubScene3DTheme() {
   if (!hub3d.ready) return;
   const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  hub3d.lastTheme = theme;
   const pal = HUB_PALETTES[theme] || HUB_PALETTES.dark;
   hub3d.scene.background = new THREE.Color(pal.bg);
 
   const pU = hub3d.groups.play?.userData;
   if (pU) {
     pU.sea.material.color.setHex(pal.water);
-    pU.pierDeck.material.color.setHex(pal.wood);
-    pU.plankMat.color.setHex(pal.woodDark);
+    pU.plankMatA.color.setHex(pal.plankA);
+    pU.plankMatB.color.setHex(pal.plankB);
+    pU.pilingMat.color.setHex(pal.piling);
     pU.ropeMat.color.setHex(pal.accent);
   }
   const sU = hub3d.groups.shop?.userData;
   if (sU) {
     sU.sea.material.color.setHex(pal.water);
-    sU.dock.material.color.setHex(pal.wood);
-    sU.darkMat.color.setHex(pal.woodDark);
-    sU.booth.material.color.setHex(pal.rim);
-    sU.counter.material.color.setHex(pal.accent);
+    sU.plankMatA.color.setHex(pal.plankA);
+    sU.plankMatB.color.setHex(pal.plankB);
+    sU.pilingMat.color.setHex(pal.piling);
+    sU.backWall.material.color.setHex(pal.rim);
+    sU.counter.material.color.setHex(pal.board);
+    sU.counterTop.material.color.setHex(pal.accent);
     sU.awning.material.color.setHex(pal.green);
     sU.caseBox.material.color.setHex(pal.gold);
   }
@@ -307,9 +324,9 @@ function initHubScene3D() {
   }, { passive: false });
 
   hub3d.ready = true;
+  syncHubScene3DTheme();
   requestAnimationFrame(loopHubScene3D);
 }
-
 function setHubSceneZone(zoneName) {
   if (!hub3d.ready) initHubScene3D();
   if (!hub3d.ready) return;
@@ -405,11 +422,12 @@ function loopHubScene3D(now) {
   const sec = now * 0.001;
 
   const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  if (hub3d.lastTheme !== theme) syncHubScene3DTheme();
+
   const skinKey = getHubEquippedSkinKey();
   const mats = getHubCubeMaterials(skinKey, theme);
   if (hub3d.groups.play?.userData.heroDie) {
     hub3d.groups.play.userData.heroDie.material = mats;
-    hub3d.groups.play.userData.heroDie.rotation.y += dt * 0.35;
   }
   hub3d.previewDice.forEach(d => { d.mesh.material = mats; });
 
@@ -432,10 +450,10 @@ function loopHubScene3D(now) {
   const lerpAlpha = Math.min(1, dt * hub3d.camLerpSpeed);
   if (hub3d.activeZone === 'play') {
     const yawLimit = Math.PI / 3;
-    const ang = Math.sin(sec * 0.26) * yawLimit;
-    const rad = 5.8;
-    hub3d.targetCamPos.set(Math.sin(ang) * rad, 3.8, Math.cos(ang) * rad);
-    hub3d.targetCamLook.set(0, 0.8, 0);
+    const ang = Math.sin(sec * 0.24) * yawLimit;
+    const rad = 6.6;
+    hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.2, Math.cos(ang) * rad);
+    hub3d.targetCamLook.set(0, 0.6, 0.5);
   } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
     const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
