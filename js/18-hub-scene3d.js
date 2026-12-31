@@ -107,14 +107,15 @@ function buildHubPlayZone(pal) {
     idx++;
   }
 
+  /* Широкие массивные балки пристани, чтобы уголки досок плотно лежали на них и не просвечивали */
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
-  const postGeo = new THREE.CylinderGeometry(0.18, 0.2, 1.5, 6);
+  const postGeo = new THREE.BoxGeometry(0.95, 1.5, 0.95);
   Array.of(
-    Array.of(-2.45, -18.0), Array.of(2.45, -18.0),
-    Array.of(-2.45, -11.5), Array.of(2.45, -11.5),
-    Array.of(-2.45, -5.0), Array.of(2.45, -5.0),
-    Array.of(-2.45, -1.6), Array.of(2.45, -1.6),
-    Array.of(-2.45, 1.05), Array.of(2.45, 1.05)
+    Array.of(-2.22, -18.0), Array.of(2.22, -18.0),
+    Array.of(-2.22, -11.5), Array.of(2.22, -11.5),
+    Array.of(-2.22, -5.0), Array.of(2.22, -5.0),
+    Array.of(-2.22, -1.6), Array.of(2.22, -1.6),
+    Array.of(-2.22, 1.15), Array.of(2.22, 1.15)
   ).forEach(pt => {
     const post = new THREE.Mesh(postGeo, pilingMat);
     post.position.set(pt.at(0), -0.32, pt.at(1));
@@ -160,9 +161,9 @@ function buildHubShopZone(pal) {
   }
 
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
-  Array.of(-19.2, -15.5, -11.8).forEach(x => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1.6, 6), pilingMat);
-    post.position.set(x, -0.32, 6.8);
+  Array.of(-19.1, -15.5, -11.9).forEach(x => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.6, 0.95), pilingMat);
+    post.position.set(x, -0.32, 6.85);
     g.add(post);
   });
 
@@ -523,4 +524,3 @@ function loopHubScene3D(now) {
 
   hub3d.renderer.render(hub3d.scene, hub3d.camera);
 }
-
