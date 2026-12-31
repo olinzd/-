@@ -3,137 +3,211 @@ const hub3d = {
   renderer: null,
   scene: null,
   camera: null,
-  hostEl: null,
   groups: { play: null, shop: null, profile: null },
-  diceMeshes: Array.of(),
-  diceAnim: Array.of(),
-  diceScatter: Array.of(
-    { yaw: 0, dx: 0, dz: 0 },
-    { yaw: 0, dx: 0, dz: 0 },
-    { yaw: 0, dx: 0, dz: 0 },
-    { yaw: 0, dx: 0, dz: 0 },
-    { yaw: 0, dx: 0, dz: 0 }
-  ),
-  flyOutAnim: Array.of(),
-  currentLoc: 'play',
+  activeZone: 'play',
   camPos: null,
   camLook: null,
   targetCamPos: null,
   targetCamLook: null,
-  zoomScale: 1.0,
-  targetZoomScale: 1.0,
+  camLerpSpeed: 7.5,
   previewActive: false,
+  previewZoom: 1.0,
+  previewTargetZoom: 1.0,
+  previewDice: Array.of(),
+  previewValues: Array.of(5, 3, 6, 2, 4),
+  exitFlying: false,
   lastTime: 0,
-  waterMesh: null
+  skinCache: new Map(),
+  lastSkinKey: ''
 };
 
-const HUB_CAMERAS = {
-  play: { pos: Array.of(0.4, 2.5, 4.1), look: Array.of(-0.75, 0.65, 0) },
-  shop: { pos: Array.of(-11.5, 4.4, 13.5), look: Array.of(-15.5, 2.2, 6.0) },
-  profile: { pos: Array.of(15.2, 3.3, 3.8), look: Array.of(14.3, 0.75, 0) },
-  preview: { pos: Array.of(15.0, 4.8, 4.4), look: Array.of(15.0, 0.45, 0.15) }
+const HUB_CAM_TARGETS = {
+  play: { pos: Array.of(0, 3.1, 4.8), look: Array.of(0, 1.1, 0) },
+  shop: { pos: Array.of(-11.5, 4.6, 9.2), look: Array.of(-15.0, 1.8, 3.5) },
+  profile: { pos: Array.of(16.0, 4.2, 6.2), look: Array.of(16.0, 1.1, 0) },
+  preview: { pos: Array.of(16.0, 5.2, 4.4), look: Array.of(16.0, 0.8, 0.2) }
 };
 
 function getHubEquippedSkinKey() {
   if (typeof isUserLoggedIn === 'function' && isUserLoggedIn() && authState.profile) {
     const p = authState.profile;
     const eq = p.equipped || {};
-    const dParts = (eq.diceSkin || 'classic').split('__');
-    const base = dParts.at(0);
-    const spec = dParts.at(1) === 'special'
-      ? (typeof getProfileSpecialVariant === 'function' ? getProfileSpecialVariant(p, base) : 'gold')
-      : '';
-    return base + (spec ? '__' + spec : '');
+    const raw = eq.diceSkin || 'classic';
+    const parts = raw.split('__');
+    const base = parts.at(0);
+    if (parts.at(1) === 'special') {
+      const v = (p.specialVariants && p.specialVariants[base]) ? p.specialVariants[base] : 'gold';
+      return base + '__' + v;
+    }
+    return base;
   }
   return 'classic';
 }
 
-
+function getHubCubeMaterials(skinKey, themeName) {
+  const fullKey = themeName + '_' + skinKey;
+  if (hub3d.skinCache.has(fullKey)) return hub3d.skinCache.get(fullKey);
+  const order = Array.of(1, 2, 3, 4, 5, 6);
+  const mats = order.map(faceNum => {
+    const tex = (typeof buildCustomSkinTexture === 'function')
+      ? buildCustomSkinTexture(faceNum, skinKey, themeName)
+      : drawClassicFaceCanvas(faceNum, skinKey, themeName);
+    return new THREE.MeshBasicMaterial({ map: tex });
+  });
+  hub3d.skinCache.set(fullKey, mats);
+  return mats;
+}
 
 function buildHubPlayZone() {
   const g = new THREE.Group();
-
-  const seaGeo = new THREE.PlaneGeometry(140, 140);
+  const seaGeo = new THREE.PlaneGeometry(60, 40);
   seaGeo.rotateX(-Math.PI / 2);
-  const seaMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
-  const sea = new THREE.Mesh(seaGeo, seaMat);
-  sea.position.set(0, -2.2, -18);
-  hub3d.waterMesh = sea;
+  const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+  sea.position.set(0, -1.2, -12);
 
-  const sandGeo = new THREE.BoxGeometry(36, 1.4, 16);
-  const sand = new THREE.Mesh(sandGeo, new THREE.MeshBasicMaterial({ color: 0xeab308 }));
-  sand.position.set(0, -1.65, 4);
+  const horizonGeo = new THREE.PlaneGeometry(60, 14);
+  const horizon = new THREE.Mesh(horizonGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  horizon.position.set(0, 5.5, -26);
 
-  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.24, 12), new THREE.MeshBasicMaterial({ color: 0x78350f }));
-  tableTop.position.set(0, -0.12, 0);
-  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 1.1, 8), new THREE.MeshBasicMaterial({ color: 0x451a03 }));
-  tableLeg.position.set(0, -0.75, 0);
+  const tableTop = new THREE.Mesh(
+    new THREE.BoxGeometry(6.8, 0.3, 4.2),
+    new THREE.MeshBasicMaterial({ color: 0x78350f })
+  );
+  tableTop.position.set(0, 0.35, 0);
 
-  const stand = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 1.15), new THREE.MeshBasicMaterial({ color: 0xd97706 }));
-  stand.position.set(0, 0.08, 0);
-  const standRim = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.06, 1.24), new THREE.MeshBasicMaterial({ color: 0x92400e }));
-  standRim.position.set(0, 0.03, 0);
+  const legGeo = new THREE.BoxGeometry(0.28, 1.5, 0.28);
+  const legMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+  Array.of(Array.of(-3.0, -1.7), Array.of(3.0, -1.7), Array.of(-3.0, 1.7), Array.of(3.0, 1.7)).forEach(pt => {
+    const leg = new THREE.Mesh(legGeo, legMat);
+    leg.position.set(pt.at(0), -0.5, pt.at(1));
+    g.add(leg);
+  });
 
-  g.add(sea, sand, tableTop, tableLeg, stand, standRim);
+  const pedBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.9, 0.22, 8),
+    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+  );
+  pedBase.position.set(0, 0.61, 0);
+
+  const pedTop = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.62, 0.68, 0.14, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  pedTop.position.set(0, 0.78, 0);
+
+  const heroDie = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.95, 0.95),
+    getHubCubeMaterials('classic', 'dark')
+  );
+  heroDie.position.set(0, 1.48, 0);
+  heroDie.rotation.set(0.35, 0.6, 0.2);
+
+  g.add(sea, horizon, tableTop, pedBase, pedTop, heroDie);
+  g.userData.heroDie = heroDie;
+  g.userData.sea = sea;
   return g;
 }
 
 function buildHubShopZone() {
   const g = new THREE.Group();
-  g.position.set(-15.5, 0, 6.0);
+  const dock = new THREE.Mesh(
+    new THREE.BoxGeometry(6.4, 0.35, 5.2),
+    new THREE.MeshBasicMaterial({ color: 0x92400e })
+  );
+  dock.position.set(-15.0, 0.0, 3.5);
 
-  const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.35, 9.5), new THREE.MeshBasicMaterial({ color: 0x92400e }));
-  pierDeck.position.set(0, -0.8, 0.5);
+  for (let i = -2; i <= 2; i += 2) {
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 1.8, 6),
+      new THREE.MeshBasicMaterial({ color: 0x451a03 })
+    );
+    post.position.set(-15.0 + i * 1.4, -0.7, 5.8);
+    g.add(post);
+  }
 
-  const boothBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 3.0), new THREE.MeshBasicMaterial({ color: 0xb45309 }));
-  boothBase.position.set(0, 0.45, -1.2);
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.22, 1.1), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
-  counter.position.set(0, 1.55, -0.3);
+  const boothBody = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 2.2, 2.4),
+    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+  );
+  boothBody.position.set(-15.0, 1.25, 2.6);
 
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.5, 4), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  const counter = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 0.25, 0.9),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  counter.position.set(-15.0, 1.15, 3.9);
+
+  const roof = new THREE.Mesh(
+    new THREE.ConeGeometry(2.7, 1.1, 4),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  roof.position.set(-15.0, 2.9, 2.6);
   roof.rotation.y = Math.PI / 4;
-  roof.position.set(0, 3.4, -1.2);
 
-  const postL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.6, 0.22), new THREE.MeshBasicMaterial({ color: 0x78350f }));
-  postL.position.set(-1.85, 2.2, 0.05);
-  const postR = postL.clone();
-  postR.position.set(1.85, 2.2, 0.05);
+  const crate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.85, 0.85),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  crate.position.set(-13.8, 1.7, 3.9);
+  crate.rotation.y = 0.4;
 
-  const crate1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
-  crate1.position.set(-1.1, 2.02, -0.3);
-  const crate2 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-  crate2.position.set(1.15, 1.98, -0.35);
-
-  g.add(pierDeck, boothBase, counter, roof, postL, postR, crate1, crate2);
+  g.add(dock, boothBody, counter, roof, crate);
+  g.userData.crate = crate;
   return g;
 }
 
-
-
 function buildHubProfileZone() {
   const g = new THREE.Group();
-  g.position.set(15.0, 0, 0);
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(9.0, 0.2, 8.0),
+    new THREE.MeshBasicMaterial({ color: 0x1e1b4b })
+  );
+  floor.position.set(16.0, -0.8, 0);
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0x1e2433 }));
-  floor.position.set(0, -1.1, 0);
-  const wallBack = new THREE.Mesh(new THREE.BoxGeometry(12, 7.5, 0.3), new THREE.MeshBasicMaterial({ color: 0x262e42 }));
-  wallBack.position.set(0, 2.5, -4.5);
-  const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7.5, 12), new THREE.MeshBasicMaterial({ color: 0x202738 }));
-  wallRight.position.set(5.5, 2.5, 0);
+  const backWall = new THREE.Mesh(
+    new THREE.BoxGeometry(9.0, 5.0, 0.2),
+    new THREE.MeshBasicMaterial({ color: 0x312e81 })
+  );
+  backWall.position.set(16.0, 1.6, -3.9);
 
-  const winFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 0.36), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-  winFrame.position.set(-1.6, 2.9, -4.45);
+  const board = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.4, 3.6, 0.28, 8),
+    new THREE.MeshBasicMaterial({ color: 0x1b202e })
+  );
+  board.position.set(16.0, 0.4, 0.2);
 
-  const board = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0x1b202e }));
-  board.position.set(0, -0.14, 0.15);
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.75, 0.36, 8), new THREE.MeshBasicMaterial({ color: 0x2a3246 }));
-  rim.position.set(0, -0.22, 0.15);
-  const inlayGeo = new THREE.RingGeometry(1.9, 3.3, 8);
-  inlayGeo.rotateX(-Math.PI / 2);
-  const inlay = new THREE.Mesh(inlayGeo, new THREE.MeshBasicMaterial({ color: 0x3b496b, side: THREE.DoubleSide }));
-  inlay.position.set(0, 0.01, 0.15);
+  const rim = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.75, 3.9, 0.34, 8),
+    new THREE.MeshBasicMaterial({ color: 0x3b496b })
+  );
+  rim.position.set(16.0, 0.34, 0.2);
 
-  g.add(floor, wallBack, wallRight, winFrame, rim, board, inlay);
+  g.add(floor, backWall, rim, board);
+
+  const positions = Array.of(-1.8, -0.9, 0, 0.9, 1.8);
+  const boxGeo = new THREE.BoxGeometry(0.76, 0.76, 0.76);
+  hub3d.previewDice = Array.of();
+
+  for (let i = 0; i < 5; i++) {
+    const px = 16.0 + positions.at(i);
+    const mesh = new THREE.Mesh(boxGeo, getHubCubeMaterials('classic', 'dark'));
+    const isMain = i === 2;
+    mesh.position.set(px, isMain ? 0.94 : 6.5, 0.2);
+    mesh.visible = isMain;
+    g.add(mesh);
+    hub3d.previewDice.push({
+      mesh,
+      baseX: px,
+      baseZ: 0.2,
+      active: false,
+      t: 0,
+      startPos: Array.of(px, 0.94, 0.2),
+      targetPos: Array.of(px, 0.94, 0.2),
+      startRot: Array.of(0, 0, 0),
+      targetRot: Array.of(0, 0, 0),
+      spin: Array.of(0, 0, 0)
+    });
+  }
   return g;
 }
 
@@ -142,293 +216,192 @@ function initHubScene3D() {
   const host = document.getElementById('hub-3d-bg');
   if (!host) return;
 
-  hub3d.hostEl = host;
   hub3d.scene = new THREE.Scene();
-  hub3d.scene.background = new THREE.Color(0x38bdf8);
-  hub3d.camera = new THREE.PerspectiveCamera(44, 1, 0.1, 160);
+  hub3d.scene.background = new THREE.Color(0x0f172a);
+  hub3d.camera = new THREE.PerspectiveCamera(45, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
   hub3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   hub3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
+
   host.innerHTML = '';
   host.appendChild(hub3d.renderer.domElement);
 
   hub3d.groups.play = buildHubPlayZone();
   hub3d.groups.shop = buildHubShopZone();
   hub3d.groups.profile = buildHubProfileZone();
+
   hub3d.scene.add(hub3d.groups.play, hub3d.groups.shop, hub3d.groups.profile);
+  hub3d.groups.shop.visible = false;
+  hub3d.groups.profile.visible = false;
 
-
-
-  const boxGeo = new THREE.BoxGeometry(0.86, 0.86, 0.86);
-  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
-  const skinKey = getHubEquippedSkinKey();
-
-  for (let i = 0; i < 5; i++) {
-    const mats = typeof buildCubeMaterials === 'function' ? buildCubeMaterials(skinKey, theme) : new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const mesh = new THREE.Mesh(boxGeo, mats);
-    mesh.userData.skinKey = skinKey;
-    mesh.userData.theme = theme;
-    mesh.visible = i === 0;
-    hub3d.scene.add(mesh);
-    hub3d.diceMeshes.push(mesh);
-    hub3d.diceAnim.push({
-      active: false, t: 0,
-      startPos: Array.of(0, 0, 0),
-      targetPos: Array.of(0, 0, 0),
-      startRot: Array.of(0, 0, 0),
-      targetRot: Array.of(0, 0, 0),
-      spin: Array.of(0, 0, 0)
-    });
-  }
-
-  const c0 = HUB_CAMERAS.play;
-  hub3d.camPos = new THREE.Vector3(c0.pos.at(0), c0.pos.at(1), c0.pos.at(2));
-  hub3d.camLook = new THREE.Vector3(c0.look.at(0), c0.look.at(1), c0.look.at(2));
+  const initT = HUB_CAM_TARGETS.play;
+  hub3d.camPos = new THREE.Vector3(initT.pos.at(0), initT.pos.at(1), initT.pos.at(2));
+  hub3d.camLook = new THREE.Vector3(initT.look.at(0), initT.look.at(1), initT.look.at(2));
   hub3d.targetCamPos = hub3d.camPos.clone();
   hub3d.targetCamLook = hub3d.camLook.clone();
 
-  hub3d.renderer.domElement.addEventListener('wheel', (e) => {
+  window.addEventListener('resize', () => {
+    if (!hub3d.ready) return;
+    hub3d.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    hub3d.camera.updateProjectionMatrix();
+    hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
+  });
+
+  window.addEventListener('wheel', (e) => {
     if (!hub3d.previewActive) return;
+    if (document.querySelector('.modal-backdrop.active')) return;
     e.preventDefault();
     const factor = e.deltaY > 0 ? 1.12 : 0.89;
-    hub3d.targetZoomScale = Math.max(0.55, Math.min(2.4, hub3d.targetZoomScale * factor));
+    hub3d.previewTargetZoom = Math.max(0.55, Math.min(2.4, hub3d.previewTargetZoom * factor));
   }, { passive: false });
 
   hub3d.ready = true;
-  resizeHubScene3D();
-  setHubSceneLocation('play', true);
   requestAnimationFrame(loopHubScene3D);
 }
 
-function resizeHubScene3D() {
-  if (!hub3d.ready || !hub3d.hostEl) return;
-  const w = hub3d.hostEl.clientWidth || window.innerWidth;
-  const h = hub3d.hostEl.clientHeight || window.innerHeight;
-  hub3d.renderer.setSize(w, h, false);
-  hub3d.renderer.domElement.style.width = '100%';
-  hub3d.renderer.domElement.style.height = '100%';
-  hub3d.camera.aspect = w / Math.max(1, h);
-  hub3d.camera.updateProjectionMatrix();
-}
-
-
-
-function syncHubDiceAppearance() {
-  if (!hub3d.ready) return;
-  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
-  const skinKey = getHubEquippedSkinKey();
-  hub3d.diceMeshes.forEach(mesh => {
-    if (mesh.userData.skinKey !== skinKey || mesh.userData.theme !== theme) {
-      if (typeof buildCubeMaterials === 'function') {
-        mesh.material = buildCubeMaterials(skinKey, theme);
-        mesh.userData.skinKey = skinKey;
-        mesh.userData.theme = theme;
-      }
-    }
-  });
-}
-
-function setHubSceneLocation(locName, instant = false) {
+function setHubSceneZone(zoneName) {
   if (!hub3d.ready) initHubScene3D();
   if (!hub3d.ready) return;
+  const z = HUB_CAM_TARGETS[zoneName] ? zoneName : 'play';
+  hub3d.activeZone = z;
 
-  const key = HUB_CAMERAS[locName] ? locName : 'play';
-  hub3d.currentLoc = key;
+  const showZone = z === 'preview' ? 'profile' : z;
+  hub3d.groups.play.visible = showZone === 'play';
+  hub3d.groups.shop.visible = showZone === 'shop';
+  hub3d.groups.profile.visible = showZone === 'profile';
 
-  hub3d.groups.play.visible = key === 'play' || key === 'shop';
-  hub3d.groups.shop.visible = key === 'shop' || key === 'play';
-  hub3d.groups.profile.visible = key === 'profile' || key === 'preview';
-
-  const isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
-  if (key === 'profile' || key === 'preview') {
-    hub3d.scene.background = new THREE.Color(isDark ? 0x11141d : 0xd6d3eb);
-  } else {
-    hub3d.scene.background = new THREE.Color(isDark ? 0x0c4a6e : 0x38bdf8);
-  }
-
-  const cfg = HUB_CAMERAS[key];
+  const cfg = HUB_CAM_TARGETS[z];
   hub3d.targetCamPos.set(cfg.pos.at(0), cfg.pos.at(1), cfg.pos.at(2));
   hub3d.targetCamLook.set(cfg.look.at(0), cfg.look.at(1), cfg.look.at(2));
-  if (instant) {
-    hub3d.camPos.copy(hub3d.targetCamPos);
-    hub3d.camLook.copy(hub3d.targetCamLook);
-  }
-
-  if (!hub3d.previewActive) {
-    const mainDie = hub3d.diceMeshes.at(0);
-    if (mainDie) {
-      mainDie.visible = key === 'play' || key === 'profile';
-      if (key === 'play') mainDie.position.set(0, 0.59, 0);
-      else if (key === 'profile') mainDie.position.set(15.0, 0.43, 0.15);
-    }
-    for (let i = 1; i < 5; i++) {
-      if (hub3d.diceMeshes.at(i)) hub3d.diceMeshes.at(i).visible = false;
-    }
-  }
-  syncHubDiceAppearance();
-}
-
-
-
-function rollHubPreviewDice(dropFromSky = false) {
-  if (!hub3d.ready) return;
-  if (typeof sound !== 'undefined' && sound.roll) sound.roll();
-  const basePositions = Array.of(-2.1, -1.05, 0, 1.05, 2.1);
-
-  for (let i = 0; i < 5; i++) {
-    const mesh = hub3d.diceMeshes.at(i);
-    const anim = hub3d.diceAnim.at(i);
-    if (!mesh || !anim) continue;
-
-    const face = Math.floor(Math.random() * 6) + 1;
-    const yaw = Math.floor(Math.random() * 4) * (Math.PI / 2) + (Math.random() - 0.5) * 0.65;
-    const dx = (Math.random() - 0.5) * 0.18;
-    const dz = (Math.random() - 0.5) * 0.25;
-    const tx = 15.0 + basePositions.at(i) + dx;
-    const tz = 0.15 + dz;
-
-    if (dropFromSky && i > 0) {
-      mesh.visible = true;
-      mesh.position.set(tx, 5.5 + i * 0.65, tz);
-    }
-
-    const targetEuler = typeof getTargetEulerWithYaw === 'function' ? getTargetEulerWithYaw(face, yaw) : Array.of(0, 0, 0);
-    anim.active = true;
-    anim.t = 0;
-    anim.dropMode = dropFromSky && i > 0;
-    anim.startPos = Array.of(mesh.position.x, mesh.position.y, mesh.position.z);
-    anim.targetPos = Array.of(tx, 0.43, tz);
-    anim.startRot = Array.of(mesh.rotation.x, mesh.rotation.y, mesh.rotation.z);
-    anim.targetRot = targetEuler;
-    anim.spin = Array.of(
-      (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4,
-      (Math.random() > 0.5 ? 1 : -1) * Math.PI * 3,
-      (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4
-    );
-  }
+  hub3d.camLerpSpeed = z === 'preview' ? 8.0 : 12.0;
 }
 
 function enterScenePreviewMode() {
   if (!hub3d.ready) initHubScene3D();
   hub3d.previewActive = true;
-  hub3d.zoomScale = 1.0;
-  hub3d.targetZoomScale = 1.0;
-  hub3d.flyOutAnim = Array.of();
-
-  document.body.classList.add('scene-preview-active');
+  hub3d.exitFlying = false;
+  hub3d.previewZoom = 1.0;
+  hub3d.previewTargetZoom = 1.0;
+  document.body.classList.add('scene-preview-mode');
   document.getElementById('scene-preview-hud')?.classList.remove('hidden');
-  setHubSceneLocation('preview', false);
-  rollHubPreviewDice(true);
+  setHubSceneZone('preview');
+
+  hub3d.previewDice.forEach((d, i) => {
+    d.mesh.visible = true;
+    const val = hub3d.previewValues.at(i);
+    const eul = getTargetEulerWithYaw(val, (Math.random() - 0.5) * 0.5);
+    d.targetRot = eul;
+    if (i === 2) {
+      d.active = false;
+      d.mesh.position.set(d.baseX, 0.94, d.baseZ);
+      d.mesh.rotation.set(eul.at(0), eul.at(1), eul.at(2));
+    } else {
+      d.active = true;
+      d.t = 0;
+      d.startPos = Array.of(d.baseX + (Math.random() - 0.5) * 1.2, 5.8 + i * 0.5, d.baseZ + (Math.random() - 0.5) * 1.2);
+      d.targetPos = Array.of(d.baseX, 0.94, d.baseZ);
+      d.startRot = Array.of(Math.random() * 4, Math.random() * 4, Math.random() * 4);
+      d.spin = Array.of(Math.PI * 3, Math.PI * 2, Math.PI * 3);
+    }
+  });
 }
 
-
+function rollScenePreviewDice() {
+  if (!hub3d.previewActive) return;
+  if (typeof sound !== 'undefined' && sound.roll) sound.roll();
+  hub3d.previewDice.forEach((d, i) => {
+    const val = Math.floor(Math.random() * 6) + 1;
+    hub3d.previewValues[i] = val;
+    const eul = getTargetEulerWithYaw(val, (Math.random() - 0.5) * 0.75);
+    d.active = true;
+    d.t = 0;
+    d.startPos = Array.of(d.mesh.position.x, 0.94, d.mesh.position.z);
+    d.targetPos = Array.of(d.baseX + (Math.random() - 0.5) * 0.18, 0.94, d.baseZ + (Math.random() - 0.5) * 0.24);
+    d.startRot = Array.of(d.mesh.rotation.x, d.mesh.rotation.y, d.mesh.rotation.z);
+    d.targetRot = eul;
+    d.spin = Array.of((Math.random() > 0.5 ? 1 : -1) * Math.PI * 4, Math.PI * 2, (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4);
+  });
+}
 
 function exitScenePreviewMode() {
+  if (!hub3d.previewActive) return;
   hub3d.previewActive = false;
-  hub3d.targetZoomScale = 1.0;
-  document.body.classList.remove('scene-preview-active');
+  hub3d.exitFlying = true;
+  document.body.classList.remove('scene-preview-mode');
   document.getElementById('scene-preview-hud')?.classList.add('hidden');
-  document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
+  setHubSceneZone('profile');
 
-  hub3d.flyOutAnim = Array.of();
-  for (let i = 1; i < 5; i++) {
-    const mesh = hub3d.diceMeshes.at(i);
-    if (!mesh || !mesh.visible) continue;
-    const dirX = i < 3 ? -1 : 1;
-    hub3d.flyOutAnim.push({
-      mesh,
-      t: 0,
-      vx: dirX * (7.5 + i * 1.4),
-      vy: 3.2 + Math.random() * 1.8,
-      vz: (Math.random() - 0.5) * 5.0
-    });
-  }
-  setHubSceneLocation('profile', false);
+  hub3d.previewDice.forEach((d, i) => {
+    if (i === 2) return;
+    const side = i < 2 ? -1 : 1;
+    d.active = true;
+    d.t = 0;
+    d.startPos = Array.of(d.mesh.position.x, d.mesh.position.y, d.mesh.position.z);
+    d.targetPos = Array.of(d.baseX + side * 9.5, 4.5 + Math.random() * 2, d.baseZ + (Math.random() - 0.5) * 5);
+    d.startRot = Array.of(d.mesh.rotation.x, d.mesh.rotation.y, d.mesh.rotation.z);
+    d.targetRot = Array.of(3, 4, 3);
+    d.spin = Array.of(Math.PI * 4, Math.PI * 4, Math.PI * 4);
+  });
 }
 
 function loopHubScene3D(now) {
   requestAnimationFrame(loopHubScene3D);
-  if (!hub3d.ready) return;
-  if (document.getElementById('screen-game')?.classList.contains('active')) return;
+  if (!hub3d.ready || document.getElementById('screen-game')?.classList.contains('active')) return;
 
   const dt = Math.min(0.05, (now - (hub3d.lastTime || now)) / 1000);
   hub3d.lastTime = now;
   const sec = now * 0.001;
 
-  if (hub3d.waterMesh) {
-    hub3d.waterMesh.position.y = -2.2 + Math.sin(sec * 1.8) * 0.06;
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const skinKey = getHubEquippedSkinKey();
+  const mats = getHubCubeMaterials(skinKey, theme);
+  if (hub3d.groups.play?.userData.heroDie) {
+    hub3d.groups.play.userData.heroDie.material = mats;
+    hub3d.groups.play.userData.heroDie.rotation.y += dt * 0.55;
   }
+  hub3d.previewDice.forEach(d => { d.mesh.material = mats; });
 
-  hub3d.zoomScale += (hub3d.targetZoomScale - hub3d.zoomScale) * Math.min(1, dt * 10);
-  const lerpK = Math.min(1, dt * 11);
-  hub3d.camPos.lerp(hub3d.targetCamPos, lerpK);
-  hub3d.camLook.lerp(hub3d.targetCamLook, lerpK);
+  hub3d.skinCache.forEach(arr => {
+    arr.forEach(m => { if (m.map && m.map.userData && m.map.userData.isAnimated) m.map.userData.updateFrame(sec); });
+  });
 
+  hub3d.previewZoom += (hub3d.previewTargetZoom - hub3d.previewZoom) * Math.min(1, dt * 10);
+  const lerpAlpha = Math.min(1, dt * hub3d.camLerpSpeed);
   if (hub3d.previewActive) {
-    const offset = hub3d.camPos.clone().sub(hub3d.camLook).multiplyScalar(hub3d.zoomScale);
-    hub3d.camera.position.copy(hub3d.camLook).add(offset);
-  } else {
-    hub3d.camera.position.copy(hub3d.camPos);
+    const cfg = HUB_CAM_TARGETS.preview;
+    const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
+    const z = hub3d.previewZoom;
+    hub3d.targetCamPos.set(lx + (cfg.pos.at(0) - lx) * z, ly + (cfg.pos.at(1) - ly) * z, lz + (cfg.pos.at(2) - lz) * z);
   }
+  hub3d.camPos.lerp(hub3d.targetCamPos, lerpAlpha);
+  hub3d.camLook.lerp(hub3d.targetCamLook, lerpAlpha);
+  hub3d.camera.position.copy(hub3d.camPos);
   hub3d.camera.lookAt(hub3d.camLook);
 
-
-
-  if (!hub3d.previewActive && hub3d.currentLoc === 'play') {
-    const d0 = hub3d.diceMeshes.at(0);
-    if (d0 && d0.visible) {
-      d0.rotation.y = sec * 0.55;
-      d0.position.y = 0.62 + Math.sin(sec * 2.1) * 0.05;
-    }
-  }
-
-  hub3d.diceAnim.forEach((anim, i) => {
-    if (!anim.active) return;
-    anim.t += dt / 0.58;
-    const mesh = hub3d.diceMeshes.at(i);
-    if (anim.t >= 1) {
-      anim.active = false;
-      mesh.position.set(anim.targetPos.at(0), anim.targetPos.at(1), anim.targetPos.at(2));
-      mesh.rotation.set(anim.targetRot.at(0), anim.targetRot.at(1), anim.targetRot.at(2));
+  hub3d.previewDice.forEach((d, i) => {
+    if (!d.active) return;
+    d.t += dt / (hub3d.exitFlying ? 0.48 : 0.58);
+    if (d.t >= 1) {
+      d.active = false;
+      d.mesh.position.set(d.targetPos.at(0), d.targetPos.at(1), d.targetPos.at(2));
+      d.mesh.rotation.set(d.targetRot.at(0), d.targetRot.at(1), d.targetRot.at(2));
+      if (hub3d.exitFlying && i !== 2) d.mesh.visible = false;
     } else {
-      const ease = 1 - Math.pow(1 - anim.t, 3);
+      const ease = 1 - Math.pow(1 - d.t, 3);
+      const arc = hub3d.exitFlying ? 0 : Math.sin(d.t * Math.PI) * 1.1;
+      d.mesh.position.set(
+        d.startPos.at(0) + (d.targetPos.at(0) - d.startPos.at(0)) * ease,
+        d.startPos.at(1) + (d.targetPos.at(1) - d.startPos.at(1)) * ease + arc,
+        d.startPos.at(2) + (d.targetPos.at(2) - d.startPos.at(2)) * ease
+      );
       const rem = 1 - ease;
-      const sx = anim.startPos.at(0), sy = anim.startPos.at(1), sz = anim.startPos.at(2);
-      const tx = anim.targetPos.at(0), ty = anim.targetPos.at(1), tz = anim.targetPos.at(2);
-      const arcY = anim.dropMode ? 0 : Math.sin(anim.t * Math.PI) * 1.25;
-      mesh.position.set(sx + (tx - sx) * ease, sy + (ty - sy) * ease + arcY, sz + (tz - sz) * ease);
-      mesh.rotation.set(
-        anim.targetRot.at(0) + anim.spin.at(0) * rem,
-        anim.targetRot.at(1) + anim.spin.at(1) * rem,
-        anim.targetRot.at(2) + anim.spin.at(2) * rem
+      d.mesh.rotation.set(
+        d.targetRot.at(0) + d.spin.at(0) * rem,
+        d.targetRot.at(1) + d.spin.at(1) * rem,
+        d.targetRot.at(2) + d.spin.at(2) * rem
       );
     }
   });
 
-  for (let i = hub3d.flyOutAnim.length - 1; i >= 0; i--) {
-    const f = hub3d.flyOutAnim.at(i);
-    f.t += dt / 0.45;
-    if (f.t >= 1) {
-      f.mesh.visible = false;
-      hub3d.flyOutAnim.splice(i, 1);
-    } else {
-      f.mesh.position.x += f.vx * dt;
-      f.mesh.position.y += f.vy * dt;
-      f.mesh.position.z += f.vz * dt;
-      f.mesh.rotation.x += 8 * dt;
-      f.mesh.rotation.z += 8 * dt;
-    }
-  }
-
-  if (typeof scene3d !== 'undefined' && scene3d.textureCache) {
-    scene3d.textureCache.forEach(tex => {
-      if (tex && tex.userData && tex.userData.isAnimated) tex.userData.updateFrame(sec);
-    });
-  }
-
   hub3d.renderer.render(hub3d.scene, hub3d.camera);
 }
-
-window.addEventListener('resize', resizeHubScene3D);
-
-
-
