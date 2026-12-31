@@ -1,13 +1,65 @@
 const tradeState = {
   modalOpen: false,
   sortBy: 'rarity',
-  sortAsc: false
+  sortAsc: false,
+  liveOffers: {},
+  liveRef: null,
+  liveUid: ''
 };
+
+function ensureTradeListener() {
+  if (!isUserLoggedIn()) {
+    if (tradeState.liveRef) {
+      tradeState.liveRef.off();
+      tradeState.liveRef = null;
+    }
+    tradeState.liveUid = '';
+    tradeState.liveOffers = {};
+    return;
+  }
+
+  const myUid = authState.user.uid;
+  if (tradeState.liveUid === myUid && tradeState.liveRef) return;
+
+  if (tradeState.liveRef) tradeState.liveRef.off();
+  tradeState.liveUid = myUid;
+  tradeState.liveOffers = {};
+
+  const ref = rtdb.ref('trades').orderByChild('toUid').equalTo(myUid);
+  tradeState.liveRef = ref;
+  ref.on('value', (snap) => {
+    const map = {};
+    if (snap.exists()) {
+      snap.forEach(ch => {
+        const val = ch.val();
+        if (val && val.status === 'pending') {
+          map[ch.key] = Object.assign({ id: ch.key }, val);
+        }
+      });
+    }
+    tradeState.liveOffers = map;
+    updateTradesNavButtons();
+    if (tradeState.modalOpen && document.getElementById('modal-trade')?.classList.contains('active')) {
+      const hasReview = Boolean(document.querySelector('#trade-modal-body .trade-actions-bar'));
+      if (!hasReview) openTradesModal();
+    }
+  });
+}
+
+function getAllIncomingTrades() {
+  ensureTradeListener();
+  const merged = Object.assign({}, tradeState.liveOffers);
+  if (isUserLoggedIn() && authState.profile && authState.profile.tradeOffers) {
+    Object.entries(authState.profile.tradeOffers).forEach(([k, v]) => {
+      if (v && !merged[k]) merged[k] = Object.assign({ id: k }, v);
+    });
+  }
+  return Object.values(merged).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
 
 function updateTradesNavButtons() {
   const logged = isUserLoggedIn();
-  const offers = logged && authState.profile.tradeOffers
-    ? Object.values(authState.profile.tradeOffers).filter(Boolean) : Array.of();
+  const offers = logged ? getAllIncomingTrades() : Array.of();
   const count = offers.length;
 
   Array.of('btn-pc-trades', 'btn-profile-open-trades', 'btn-mob-hub-trades').forEach(id => {
@@ -140,9 +192,7 @@ function openTradesModal() {
   if (!modal || !body) return;
 
   tradeState.modalOpen = true;
-  const offers = authState.profile.tradeOffers
-    ? Object.values(authState.profile.tradeOffers).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0))
-    : Array.of();
+  const offers = getAllIncomingTrades();
 
   body.textContent = '';
 
@@ -264,6 +314,7 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
         showToast('Выберите хотя бы один предмет для обмена');
         return;
       }
+      sendBtn.disabled = true;
       const myNick = authState.profile.nickname || authState.user.displayName || 'Игрок';
       const myVars = {};
       mySelected.forEach(k => {
@@ -277,9 +328,11 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
       });
 
       const offerId = authState.user.uid + '_' + Date.now();
-      await rtdb.ref('users/' + friendUid + '/tradeOffers/' + offerId).set({
+      const payload = {
         id: offerId,
+        status: 'pending',
         fromUid: authState.user.uid,
+        toUid: friendUid,
         fromName: myNick,
         giveItems: Array.from(mySelected),
         giveVars: myVars,
@@ -287,14 +340,23 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
         wantVars: theirVars,
         isCounter: Boolean(initialOffer),
         ts: Date.now()
-      }).catch(() => {});
+      };
 
-      modal.classList.remove('active');
-      showToast('Предложение обмена отправлено!');
+      try {
+        await rtdb.ref('trades/' + offerId).set(payload);
+        rtdb.ref('users/' + friendUid + '/tradeOffers/' + offerId).set(payload).catch(() => {});
+        tradeState.modalOpen = false;
+        modal.classList.remove('active');
+        showToast('Предложение обмена отправлено!');
+      } catch (err) {
+        sendBtn.disabled = false;
+        showToast('Ошибка отправки трейда');
+      }
     });
     body.appendChild(sendBtn);
   }
 
+  tradeState.modalOpen = true;
   renderComposerGrids();
   modal.classList.add('active');
 }
@@ -317,6 +379,13 @@ function fillTradeItemsReviewBox(boxEl, itemsArr) {
   });
 }
 
+async function removeTradeOfferEverywhere(myUid, offerKey) {
+  delete tradeState.liveOffers[offerKey];
+  await rtdb.ref('trades/' + offerKey).remove().catch(() => {});
+  await rtdb.ref('users/' + myUid + '/tradeOffers/' + offerKey).remove().catch(() => {});
+  updateTradesNavButtons();
+}
+
 function openIncomingTradeReview(offer) {
   const modal = document.getElementById('modal-trade');
   const body = document.getElementById('trade-modal-body');
@@ -324,6 +393,7 @@ function openIncomingTradeReview(offer) {
 
   const myUid = authState.user.uid;
   const offerKey = offer.id || offer.fromUid;
+  tradeState.modalOpen = true;
   body.textContent = '';
 
   const backBtn = document.createElement('button');
@@ -368,8 +438,9 @@ function openIncomingTradeReview(offer) {
   bAcc.className = 'btn btn-primary';
   bAcc.textContent = '✓ ПРИНЯТЬ';
   bAcc.addEventListener('click', async () => {
+    bAcc.disabled = true;
     await executeAtomicTradeSwap(offer);
-    await rtdb.ref('users/' + myUid + '/tradeOffers/' + offerKey).remove().catch(() => {});
+    await removeTradeOfferEverywhere(myUid, offerKey);
     openTradesModal();
   });
 
@@ -378,7 +449,7 @@ function openIncomingTradeReview(offer) {
   bCnt.className = 'btn btn-luck';
   bCnt.textContent = '✏️ ИЗМЕНИТЬ';
   bCnt.addEventListener('click', async () => {
-    await rtdb.ref('users/' + myUid + '/tradeOffers/' + offerKey).remove().catch(() => {});
+    await removeTradeOfferEverywhere(myUid, offerKey);
     openTradeComposer(offer.fromUid, null, offer);
   });
 
@@ -387,7 +458,7 @@ function openIncomingTradeReview(offer) {
   bDec.className = 'btn btn-secondary';
   bDec.textContent = '✕ ОТКЛОНИТЬ';
   bDec.addEventListener('click', async () => {
-    await rtdb.ref('users/' + myUid + '/tradeOffers/' + offerKey).remove().catch(() => {});
+    await removeTradeOfferEverywhere(myUid, offerKey);
     showToast('Обмен отклонён');
     openTradesModal();
   });
@@ -425,4 +496,3 @@ async function executeAtomicTradeSwap(offer) {
   if (typeof sound !== 'undefined' && sound.combo) sound.combo();
   showToast('Обмен успешно завершён!');
 }
-
