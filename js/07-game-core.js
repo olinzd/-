@@ -9,6 +9,13 @@ function switchHubTab(tabName) {
     return;
   }
 
+  if (typeof hub3d !== 'undefined' && hub3d.previewActive && typeof exitScenePreviewMode === 'function') {
+    exitScenePreviewMode();
+  }
+  if (typeof setHubSceneZone === 'function') {
+    setHubSceneZone(target);
+  }
+
   const idx = HUB_TABS.indexOf(target);
   const logged = isUserLoggedIn();
   const activeViewId = target === 'profile'
@@ -34,7 +41,6 @@ function switchHubTab(tabName) {
     if (typeof toggleNicknameEdit === 'function') toggleNicknameEdit(false);
     if (typeof renderProfileUI === 'function') renderProfileUI();
     if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
-    document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
   }
 }
 
@@ -67,8 +73,9 @@ function renderPlayersSetup() {
   });
 }
 
-function resetTurn() {
-  state.held = Array.of(false, false, false, false, false);
+function resetTurn(diceCount = 5) {
+  state.dice = Array.from({ length: diceCount }, () => 1);
+  state.held = Array.from({ length: diceCount }, () => false);
   state.rollsLeft = 3;
   state.hasRolledThisTurn = state.mode === 'physical';
   state.highlightedIndices = Array.of();
@@ -77,6 +84,14 @@ function resetTurn() {
 }
 
 function startGame() {
+  state.gameVariant = 'classic';
+  state.chaosEvents = Array.of();
+  state.chaosRedCell = '';
+  state.chaosFlipDeg = 0;
+  state.chaosTurnDeadline = 0;
+  state.chaosBurnPauseUntil = 0;
+  if (typeof clearChaosTimers === 'function') clearChaosTimers();
+
   const colors = assignRandomColors(state.playerNames.length);
   const classicEq = { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
 
@@ -85,6 +100,7 @@ function startGame() {
     color: colors.at(i),
     equipped: Object.assign({}, classicEq),
     scores: {},
+    burnedCats: Array.of(),
     yahtzeeBonus: 0
   }));
   state.currentPlayerIndex = 0;
@@ -93,7 +109,7 @@ function startGame() {
   state.lastMoveCell = '';
   state.lastScoredPlayerIdx = -1;
   state.prevTotals = {};
-  resetTurn();
+  resetTurn(5);
 
   document.getElementById('modal-mode-setup').classList.remove('active');
   document.getElementById('screen-setup').classList.remove('active');
@@ -109,14 +125,16 @@ function startGame() {
 }
 
 function handleRollAction(animate = true) {
-  if (!isMyTurn() || state.rollsLeft <= 0) return;
+  const inBurnPause = Boolean(state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil);
+  if (!isMyTurn() || state.rollsLeft <= 0 || inBurnPause) return;
 
   sound.roll();
   state.rollsLeft--;
   state.hasRolledThisTurn = true;
 
   if (state.mode === 'virtual' || state.mode === 'online') {
-    for (let i = 0; i < 5; i++) {
+    const count = state.dice.length;
+    for (let i = 0; i < count; i++) {
       if (!state.held.at(i)) state.dice[i] = Math.floor(Math.random() * 6) + 1;
     }
   }
@@ -139,7 +157,12 @@ function shiftDieValue(index, delta) {
 }
 
 function toggleHold(index) {
-  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0) return;
+  const inBurnPause = Boolean(state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil);
+  if (!isMyTurn() || !state.hasRolledThisTurn || state.rollsLeft === 0 || inBurnPause) return;
+  if (typeof hasChaosEvent === 'function' && hasChaosEvent('no_hold')) {
+    showToast('🚫 В этом ходу работает ивент «Нет холда»!');
+    return;
+  }
 
   sound.hold();
   state.held[index] = !state.held.at(index);
@@ -148,23 +171,25 @@ function toggleHold(index) {
   if (state.mode === 'online') broadcastState(false, '');
 }
 
-function selectCategory(categoryId) {
-  if (!isMyTurn() || !state.hasRolledThisTurn) return;
+function selectCategory(categoryId, forceZero = false) {
+  const inBurnPause = Boolean(state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil);
+  if (!isMyTurn() || !state.hasRolledThisTurn || inBurnPause) return;
 
   const player = state.players.at(state.currentPlayerIndex);
   if (!player.scores) player.scores = {};
-  if (typeof player.scores[categoryId] === 'number') return;
+  const burned = Array.isArray(player.burnedCats) ? player.burnedCats : Array.of();
+  if (typeof player.scores[categoryId] === 'number' || burned.includes(categoryId)) return;
 
-  const isBonusYahtzee = calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50;
+  const isBonusYahtzee = !forceZero && calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50;
   if (isBonusYahtzee) {
     player.yahtzeeBonus += 100;
   }
 
-  const pts = calculateScore(categoryId, state.dice);
+  const pts = calculateScore(categoryId, state.dice, forceZero);
   player.scores[categoryId] = pts;
 
   if (state.mode === 'online' && typeof trackDailyQuestEvent === 'function') {
-    if ((categoryId === 'yahtzee' && pts === 50) || isBonusYahtzee) trackDailyQuestEvent('combo_yahtzee', 1);
+    if ((categoryId === 'yahtzee' && pts >= 50) || isBonusYahtzee) trackDailyQuestEvent('combo_yahtzee', 1);
     if (categoryId === 'fullHouse' && pts > 0) trackDailyQuestEvent('combo_fullHouse', 1);
     if (categoryId === 'largeStraight' && pts > 0) trackDailyQuestEvent('combo_largeStraight', 1);
     if (categoryId === 'chance' && pts >= 25) trackDailyQuestEvent('chance_25', 1);
@@ -176,21 +201,64 @@ function selectCategory(categoryId) {
   state.lastScoredPlayerIdx = state.currentPlayerIndex;
   sound.score();
 
-  if (state.currentPlayerIndex < state.players.length - 1) {
-    state.currentPlayerIndex++;
+  const chaosActive = typeof isChaosGame === 'function' && isChaosGame();
+  const shouldBurnAfterTurn = chaosActive && state.round >= 2;
+
+  let nextPlayerIdx = state.currentPlayerIndex;
+  let nextRound = state.round;
+  if (nextPlayerIdx < state.players.length - 1) {
+    nextPlayerIdx++;
   } else {
-    state.currentPlayerIndex = 0;
-    state.round++;
+    nextPlayerIdx = 0;
+    nextRound++;
   }
 
-  if (state.round > 13) {
+  const maxRounds = typeof getChaosMaxRounds === 'function' ? getChaosMaxRounds() : 13;
+
+  if (shouldBurnAfterTurn && typeof applyChaosBurnStep === 'function') {
+    applyChaosBurnStep(state.players);
+    state.chaosBurnPauseUntil = Date.now() + 2000;
+    state.lastActionId = net.myId + '_' + Date.now();
+    renderAll();
+    if (state.mode === 'online') broadcastState(false, '🔥 Сгорела 1 случайная ячейка!');
+
+    setTimeout(() => {
+      state.chaosBurnPauseUntil = 0;
+      finalizeAdvanceTurn(nextPlayerIdx, nextRound, maxRounds, chaosActive);
+    }, 2000);
+    return;
+  }
+
+  finalizeAdvanceTurn(nextPlayerIdx, nextRound, maxRounds, chaosActive);
+}
+
+function finalizeAdvanceTurn(nextPlayerIdx, nextRound, maxRounds, chaosActive) {
+  state.currentPlayerIndex = nextPlayerIdx;
+  state.round = nextRound;
+
+  if (state.round > maxRounds) {
     endGame();
     state.lastActionId = net.myId + '_' + Date.now();
     if (state.mode === 'online') broadcastState(false, 'Партия завершена!');
     return;
   }
 
-  resetTurn();
+  let diceCount = 5;
+  if (chaosActive && typeof rollChaosTurnEvents === 'function') {
+    const turnRoll = rollChaosTurnEvents(state.round, state.players.at(state.currentPlayerIndex));
+    state.chaosEvents = turnRoll.events;
+    state.chaosRedCell = turnRoll.redCell;
+    state.chaosFlipDeg = turnRoll.flipDeg;
+    state.chaosTurnDeadline = Date.now() + 10000;
+    diceCount = turnRoll.diceCount;
+  } else {
+    state.chaosEvents = Array.of();
+    state.chaosRedCell = '';
+    state.chaosFlipDeg = 0;
+    state.chaosTurnDeadline = 0;
+  }
+
+  resetTurn(diceCount);
   const nextMsg = 'Ход переходит к ' + state.players.at(state.currentPlayerIndex).name;
   renderAll();
   showToast(nextMsg);
@@ -199,6 +267,7 @@ function selectCategory(categoryId) {
 }
 
 function endGame() {
+  if (typeof clearChaosTimers === 'function') clearChaosTimers();
   sound.win();
   renderScoreTable();
 
@@ -230,7 +299,13 @@ function endGame() {
   });
 
   document.getElementById('modal-gameover').classList.add('active');
-  if (typeof grantOnlineMatchRewards === 'function') grantOnlineMatchRewards(sorted);
+  if (typeof grantOnlineMatchRewards === 'function') {
+    grantOnlineMatchRewards(sorted).then(() => {
+      if (typeof grantChaosDailyBonusIfEligible === 'function') {
+        grantChaosDailyBonusIfEligible(document.getElementById('match-rewards-box'));
+      }
+    });
+  }
 
   const btnAgain = document.getElementById('btn-play-again');
   if (btnAgain) {
@@ -258,5 +333,4 @@ function openModeSetup(mode) {
   }
   document.getElementById('modal-mode-setup').classList.add('active');
 }
-
 
