@@ -48,6 +48,7 @@ function openRulesModal() {
 function exitToMainMenu() {
   leaveOnlineRoom();
   document.getElementById('modal-gameover')?.classList.remove('active');
+  document.getElementById('modal-chaos-intro')?.classList.remove('active');
   document.getElementById('screen-game')?.classList.remove('active');
   document.getElementById('screen-setup')?.classList.add('active');
   document.body.classList.remove('in-game-mode');
@@ -71,15 +72,6 @@ function bindBackdropClose() {
       if (backdrop.id === 'modal-trade' && typeof tradeState !== 'undefined') tradeState.modalOpen = false;
       backdrop.classList.remove('active');
     });
-  });
-
-  document.addEventListener('click', (e) => {
-    const picker = document.getElementById('hotbar-picker-popover');
-    if (picker && !picker.classList.contains('hidden')) {
-      if (!picker.contains(e.target) && !e.target.closest('.hotbar-slot')) {
-        picker.classList.add('hidden');
-      }
-    }
   });
 }
 
@@ -125,17 +117,42 @@ function bindEvents() {
     document.getElementById('modal-trade')?.classList.remove('active');
   });
   on('btn-close-case-luck', 'click', () => document.getElementById('modal-case-luck')?.classList.remove('active'));
+  on('btn-close-inventory', 'click', () => document.getElementById('modal-inventory')?.classList.remove('active'));
 
-  Array.of('btn-pc-trades', 'btn-profile-open-trades', 'btn-mob-hub-trades').forEach(id => {
-    on(id, 'click', () => {
-      if (typeof openTradesModal === 'function') openTradesModal();
+  on('btn-open-scene-preview', 'click', () => {
+    if (typeof enterScenePreviewMode === 'function') enterScenePreviewMode();
+  });
+  on('btn-preview-exit', 'click', () => {
+    if (typeof exitScenePreviewMode === 'function') exitScenePreviewMode();
+  });
+  on('btn-preview-roll', 'click', () => {
+    if (typeof rollScenePreviewDice === 'function') rollScenePreviewDice();
+  });
+  on('btn-preview-customize', 'click', () => {
+    if (typeof openEquipPicker === 'function') openEquipPicker('diceSkin');
+  });
+
+  document.querySelectorAll('[data-inv-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof openEquipPicker === 'function') openEquipPicker(btn.dataset.invTab);
     });
   });
 
-  Array.of('btn-pc-friends', 'btn-profile-open-friends', 'btn-mob-game-friends', 'btn-mob-hub-friends').forEach(id => {
-    on(id, 'click', () => {
-      if (typeof openFriendsModal === 'function') openFriendsModal('list');
+  document.querySelectorAll('[data-room-variant]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof setOnlineRoomVariant === 'function') setOnlineRoomVariant(btn.dataset.roomVariant);
     });
+  });
+  on('btn-chaos-skip-intro', 'click', () => {
+    if (typeof voteSkipChaosIntro === 'function') voteSkipChaosIntro();
+  });
+
+  Array.of('btn-pc-trades', 'btn-profile-open-trades', 'btn-mob-hub-trades').forEach(id => {
+    on(id, 'click', () => { if (typeof openTradesModal === 'function') openTradesModal(); });
+  });
+
+  Array.of('btn-pc-friends', 'btn-profile-open-friends', 'btn-mob-game-friends', 'btn-mob-hub-friends').forEach(id => {
+    on(id, 'click', () => { if (typeof openFriendsModal === 'function') openFriendsModal('list'); });
   });
   on('btn-close-friends', 'click', () => {
     if (typeof socialState !== 'undefined') socialState.friendsModalOpen = false;
@@ -149,29 +166,19 @@ function bindEvents() {
 
   on('btn-add-friend-id', 'click', () => {
     const inp = document.getElementById('inp-friend-code');
-    if (inp && typeof sendFriendRequestByCode === 'function') {
-      sendFriendRequestByCode(inp.value);
-      inp.value = '';
-    }
+    if (inp && typeof sendFriendRequestByCode === 'function') { sendFriendRequestByCode(inp.value); inp.value = ''; }
   });
   on('inp-friend-code', 'keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      document.getElementById('btn-add-friend-id')?.click();
-    }
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-add-friend-id')?.click(); }
   });
   on('btn-paste-friend-id', 'click', async () => {
     try {
       const text = await navigator.clipboard.readText();
       const inp = document.getElementById('inp-friend-code');
       if (inp && text) inp.value = text.trim().toUpperCase().slice(0, 6);
-    } catch (e) {
-      showToast('Не удалось прочитать буфер обмена');
-    }
+    } catch (e) { showToast('Не удалось прочитать буфер обмена'); }
   });
-  on('btn-invite-friends-open', 'click', () => {
-    if (typeof openInviteFriendsModal === 'function') openInviteFriendsModal();
-  });
+  on('btn-invite-friends-open', 'click', () => { if (typeof openInviteFriendsModal === 'function') openInviteFriendsModal(); });
   on('btn-close-invite-friends', 'click', () => {
     if (typeof socialState !== 'undefined') socialState.inviteModalOpen = false;
     document.getElementById('modal-invite-friends')?.classList.remove('active');
@@ -180,19 +187,12 @@ function bindEvents() {
   on('btn-accept-room-invite', 'click', () => {
     document.getElementById('modal-room-invite')?.classList.remove('active');
     const inv = typeof socialState !== 'undefined' ? socialState.pendingInvite : null;
-    if (inv && inv.code) {
-      openModeSetup('online');
-      joinOnlineRoom(inv.code);
-    }
+    if (inv && inv.code) { openModeSetup('online'); joinOnlineRoom(inv.code); }
   });
-  on('btn-decline-room-invite', 'click', () => {
-    document.getElementById('modal-room-invite')?.classList.remove('active');
-  });
+  on('btn-decline-room-invite', 'click', () => document.getElementById('modal-room-invite')?.classList.remove('active'));
 
   document.querySelectorAll('.news-filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (typeof renderNewsFeed === 'function') renderNewsFeed(btn.dataset.newsCat);
-    });
+    btn.addEventListener('click', () => { if (typeof renderNewsFeed === 'function') renderNewsFeed(btn.dataset.newsCat); });
   });
 
   on('btn-copy-my-id', 'click', () => {
@@ -232,17 +232,10 @@ function bindEvents() {
     document.getElementById('online-choice-step')?.classList.remove('hidden');
   });
   on('btn-join-room', 'click', () => joinOnlineRoom());
-  on('room-code-input', 'keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); joinOnlineRoom(); }
-  });
-  on('profile-nickname-input', 'keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); saveProfileNickname(); }
-  });
+  on('room-code-input', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinOnlineRoom(); } });
+  on('profile-nickname-input', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveProfileNickname(); } });
   on('btn-start-online', 'click', startOnlineGame);
-  on('btn-copy-code', 'click', () => {
-    navigator.clipboard?.writeText(net.roomCode);
-    showToast('Код комнаты ' + net.roomCode + ' скопирован!');
-  });
+  on('btn-copy-code', 'click', () => { navigator.clipboard?.writeText(net.roomCode); showToast('Код комнаты ' + net.roomCode + ' скопирован!'); });
   on('btn-copy-link', 'click', () => {
     const shareUrl = location.origin + location.pathname + '?room=' + net.roomCode;
     navigator.clipboard?.writeText(shareUrl);
@@ -293,15 +286,12 @@ function bindEvents() {
   on('btn-buy-case-1', 'click', openCaseModal);
   on('btn-close-case', 'click', () => document.getElementById('modal-case')?.classList.remove('active'));
   on('btn-spin-case', 'click', () => spinStarterCase(null));
-  on('btn-open-luck-picker', 'click', () => {
-    if (typeof openCaseLuckModal === 'function') openCaseLuckModal();
-  });
-  on('btn-close-picker', 'click', () => document.getElementById('hotbar-picker-popover')?.classList.add('hidden'));
+  on('btn-open-luck-picker', 'click', () => { if (typeof openCaseLuckModal === 'function') openCaseLuckModal(); });
   on('profile-dice-preview', 'click', rollProfilePreviewDie);
   document.getElementById('case-result-overlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'case-result-overlay') e.currentTarget.classList.add('hidden');
   });
-  document.querySelectorAll('.picker-sort-btn').forEach(btn => {
+  document.querySelectorAll('.picker-sort-btn[data-sort]').forEach(btn => {
     btn.addEventListener('click', () => { currentPickerSort = btn.dataset.sort; renderEquipPickerItems(); });
   });
   document.querySelectorAll('.hotbar-slot').forEach(btn => {
@@ -332,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderVisualRules();
   renderReactionsGrid();
   if (typeof renderNewsFeed === 'function') renderNewsFeed();
+  if (typeof initHubScene3D === 'function') initHubScene3D();
   bindEvents();
   switchHubTab('play');
 
@@ -352,3 +343,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('room-code-input').value = autoRoom;
   }
 });
+
