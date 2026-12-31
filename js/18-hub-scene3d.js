@@ -10,8 +10,8 @@ const hub3d = {
   targetCamPos: null,
   targetCamLook: null,
   camLerpSpeed: 8.5,
-  offsetXRatio: -0.22,
-  targetOffsetXRatio: -0.22,
+  offsetXRatio: -0.18,
+  targetOffsetXRatio: -0.18,
   previewActive: false,
   previewZoom: 1.0,
   previewTargetZoom: 1.0,
@@ -51,10 +51,10 @@ const HUB_PALETTES = {
 };
 
 const HUB_CAM_TARGETS = {
-  play: { pos: Array.of(0, 4.0, 6.6), look: Array.of(0, 0.6, 0.2) },
-  shop: { pos: Array.of(-12.0, 4.8, 10.6), look: Array.of(-15.5, 1.35, 3.0) },
-  profile: { pos: Array.of(16.0, 3.1, 6.8), look: Array.of(16.0, 0.45, 0.2) },
-  preview: { pos: Array.of(16.0, 3.3, 6.4), look: Array.of(16.0, 0.45, 0.2) }
+  play: { pos: Array.of(0, 4.2, 6.8), look: Array.of(0, 0.55, 0.2) },
+  shop: { pos: Array.of(-12.2, 4.6, 10.4), look: Array.of(-15.5, 1.35, 3.0) },
+  profile: { pos: Array.of(16.0, 3.4, 7.2), look: Array.of(16.0, 0.45, 0.2) },
+  preview: { pos: Array.of(16.0, 3.5, 6.6), look: Array.of(16.0, 0.45, 0.2) }
 };
 
 function getHubEquippedSkinKey() {
@@ -365,9 +365,9 @@ function setHubSceneZone(zoneName) {
   if (z === 'preview' || window.innerWidth <= 820) {
     hub3d.targetOffsetXRatio = 0;
   } else if (z === 'shop') {
-    hub3d.targetOffsetXRatio = -0.25;
-  } else {
     hub3d.targetOffsetXRatio = -0.22;
+  } else {
+    hub3d.targetOffsetXRatio = -0.18;
   }
   hub3d.camLerpSpeed = z === 'preview' ? 7.5 : 13.0;
 }
@@ -481,9 +481,9 @@ function loopHubScene3D(now) {
   if (hub3d.activeZone === 'play') {
     const yawLimit = Math.PI / 3;
     const ang = Math.sin(sec * 0.24) * yawLimit;
-    const rad = 6.6;
-    hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.0, Math.cos(ang) * rad);
-    hub3d.targetCamLook.set(0, 0.6, 0.2);
+    const rad = 6.8;
+    hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.2, Math.cos(ang) * rad);
+    hub3d.targetCamLook.set(0, 0.55, 0.2);
   } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
     const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
