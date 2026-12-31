@@ -114,7 +114,7 @@ function buildHubPlayZone(pal) {
     Array.of(-2.45, -11.5), Array.of(2.45, -11.5),
     Array.of(-2.45, -5.0), Array.of(2.45, -5.0),
     Array.of(-2.45, -1.6), Array.of(2.45, -1.6),
-    Array.of(-2.45, 1.5), Array.of(2.45, 1.5)
+    Array.of(-2.45, 1.05), Array.of(2.45, 1.05)
   ).forEach(pt => {
     const post = new THREE.Mesh(postGeo, pilingMat);
     post.position.set(pt.at(0), -0.32, pt.at(1));
@@ -122,10 +122,10 @@ function buildHubPlayZone(pal) {
   });
 
   const ropeMat = new THREE.MeshBasicMaterial({ color: pal.accent });
-  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 56.6), ropeMat);
-  railLeft.position.set(-2.45, 0.44, -26.7);
-  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 56.6), ropeMat);
-  railRight.position.set(2.45, 0.44, -26.7);
+  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 56.1), ropeMat);
+  railLeft.position.set(-2.45, 0.44, -27.0);
+  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 56.1), ropeMat);
+  railRight.position.set(2.45, 0.44, -27.0);
 
   const heroDie = new THREE.Mesh(
     new THREE.BoxGeometry(1.18, 1.18, 1.18),
@@ -162,7 +162,7 @@ function buildHubShopZone(pal) {
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
   Array.of(-19.2, -15.5, -11.8).forEach(x => {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1.6, 6), pilingMat);
-    post.position.set(x, -0.32, 7.2);
+    post.position.set(x, -0.32, 6.8);
     g.add(post);
   });
 
