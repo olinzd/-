@@ -46,18 +46,45 @@ function openRulesModal() {
   document.getElementById('modal-rules')?.classList.add('active');
 }
 
+function resetLocalMatchState() {
+  state.players = Array.of();
+  state.prevTotals = {};
+  state.currentPlayerIndex = 0;
+  state.round = 1;
+  state.dice = Array.of(1, 2, 3, 4, 5);
+  state.held = Array.of(false, false, false, false, false);
+  state.rollsLeft = 3;
+  state.hasRolledThisTurn = false;
+  state.highlightedIndices = Array.of();
+  state.previewIndices = Array.of();
+  state.lastScoredCell = '';
+  state.lastMoveCell = '';
+  state.lastScoredPlayerIdx = -1;
+  state.chaosEvents = Array.of();
+  state.chaosRedCell = '';
+  state.chaosFlipDeg = 0;
+  state.chaosTurnDeadline = 0;
+  state.chaosBurnPauseUntil = 0;
+  if (typeof resetScoreTableCache === 'function') resetScoreTableCache();
+  const tbody = document.getElementById('score-tbody');
+  const thead = document.getElementById('score-thead');
+  if (tbody) tbody.innerHTML = '';
+  if (thead) thead.innerHTML = '';
+}
+
 function exitToMainMenu() {
   leaveOnlineRoom();
+  resetLocalMatchState();
   document.getElementById('modal-gameover')?.classList.remove('active');
   document.getElementById('chaos-intro-banner')?.classList.add('hidden');
   document.getElementById('chaos-burn-overlay')?.classList.add('hidden');
-  document.getElementById('screen-game')?.classList.remove('active');
+  const gameEl = document.getElementById('screen-game');
+  gameEl?.classList.remove('active', 'is-physical-mode');
   document.getElementById('screen-setup')?.classList.add('active');
   document.body.classList.remove('in-game-mode', 'chaos-intro-active');
   if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
   switchHubTab('play');
 }
-
 
 function bindBackdropClose() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
@@ -96,7 +123,9 @@ function bindEvents() {
       }
       if (document.getElementById('screen-game')?.classList.contains('active')) {
         leaveOnlineRoom();
-        document.getElementById('screen-game')?.classList.remove('active');
+        resetLocalMatchState();
+        const gameEl = document.getElementById('screen-game');
+        gameEl?.classList.remove('active', 'is-physical-mode');
         document.getElementById('screen-setup')?.classList.add('active');
         document.body.classList.remove('in-game-mode', 'chaos-intro-active');
         if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
@@ -121,7 +150,6 @@ function bindEvents() {
   });
   on('btn-close-case-luck', 'click', () => document.getElementById('modal-case-luck')?.classList.remove('active'));
   on('btn-close-inventory', 'click', () => document.getElementById('modal-inventory')?.classList.remove('active'));
-
 
   on('btn-open-scene-preview', 'click', () => {
     if (typeof enterScenePreviewMode === 'function') enterScenePreviewMode();
@@ -215,7 +243,6 @@ function bindEvents() {
     navigator.clipboard?.writeText(code);
     showToast('Ваш ID ' + code + ' скопирован!');
   });
-
 
   on('btn-add-player', 'click', () => {
     if (state.playerNames.length >= 8) { showToast('Максимум 8 игроков'); return; }
@@ -360,3 +387,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('room-code-input').value = autoRoom;
   }
 });
+
