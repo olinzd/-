@@ -220,17 +220,38 @@ function renderChaosHudAndTimers() {
 
 function updateMatchCountdownTick() {
   const timerPill = document.getElementById('chaos-turn-timer');
+  const burnOverlay = document.getElementById('chaos-burn-overlay');
+  const burnTitle = document.getElementById('chaos-burn-title');
+  const burnFill = document.getElementById('chaos-burn-bar-fill');
   if (!timerPill) return;
 
   if (isChaosGame()) {
-    if (state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil) {
+    const pauseUntil = state.chaosBurnPauseUntil || 0;
+    const now = Date.now();
+    if (pauseUntil > now) {
+      const remMs = pauseUntil - now;
+      const elapsed = 2000 - remMs;
+      const pct = Math.max(0, Math.min(100, (remMs / 2000) * 100));
       timerPill.textContent = '🔥 СГОРАНИЕ...';
       timerPill.classList.add('is-urgent');
+
+      if (burnOverlay) {
+        burnOverlay.classList.remove('hidden');
+        burnOverlay.classList.toggle('is-burning-phase', elapsed < 500);
+        if (burnTitle) {
+          burnTitle.textContent = elapsed < 500
+            ? '🔥 СГОРАНИЕ ЯЧЕЕК...'
+            : '⚡ СЛУЧАЙНАЯ ЯЧЕЙКА УДАЛЕНА!';
+        }
+        if (burnFill) burnFill.style.width = pct + '%';
+      }
       return;
     }
 
+    if (burnOverlay) burnOverlay.classList.add('hidden');
+
     const deadline = state.chaosTurnDeadline || 0;
-    const remSec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    const remSec = Math.max(0, Math.ceil((deadline - now) / 1000));
     timerPill.textContent = '⏱ ' + remSec + ' с';
     timerPill.classList.toggle('is-urgent', remSec <= 3);
 
@@ -243,6 +264,8 @@ function updateMatchCountdownTick() {
     }
     return;
   }
+
+  if (burnOverlay) burnOverlay.classList.add('hidden');
 
   if (state.mode === 'online' && Number(state.turnTimeLimit) > 0 && state.classicTurnDeadline > 0) {
     const deadline = state.classicTurnDeadline;
