@@ -45,7 +45,6 @@ function resolveEquippedVisuals(playerObj) {
 
   return { diceSkin, diceSpec, nickEffect, fxSpec, fxHtml, emojiHtml, emSpec };
 }
-
 function isPlayerProfileClickable(playerObj) {
   if (!playerObj || typeof playerObj.peerId !== 'string') return false;
   return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
@@ -65,7 +64,7 @@ function renderDice(animate = false) {
       container.style.display = 'none';
     } else {
       container.style.display = 'block';
-      container.style.height = '148px';
+      container.style.height = '195px';
     }
     return;
   }
@@ -209,7 +208,6 @@ function applyColumnWidths(table) {
   }
   colAnimRaf = requestAnimationFrame(step);
 }
-
 function getFireSizePx(total) {
   if (total < 30) return 0;
   return Math.round(Math.min(54, 20 + (total - 30) * 0.14));
@@ -268,7 +266,6 @@ function createTotalScoreDisplay(total, prevTotal) {
   }
   return wrap;
 }
-
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
@@ -369,7 +366,6 @@ function buildCategoryRow(cat) {
     const isLastMove = state.lastMoveCell === cellKey;
     const inBurnPause = Boolean(state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil);
     const blockedByJoker = Boolean(isActivePlayer && jokerAllowed && !jokerAllowed.includes(cat.id));
-
     let display = '—', cls = 'score-cell';
     if (isActivePlayer && !isOffline) cls += ' active-col-cell';
     if (isOffline) cls += ' offline-col-cell';
@@ -410,7 +406,6 @@ function buildPlayersVisualSignature() {
     return Array.of(idx, p.name, p.peerId || '', cHex, isOffline ? 1 : 0, eq.nickEffect || '', eq.fxVariant || '', eq.nickEmoji || '', eq.emVariant || '').join(':');
   }).join('|');
 }
-
 function renderScoreTable() {
   const table = document.getElementById('score-table');
   const thead = document.getElementById('score-thead');
@@ -456,7 +451,6 @@ function renderScoreTable() {
   CATEGORIES.filter(c => c.section === 'upper').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
   tbody.appendChild(createRow(Array.of({ text: 'Промежуточный итог', className: 'col-combo' }, ...totals.map(t => ({ text: t.upperSum + ' / 63' }))), 'subtotal-row'));
   tbody.appendChild(createRow(Array.of({ text: 'Бонус (+35)', className: 'col-combo' }, ...totals.map(t => ({ text: t.bonus > 0 ? '+35' : '0' }))), 'subtotal-row'));
-
   tbody.appendChild(createRow(Array.of({ text: 'Нижняя секция (комбинации)', colSpan: colsCount }), 'section-row'));
   CATEGORIES.filter(c => c.section === 'lower').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
   tbody.appendChild(createRow(Array.of({ text: 'Бонус за повторную Яхту', className: 'col-combo' }, ...totals.map(t => ({ text: t.yahtzeeBonus > 0 ? '+' + t.yahtzeeBonus : '0' }))), 'subtotal-row'));
@@ -505,7 +499,6 @@ function renderMobileBottomDock(totals, sig) {
       col.className = 'dock-player-col' + (isOffline ? ' offline-col' : '');
       col.style.position = 'relative';
       col.style.overflow = 'hidden';
-
       const vis = resolveEquippedVisuals(p);
       if (vis.fxHtml) col.insertAdjacentHTML('beforeend', vis.fxHtml);
 
@@ -561,7 +554,6 @@ function renderMobileBottomDock(totals, sig) {
     }
   });
 }
-
 function updateRollControls() {
   const activePlayer = state.players.at(state.currentPlayerIndex);
   const nameEl = document.getElementById('current-player-name');
@@ -613,4 +605,3 @@ function renderAll(animate = false) {
   renderScoreTable();
   if (typeof renderChaosHudAndTimers === 'function') renderChaosHudAndTimers();
 }
-
