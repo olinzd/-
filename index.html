@@ -16,11 +16,19 @@
   <link rel="stylesheet" href="css/04-modals-rules.css">
   <link rel="stylesheet" href="css/05-skins-fx.css">
   <link rel="stylesheet" href="css/06-features.css">
+  <link rel="stylesheet" href="css/07-chaos.css">
 </head>
 <body>
   <div id="toast-layer" class="toast-layer"></div>
   <div id="confetti-layer" class="confetti-layer"></div>
   <div id="reactions-layer" class="reactions-layer"></div>
+  <div id="hub-3d-bg" class="hub-3d-bg"></div>
+
+  <div id="scene-preview-hud" class="scene-preview-hud hidden">
+    <button type="button" id="btn-preview-exit" class="btn btn-secondary preview-edge-btn preview-edge-left">← НАЗАД</button>
+    <button type="button" id="btn-preview-customize" class="btn btn-secondary preview-edge-btn preview-edge-right">🎨 КАСТОМИЗАЦИЯ</button>
+    <button type="button" id="btn-preview-roll" class="btn btn-primary btn-lg preview-roll-btn">🎲 КИНУТЬ</button>
+  </div>
 
   <div class="app-shell">
     <header id="pc-topbar" class="pc-topbar">
@@ -74,6 +82,7 @@
 
         <div id="battlepass-shop-wrap" class="bp-section"></div>
       </section>
+
       <section id="view-play" class="hub-view active">
         <div class="play-top-bar">
           <div class="hero-header pc-only-block">
@@ -108,9 +117,9 @@
           <button type="button" class="mode-tile" data-mode="online">
             <div class="tile-emoji-box">🌐</div>
             <div class="tile-body">
-              <span class="tile-badge">МУЛЬТИПЛЕЕР</span>
+              <span class="tile-badge">МУЛЬТИПЛЕЕР • КЛАССИКА И ХАОС</span>
               <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
-              <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с разных телефонов.</p>
+              <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с разных устройств.</p>
             </div>
           </button>
         </div>
@@ -128,6 +137,7 @@
           <div id="news-feed-list" class="news-feed-list"></div>
         </div>
       </section>
+
       <section id="view-guest-auth" class="hub-view">
         <div class="profile-stage-wrap">
           <div class="profile-card-box text-center">
@@ -162,6 +172,7 @@
                 </div>
               </div>
             </div>
+
             <div class="mc-xp-section">
               <div class="mc-xp-header">
                 <span id="profile-level-label" class="mc-lvl-num">УРОВЕНЬ 1</span>
@@ -185,25 +196,14 @@
               <div class="stat-box"><div id="stat-record" class="stat-val">0</div><div class="stat-lbl">РЕКОРД</div></div>
             </div>
 
+            <button type="button" id="btn-open-scene-preview" class="btn btn-primary w-full">🎬 ПРЕВЬЮ СЦЕНЫ (3D СТОЛ)</button>
+
             <div id="profile-active-games-box" class="friends-section hidden">
               <span class="field-label" style="margin-bottom:4px;">🎮 АКТИВНЫЕ ИГРЫ</span>
               <div id="profile-active-games-list" class="friends-list"></div>
             </div>
 
             <div class="hotbar-section">
-              <div id="hotbar-picker-popover" class="hotbar-picker-popover hidden">
-                <div class="picker-header">
-                  <span id="hotbar-picker-title" class="field-label" style="margin:0;">ИНВЕНТАРЬ</span>
-                  <div class="picker-sort-group">
-                    <button type="button" id="btn-filter-special" class="picker-sort-btn">✦ Особые</button>
-                    <button type="button" class="picker-sort-btn active" data-sort="rarity">По шансу</button>
-                    <button type="button" class="picker-sort-btn" data-sort="newest">Новые</button>
-                    <button type="button" id="btn-close-picker" class="icon-btn-mini">✕</button>
-                  </div>
-                </div>
-                <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
-              </div>
-
               <span class="field-label">КАСТОМИЗАЦИЯ</span>
               <div class="hotbar-grid">
                 <button type="button" class="hotbar-slot" data-slot="diceSkin">
@@ -235,6 +235,7 @@
         </div>
       </section>
     </main>
+
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
@@ -254,10 +255,13 @@
               <span id="current-player-name" class="player-display-name">Игрок 1</span>
             </div>
             <div class="round-pill-group">
-              <div class="round-pill">РАУНД <span id="current-round">1</span> / 13</div>
+              <div id="chaos-turn-timer" class="chaos-timer-pill hidden">⏱ 10 с</div>
+              <div class="round-pill">РАУНД <span id="current-round">1</span> / <span id="max-round-label">13</span></div>
               <button type="button" id="btn-game-rules" class="icon-btn-mini" title="Правила">📖</button>
             </div>
           </div>
+
+          <div id="chaos-hud-bar" class="chaos-hud-bar hidden"></div>
 
           <div class="dice-arena">
             <div class="arena-top-row">
@@ -355,6 +359,13 @@
               <button id="btn-copy-link" class="btn btn-secondary btn-sm">🔗 ССЫЛКА</button>
             </div>
           </div>
+
+          <div id="online-variant-bar" class="theme-switcher-3" style="margin-bottom:12px;">
+            <button type="button" class="theme-opt-btn active" data-room-variant="classic">🎲 КЛАССИКА</button>
+            <button type="button" class="theme-opt-btn" data-room-variant="chaos">🌀 ХАОС</button>
+          </div>
+          <div id="online-variant-guest-badge" class="badge hidden" style="margin-bottom:12px;display:inline-block;">🎲 РЕЖИМ: КЛАССИКА</div>
+
           <div class="players-section">
             <div class="section-label"><span>УЧАСТНИКИ (<span id="lobby-count">1</span> / 8)</span></div>
             <div id="lobby-players-list" class="players-list"></div>
@@ -363,6 +374,39 @@
           <button id="btn-start-online" class="btn btn-primary btn-lg w-full hidden" disabled>НАЧАТЬ ОНЛАЙН-ИГРУ</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-inventory" class="modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 id="hotbar-picker-title">ИНВЕНТАРЬ</h2>
+        <button type="button" id="btn-close-inventory" class="icon-btn">✕</button>
+      </div>
+      <div class="inv-slot-tabs">
+        <button type="button" class="picker-sort-btn active" data-inv-tab="diceSkin">🎲 Кубики</button>
+        <button type="button" class="picker-sort-btn" data-inv-tab="nickEffect">✨ Эффект</button>
+        <button type="button" class="picker-sort-btn" data-inv-tab="nickEmoji">🏷️ Статус</button>
+      </div>
+      <div class="picker-header">
+        <span class="field-label" style="margin:0;">СОРТИРОВКА И ФИЛЬТР</span>
+        <div class="picker-sort-group">
+          <button type="button" id="btn-filter-special" class="picker-sort-btn">✦ Особые</button>
+          <button type="button" class="picker-sort-btn active" data-sort="rarity">По шансу</button>
+          <button type="button" class="picker-sort-btn" data-sort="newest">Новые</button>
+        </div>
+      </div>
+      <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
+    </div>
+  </div>
+
+  <div id="modal-chaos-intro" class="modal-backdrop" data-locked="true">
+    <div class="modal-card text-center chaos-intro-card">
+      <div class="guest-lock-icon">🌀</div>
+      <h2 class="modal-display-title">РЕЖИМ «ХАОС»</h2>
+      <p id="chaos-intro-sub" class="dice-hint" style="margin:8px 0;">7 раундов • 10 сек на ход • Сгорание ячеек и безумные ивенты!</p>
+      <div id="chaos-intro-countdown" class="chaos-intro-cd hidden">3</div>
+      <button type="button" id="btn-chaos-skip-intro" class="btn btn-luck btn-lg w-full" style="margin-top:10px;">⏩ ПРОПУСТИТЬ</button>
     </div>
   </div>
 
@@ -388,6 +432,7 @@
       </div>
     </div>
   </div>
+
   <div id="modal-case-luck" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -506,7 +551,7 @@
   <div id="modal-trade" class="modal-backdrop">
     <div class="modal-card xwide">
       <div class="modal-header">
-        <h2>🔄 ТРЕЙДЫ</h2>
+        <h2>🔄 ОБМЕНЫ И ТРЕЙДЫ</h2>
         <button type="button" id="btn-close-trade" class="icon-btn">✕</button>
       </div>
       <div id="trade-modal-body" class="modal-body-stack"></div>
@@ -552,6 +597,9 @@
   <script src="js/04-auth-shop.js"></script>
   <script src="js/05-cosmetics.js"></script>
   <script src="js/10-scene3d.js"></script>
+  <script src="js/17-set-bonus.js"></script>
+  <script src="js/18-hub-scene3d.js"></script>
+  <script src="js/19-chaos.js"></script>
   <script src="js/11-textures-skins.js"></script>
   <script src="js/12-news.js"></script>
   <script src="js/13-quests.js"></script>
@@ -562,7 +610,5 @@
   <script src="js/07-game-core.js"></script>
   <script src="js/08-network.js"></script>
   <script src="js/09-main.js"></script>
-  <script src="js/17-set-bonus.js"></script>
-  <script src="js/18-hub-scene3d.js"></script>
 </body>
 </html>
