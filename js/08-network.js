@@ -9,6 +9,7 @@ const net = {
   lastWasMyTurn: false,
   lastReactionId: '',
   lastAnimKey: '',
+  lastBurnKey: '',
   graceTimer: null
 };
 
@@ -45,6 +46,7 @@ function removeMyActiveRoomRecord(code) {
     userRef.child('activeRoom').remove().catch(() => {});
   }
 }
+
 function getMyOnlineEquipped() {
   if (isUserLoggedIn()) {
     const p = authState.profile;
@@ -91,6 +93,7 @@ function pickNextHostId(membersMap, excludeId = '') {
     .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
   return active.length > 0 ? active.at(0).id : '';
 }
+
 async function cleanupStaleRooms() {
   try {
     const snap = await rtdb.ref('rooms').get();
@@ -157,6 +160,7 @@ async function setOnlineRoomTurnTime(secVal) {
   const num = allowed.includes(Number(secVal)) ? Number(secVal) : 60;
   await rtdb.ref('rooms/' + net.roomCode + '/turnTimeLimit').set(num).catch(() => {});
 }
+
 function renderLobbyMembers(membersMap, hostId, roomData = {}) {
   const list = document.getElementById('lobby-players-list');
   const countEl = document.getElementById('lobby-count');
@@ -243,6 +247,7 @@ function renderLobbyMembers(membersMap, hostId, roomData = {}) {
     }
   }
 }
+
 async function createOnlineRoom() {
   cleanupStaleRooms();
   const myName = getMyOnlineName();
@@ -256,6 +261,7 @@ async function createOnlineRoom() {
   net.lastWasMyTurn = false;
   net.lastReactionId = '';
   net.lastAnimKey = '';
+  net.lastBurnKey = '';
   state.lastActionId = '';
   state.gameVariant = 'classic';
   state.jokerRule = true;
@@ -278,6 +284,7 @@ async function createOnlineRoom() {
   document.getElementById('lobby-room-code').textContent = code;
   subscribeToRoom(code);
 }
+
 async function joinOnlineRoom(forcedCode, forcedName) {
   cleanupStaleRooms();
   const rawCode = (forcedCode || document.getElementById('room-code-input')?.value || '').trim();
@@ -315,6 +322,7 @@ async function joinOnlineRoom(forcedCode, forcedName) {
   net.lastWasMyTurn = false;
   net.lastReactionId = '';
   net.lastAnimKey = '';
+  net.lastBurnKey = '';
   state.lastActionId = '';
 
   const existing = members[myId] || {};
@@ -335,6 +343,7 @@ async function joinOnlineRoom(forcedCode, forcedName) {
   document.getElementById('lobby-room-code').textContent = rawCode;
   subscribeToRoom(rawCode);
 }
+
 function subscribeToRoom(code) {
   if (net.roomRef) net.roomRef.off();
   if (net.graceTimer) clearInterval(net.graceTimer);
@@ -423,6 +432,7 @@ function subscribeToRoom(code) {
     }
   });
 }
+
 async function sendOnlineReaction(emoji) {
   if (!net.roomCode || !net.myId) return;
   const me = (state.players || Array.of()).find(p => p.peerId === net.myId);
@@ -476,12 +486,14 @@ async function startOnlineGame() {
     }
   });
 }
+
 function applyIncomingGameState(gs) {
   if (gs.actionId && gs.actionId === state.lastActionId) return;
   const isNewGame = net.lastGameId !== gs.gameId;
   net.lastGameId = gs.gameId;
   if (isNewGame) {
     net.lastAnimKey = '';
+    net.lastBurnKey = '';
     net.lastWasMyTurn = false;
   }
 
@@ -509,6 +521,14 @@ function applyIncomingGameState(gs) {
   state.lastScoredCell = gs.lastScoredCell || '';
   state.lastMoveCell = gs.lastMoveCell || gs.lastScoredCell || '';
   state.lastScoredPlayerIdx = typeof gs.lastScoredPlayerIdx === 'number' ? gs.lastScoredPlayerIdx : -1;
+
+  if (state.chaosBurnPauseUntil > Date.now()) {
+    const burnKey = gs.gameId + '_' + state.chaosBurnPauseUntil;
+    if (net.lastBurnKey !== burnKey) {
+      net.lastBurnKey = burnKey;
+      if (typeof sound !== 'undefined' && sound.burn) sound.burn();
+    }
+  }
 
   if (isNewGame) {
     state.prevTotals = {};
@@ -626,3 +646,4 @@ function leaveOnlineRoom() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && net.roomCode && net.myId) setupMemberPresence(rtdb.ref('rooms/' + net.roomCode), net.myId);
 });
+
