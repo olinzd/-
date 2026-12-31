@@ -125,6 +125,14 @@ function ensureChaosSwarm() {
 }
 
 function tickChaosScene3DEffects(dt, sec) {
+  if (scene3d && scene3d.ready && scene3d.camera) {
+    scene3d.camTimer += dt * 1.2;
+    const microShakeX = Math.sin(sec * 31.0) * 0.022;
+    const microShakeY = Math.cos(sec * 27.5) * 0.018;
+    scene3d.camera.position.x += microShakeX;
+    scene3d.camera.position.y += microShakeY;
+  }
+
   if (!isChaosGame()) {
     clearChaosSwarm();
     return;
@@ -158,7 +166,6 @@ function tickChaosScene3DEffects(dt, sec) {
     scene3d.camera.rotation.z += rad + shake;
   }
 }
-
 
 function renderChaosHudAndTimers() {
   const hud = document.getElementById('chaos-hud-bar');
