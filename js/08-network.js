@@ -142,13 +142,34 @@ function setupMemberPresence(roomRef, myId) {
   }
 }
 
-function renderLobbyMembers(membersMap, hostId) {
+async function setOnlineRoomVariant(variant) {
+  if (!net.isHost || !net.roomCode) return;
+  const clean = variant === 'chaos' ? 'chaos' : 'classic';
+  await rtdb.ref('rooms/' + net.roomCode + '/gameVariant').set(clean).catch(() => {});
+}
+
+function renderLobbyMembers(membersMap, hostId, roomVariant = 'classic') {
   const list = document.getElementById('lobby-players-list');
   const countEl = document.getElementById('lobby-count');
   const btnStart = document.getElementById('btn-start-online');
   const btnInvFriends = document.getElementById('btn-invite-friends-open');
   const waitText = document.getElementById('lobby-wait-text');
+  const variantBar = document.getElementById('online-variant-bar');
+  const variantBadge = document.getElementById('online-variant-guest-badge');
   if (!list) return;
+
+  state.gameVariant = roomVariant === 'chaos' ? 'chaos' : 'classic';
+
+  if (variantBar) {
+    variantBar.classList.toggle('hidden', !net.isHost);
+    variantBar.querySelectorAll('[data-room-variant]').forEach(b => {
+      b.classList.toggle('active', b.dataset.roomVariant === state.gameVariant);
+    });
+  }
+  if (variantBadge) {
+    variantBadge.classList.toggle('hidden', net.isHost);
+    variantBadge.textContent = state.gameVariant === 'chaos' ? '🌀 РЕЖИМ: ХАОС' : '🎲 РЕЖИМ: КЛАССИКА';
+  }
 
   if (btnInvFriends) {
     btnInvFriends.classList.toggle('hidden', !isUserLoggedIn());
@@ -200,10 +221,11 @@ async function createOnlineRoom() {
   net.lastReactionId = '';
   net.lastAnimKey = '';
   state.lastActionId = '';
+  state.gameVariant = 'classic';
 
   const roomRef = rtdb.ref('rooms/' + code);
   await roomRef.set({
-    code, hostId: myId, status: 'lobby',
+    code, hostId: myId, status: 'lobby', gameVariant: 'classic',
     createdAt: firebase.database.ServerValue.TIMESTAMP,
     updatedAt: firebase.database.ServerValue.TIMESTAMP,
     members: { [myId]: { id: myId, name: myName, equipped: getMyOnlineEquipped(), stats: getMyPublicStats(), joinedAt: Date.now(), disconnectedAt: null } }
@@ -218,7 +240,6 @@ async function createOnlineRoom() {
   document.getElementById('lobby-room-code').textContent = code;
   subscribeToRoom(code);
 }
-
 
 async function joinOnlineRoom(forcedCode, forcedName) {
   cleanupStaleRooms();
@@ -239,9 +260,9 @@ async function joinOnlineRoom(forcedCode, forcedName) {
   const myId = isUserLoggedIn() ? authState.user.uid : ('guest_' + Math.random().toString(36).slice(2, 9));
 
   const gsPlayers = (roomData.gameState && Array.isArray(roomData.gameState.players)) ? roomData.gameState.players : Array.of();
-  const wasInStartedGame = roomData.status === 'playing' && gsPlayers.some(p => p && p.peerId === myId);
+  const wasInStartedGame = (roomData.status === 'playing' || roomData.status === 'chaos_intro') && gsPlayers.some(p => p && p.peerId === myId);
 
-  if (roomData.status === 'playing' && !wasInStartedGame) {
+  if ((roomData.status === 'playing' || roomData.status === 'chaos_intro') && !wasInStartedGame) {
     showToast('Партия в комнате ' + rawCode + ' уже идёт');
     return;
   }
@@ -305,9 +326,7 @@ function subscribeToRoom(code) {
       const hostMember = membersMap[roomVal.hostId];
       if (!hostMember || !isMemberActive(hostMember, now)) {
         const nextHost = pickNextHostId(membersMap, roomVal.hostId);
-        if (nextHost && nextHost === net.myId) {
-          updates.hostId = nextHost;
-        }
+        if (nextHost && nextHost === net.myId) updates.hostId = nextHost;
       }
 
       if (Object.keys(updates).length > 0) await roomRef.update(updates);
@@ -321,6 +340,7 @@ function subscribeToRoom(code) {
       showToast('Комната закрыта');
       leaveOnlineRoom();
       document.getElementById('modal-mode-setup')?.classList.remove('active');
+      document.getElementById('modal-chaos-intro')?.classList.remove('active');
       document.getElementById('screen-game')?.classList.remove('active');
       document.getElementById('screen-setup')?.classList.add('active');
       document.body.classList.remove('in-game-mode');
@@ -332,29 +352,26 @@ function subscribeToRoom(code) {
     Object.values(membersMap).forEach(m => { if (m && !m.disconnectedAt) onlineSet.add(m.id); });
     state.onlineIds = onlineSet;
 
-    const allIds = Object.keys(membersMap);
-    syncMyActiveRoomRecord(code, data.status || 'lobby', allIds);
+    syncMyActiveRoomRecord(code, data.status || 'lobby', Object.keys(membersMap));
 
     if (!membersMap[data.hostId]) {
       const nextHost = pickNextHostId(membersMap, data.hostId);
-      if (nextHost && nextHost === net.myId) {
-        roomRef.child('hostId').set(nextHost).catch(() => {});
-      }
+      if (nextHost && nextHost === net.myId) roomRef.child('hostId').set(nextHost).catch(() => {});
     }
 
     const wasHost = net.isHost;
     net.isHost = data.hostId === net.myId;
-    if (!wasHost && net.isHost && data.status === 'lobby') {
-      showToast('👑 Теперь вы хост комнаты!');
-    }
+    if (!wasHost && net.isHost && data.status === 'lobby') showToast('👑 Теперь вы хост комнаты!');
 
     if (data.reaction && data.reaction.id && data.reaction.id !== net.lastReactionId) {
       net.lastReactionId = data.reaction.id;
       showFloatingReaction(data.reaction.emoji, data.reaction.senderName, data.reaction.colorHex, data.reaction.xPct, data.reaction.yPct);
     }
 
+    if (typeof handleChaosIntroSync === 'function') handleChaosIntroSync(data);
+
     if (data.status === 'lobby') {
-      renderLobbyMembers(membersMap, data.hostId);
+      renderLobbyMembers(membersMap, data.hostId, data.gameVariant || 'classic');
     } else if (data.status === 'playing' && data.gameState) {
       applyIncomingGameState(data.gameState);
       if (data.rematchVotes) {
@@ -393,24 +410,33 @@ async function startOnlineGame() {
   const entries = Object.values(data.members).filter(m => isMemberActive(m, now)).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
   if (entries.length < 2) return;
 
+  if ((data.gameVariant || 'classic') === 'chaos') {
+    await roomRef.update({
+      status: 'chaos_intro',
+      rematchVotes: null,
+      updatedAt: firebase.database.ServerValue.TIMESTAMP,
+      chaosIntro: { endAt: Date.now() + 10000, votes: {} }
+    });
+    return;
+  }
+
   const colors = assignRandomColors(entries.length);
   const players = entries.map((m, i) => ({
     peerId: m.id, name: m.name, color: colors.at(i),
     equipped: m.equipped || { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' },
     stats: m.stats || null,
-    scores: {}, yahtzeeBonus: 0
+    scores: {}, burnedCats: Array.of(), yahtzeeBonus: 0
   }));
 
   await roomRef.update({
     status: 'playing', updatedAt: firebase.database.ServerValue.TIMESTAMP, rematchVotes: null, reaction: null,
     gameState: {
-      gameId: 'g_' + Date.now(), players, currentPlayerIndex: 0, round: 1,
+      gameId: 'g_' + Date.now(), gameVariant: 'classic', players, currentPlayerIndex: 0, round: 1,
       dice: Array.of(1, 1, 1, 1, 1), held: Array.of(false, false, false, false, false), rollsLeft: 3,
       hasRolledThisTurn: false, lastScoredCell: '', lastMoveCell: '', lastScoredPlayerIdx: -1, animate: false, toastMsg: 'Партия началась! Ходит ' + players.at(0).name
     }
   });
 }
-
 
 function applyIncomingGameState(gs) {
   if (gs.actionId && gs.actionId === state.lastActionId) return;
@@ -422,14 +448,23 @@ function applyIncomingGameState(gs) {
   }
 
   state.mode = 'online';
+  state.gameVariant = gs.gameVariant === 'chaos' ? 'chaos' : 'classic';
   state.players = gs.players || Array.of();
-  state.players.forEach(p => { if (!p.scores) p.scores = {}; });
+  state.players.forEach(p => {
+    if (!p.scores) p.scores = {};
+    if (!Array.isArray(p.burnedCats)) p.burnedCats = Array.of();
+  });
   state.currentPlayerIndex = gs.currentPlayerIndex || 0;
   state.round = gs.round || 1;
   state.dice = gs.dice || Array.of(1, 1, 1, 1, 1);
   state.held = gs.held || Array.of(false, false, false, false, false);
   state.rollsLeft = typeof gs.rollsLeft === 'number' ? gs.rollsLeft : 3;
   state.hasRolledThisTurn = Boolean(gs.hasRolledThisTurn);
+  state.chaosEvents = Array.isArray(gs.chaosEvents) ? gs.chaosEvents : Array.of();
+  state.chaosRedCell = gs.chaosRedCell || '';
+  state.chaosFlipDeg = Number(gs.chaosFlipDeg) || 0;
+  state.chaosTurnDeadline = Number(gs.chaosTurnDeadline) || 0;
+  state.chaosBurnPauseUntil = Number(gs.chaosBurnPauseUntil) || 0;
   state.lastScoredCell = gs.lastScoredCell || '';
   state.lastMoveCell = gs.lastMoveCell || gs.lastScoredCell || '';
   state.lastScoredPlayerIdx = typeof gs.lastScoredPlayerIdx === 'number' ? gs.lastScoredPlayerIdx : -1;
@@ -438,6 +473,7 @@ function applyIncomingGameState(gs) {
     state.prevTotals = {};
     if (typeof setUserPresenceStatus === 'function') setUserPresenceStatus('in_game');
     document.getElementById('modal-mode-setup')?.classList.remove('active');
+    document.getElementById('modal-chaos-intro')?.classList.remove('active');
     document.getElementById('modal-invite-friends')?.classList.remove('active');
     document.getElementById('modal-gameover')?.classList.remove('active');
     document.getElementById('screen-setup')?.classList.remove('active');
@@ -446,13 +482,13 @@ function applyIncomingGameState(gs) {
     gameEl?.classList.add('active');
     document.getElementById('btn-reactions-toggle')?.classList.remove('hidden');
     document.body.classList.add('in-game-mode');
+    if (state.gameVariant === 'chaos' && typeof startChaosTimersLoop === 'function') startChaosTimersLoop();
     window.scrollTo(0, 0);
   }
 
-  const nowMyTurn = isMyTurn() && state.round <= 13;
-  if (nowMyTurn && !net.lastWasMyTurn) {
-    if (typeof sound !== 'undefined' && sound.myTurn) sound.myTurn();
-  }
+  const maxRounds = typeof getChaosMaxRounds === 'function' ? getChaosMaxRounds() : 13;
+  const nowMyTurn = isMyTurn() && state.round <= maxRounds;
+  if (nowMyTurn && !net.lastWasMyTurn && typeof sound !== 'undefined' && sound.myTurn) sound.myTurn();
   net.lastWasMyTurn = nowMyTurn;
 
   checkSpecialCombos();
@@ -468,7 +504,7 @@ function applyIncomingGameState(gs) {
   if (typeof renderInGameQuestsPC === 'function') renderInGameQuestsPC();
 
   if (gs.toastMsg && gs.toastMsg !== net.lastToast) { net.lastToast = gs.toastMsg; showToast(gs.toastMsg); }
-  if (state.round > 13 && !document.getElementById('modal-gameover')?.classList.contains('active')) {
+  if (state.round > maxRounds && !document.getElementById('modal-gameover')?.classList.contains('active')) {
     removeMyActiveRoomRecord(net.roomCode);
     endGame();
   }
@@ -479,11 +515,26 @@ async function broadcastState(animate = false, toastMsg = '') {
   await rtdb.ref('rooms/' + net.roomCode).update({
     updatedAt: firebase.database.ServerValue.TIMESTAMP,
     gameState: {
-      gameId: net.lastGameId || ('g_' + Date.now()), actionId: state.lastActionId || '', players: state.players,
-      currentPlayerIndex: state.currentPlayerIndex, round: state.round, dice: state.dice,
-      held: state.held, rollsLeft: state.rollsLeft, hasRolledThisTurn: state.hasRolledThisTurn,
-      lastScoredCell: state.lastScoredCell, lastMoveCell: state.lastMoveCell || '', lastScoredPlayerIdx: state.lastScoredPlayerIdx,
-      animate: Boolean(animate), toastMsg: toastMsg || ''
+      gameId: net.lastGameId || ('g_' + Date.now()),
+      gameVariant: state.gameVariant || 'classic',
+      actionId: state.lastActionId || '',
+      players: state.players,
+      currentPlayerIndex: state.currentPlayerIndex,
+      round: state.round,
+      dice: state.dice,
+      held: state.held,
+      rollsLeft: state.rollsLeft,
+      hasRolledThisTurn: state.hasRolledThisTurn,
+      chaosEvents: state.chaosEvents || Array.of(),
+      chaosRedCell: state.chaosRedCell || '',
+      chaosFlipDeg: state.chaosFlipDeg || 0,
+      chaosTurnDeadline: state.chaosTurnDeadline || 0,
+      chaosBurnPauseUntil: state.chaosBurnPauseUntil || 0,
+      lastScoredCell: state.lastScoredCell,
+      lastMoveCell: state.lastMoveCell || '',
+      lastScoredPlayerIdx: state.lastScoredPlayerIdx,
+      animate: Boolean(animate),
+      toastMsg: toastMsg || ''
     }
   }).catch(() => {});
 }
@@ -498,6 +549,7 @@ async function voteForRematch() {
 }
 
 function leaveOnlineRoom() {
+  if (typeof clearChaosTimers === 'function') clearChaosTimers();
   const closingCode = net.roomCode;
   if (net.roomRef) { net.roomRef.off(); net.roomRef = null; }
   if (net.graceTimer) { clearInterval(net.graceTimer); net.graceTimer = null; }
@@ -506,10 +558,7 @@ function leaveOnlineRoom() {
     const roomRef = rtdb.ref('rooms/' + closingCode);
     const leavingId = net.myId;
     roomRef.get().then(snap => {
-      if (!snap.exists()) {
-        removeMyActiveRoomRecord(closingCode);
-        return;
-      }
+      if (!snap.exists()) { removeMyActiveRoomRecord(closingCode); return; }
       const val = snap.val() || {};
       const members = val.members || {};
       delete members[leavingId];
@@ -518,9 +567,7 @@ function leaveOnlineRoom() {
         removeMyActiveRoomRecord(closingCode);
         return roomRef.remove();
       }
-      if (val.status !== 'playing') {
-        removeMyActiveRoomRecord(closingCode);
-      }
+      if (val.status !== 'playing' && val.status !== 'chaos_intro') removeMyActiveRoomRecord(closingCode);
       const updates = { ['members/' + leavingId]: null };
       if (nextHost && nextHost !== val.hostId) updates.hostId = nextHost;
       return roomRef.update(updates);
@@ -534,5 +581,4 @@ function leaveOnlineRoom() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && net.roomCode && net.myId) setupMemberPresence(rtdb.ref('rooms/' + net.roomCode), net.myId);
 });
-
 
