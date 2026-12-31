@@ -11,11 +11,13 @@ const CHAOS_EVENTS = Array.of(
 const chaosRuntime = {
   introInterval: null,
   turnInterval: null,
-  burnTimeout: null,
   swarmMeshes: Array.of(),
   danceTimers: Array.of(0, 0, 0, 0, 0, 0),
   danceDirs: Array.of(1, -1, 1, -1, 1, -1),
-  autoZeroLock: ''
+  autoZeroLock: '',
+  classicAutoLock: '',
+  introFlyActive: false,
+  introEndAt: 0
 };
 
 function isChaosGame() {
@@ -79,7 +81,7 @@ function rollChaosTurnEvents(roundNum, activePlayer) {
 function clearChaosTimers() {
   if (chaosRuntime.introInterval) { clearInterval(chaosRuntime.introInterval); chaosRuntime.introInterval = null; }
   if (chaosRuntime.turnInterval) { clearInterval(chaosRuntime.turnInterval); chaosRuntime.turnInterval = null; }
-  if (chaosRuntime.burnTimeout) { clearTimeout(chaosRuntime.burnTimeout); chaosRuntime.burnTimeout = null; }
+  chaosRuntime.introFlyActive = false;
   clearChaosSwarm();
 }
 
@@ -125,18 +127,28 @@ function ensureChaosSwarm() {
 }
 
 function tickChaosScene3DEffects(dt, sec) {
-  if (scene3d && scene3d.ready && scene3d.camera) {
-    scene3d.camTimer += dt * 1.2;
-    const microShakeX = Math.sin(sec * 31.0) * 0.022;
-    const microShakeY = Math.cos(sec * 27.5) * 0.018;
-    scene3d.camera.position.x += microShakeX;
-    scene3d.camera.position.y += microShakeY;
+  if (!scene3d || !scene3d.ready || !scene3d.camera) return;
+
+  if (chaosRuntime.introFlyActive) {
+    const remMs = Math.max(0, chaosRuntime.introEndAt - Date.now());
+    const progress = Math.min(1, Math.max(0, (10000 - remMs) / 7000));
+    const ease = 1 - Math.pow(1 - progress, 2.4);
+    const ang = -1.15 + ease * 1.15;
+    const radius = 17.5 - ease * 10.2;
+    const height = 14.5 - ease * 7.2;
+    scene3d.camera.position.set(Math.sin(ang) * radius, height, Math.cos(ang) * radius);
+    scene3d.camera.lookAt(0, 0.2, 0.2);
+    return;
   }
 
   if (!isChaosGame()) {
     clearChaosSwarm();
     return;
   }
+
+  scene3d.camTimer += dt * 1.15;
+  scene3d.camera.position.x += Math.sin(sec * 31.0) * 0.024;
+  scene3d.camera.position.y += Math.cos(sec * 27.5) * 0.02;
 
   ensureChaosSwarm();
   chaosRuntime.swarmMeshes.forEach(item => {
@@ -160,65 +172,118 @@ function tickChaosScene3DEffects(dt, sec) {
     });
   }
 
-  if (hasChaosEvent('flipped') && scene3d.camera) {
+  if (hasChaosEvent('flipped')) {
     const rad = ((state.chaosFlipDeg || 180) * Math.PI) / 180;
     const shake = Math.sin(sec * 34) * 0.055;
     scene3d.camera.rotation.z += rad + shake;
   }
 }
 
+
 function renderChaosHudAndTimers() {
   const hud = document.getElementById('chaos-hud-bar');
   const timerPill = document.getElementById('chaos-turn-timer');
-  if (!hud) return;
+  const inGame = Boolean(document.getElementById('screen-game')?.classList.contains('active'));
 
-  if (!isChaosGame() || !document.getElementById('screen-game')?.classList.contains('active')) {
-    hud.classList.add('hidden');
+  if (!inGame) {
+    hud?.classList.add('hidden');
     timerPill?.classList.add('hidden');
     return;
   }
 
-  hud.classList.remove('hidden');
-  timerPill?.classList.remove('hidden');
-
-  const evIds = Array.isArray(state.chaosEvents) ? state.chaosEvents : Array.of();
-  hud.innerHTML = '';
-  evIds.forEach(id => {
-    const meta = CHAOS_EVENTS.find(e => e.id === id);
-    if (!meta) return;
-    const badge = document.createElement('div');
-    badge.className = 'chaos-event-chip';
-    badge.innerHTML = '<span>' + meta.icon + '</span><strong>' + meta.name + '</strong><small>' + meta.desc + '</small>';
-    hud.appendChild(badge);
-  });
-
-  updateChaosCountdownTick();
-}
-
-function updateChaosCountdownTick() {
-  const timerPill = document.getElementById('chaos-turn-timer');
-  if (!timerPill || !isChaosGame()) return;
-
-  if (state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil) {
-    timerPill.textContent = '🔥 СГОРАНИЕ...';
-    timerPill.classList.add('is-urgent');
+  if (isChaosGame()) {
+    if (hud) {
+      hud.classList.remove('hidden');
+      const evIds = Array.isArray(state.chaosEvents) ? state.chaosEvents : Array.of();
+      hud.innerHTML = '';
+      evIds.forEach(id => {
+        const meta = CHAOS_EVENTS.find(e => e.id === id);
+        if (!meta) return;
+        const badge = document.createElement('div');
+        badge.className = 'chaos-event-chip';
+        badge.innerHTML = '<span>' + meta.icon + '</span><strong>' + meta.name + '</strong><small>' + meta.desc + '</small>';
+        hud.appendChild(badge);
+      });
+    }
+    timerPill?.classList.remove('hidden');
+    updateMatchCountdownTick();
     return;
   }
 
-  const deadline = state.chaosTurnDeadline || 0;
-  const remSec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-  timerPill.textContent = '⏱ ' + remSec + ' с';
-  timerPill.classList.toggle('is-urgent', remSec <= 3);
+  hud?.classList.add('hidden');
+  const hasClassicTimer = state.mode === 'online' && Number(state.turnTimeLimit) > 0 && state.classicTurnDeadline > 0;
+  if (timerPill) {
+    timerPill.classList.toggle('hidden', !hasClassicTimer);
+    if (hasClassicTimer) updateMatchCountdownTick();
+  }
+}
 
-  if (remSec <= 0 && deadline > 0 && isMyTurn() && !state.chaosBurnPauseUntil) {
-    const lockKey = state.round + '_' + state.currentPlayerIndex + '_' + deadline;
-    if (chaosRuntime.autoZeroLock !== lockKey) {
-      chaosRuntime.autoZeroLock = lockKey;
-      triggerChaosTimeoutZero();
+function updateMatchCountdownTick() {
+  const timerPill = document.getElementById('chaos-turn-timer');
+  if (!timerPill) return;
+
+  if (isChaosGame()) {
+    if (state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil) {
+      timerPill.textContent = '🔥 СГОРАНИЕ...';
+      timerPill.classList.add('is-urgent');
+      return;
+    }
+
+    const deadline = state.chaosTurnDeadline || 0;
+    const remSec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    timerPill.textContent = '⏱ ' + remSec + ' с';
+    timerPill.classList.toggle('is-urgent', remSec <= 3);
+
+    if (remSec <= 0 && deadline > 0 && isMyTurn() && !state.chaosBurnPauseUntil) {
+      const lockKey = state.round + '_' + state.currentPlayerIndex + '_' + deadline;
+      if (chaosRuntime.autoZeroLock !== lockKey) {
+        chaosRuntime.autoZeroLock = lockKey;
+        triggerChaosTimeoutZero();
+      }
+    }
+    return;
+  }
+
+  if (state.mode === 'online' && Number(state.turnTimeLimit) > 0 && state.classicTurnDeadline > 0) {
+    const deadline = state.classicTurnDeadline;
+    const remSec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    timerPill.textContent = '⏱ ' + remSec + ' с';
+    timerPill.classList.toggle('is-urgent', remSec <= 5);
+
+    if (remSec <= 0 && isMyTurn() && state.round <= 13) {
+      const lockKey = 'cl_' + state.round + '_' + state.currentPlayerIndex + '_' + deadline;
+      if (chaosRuntime.classicAutoLock !== lockKey) {
+        chaosRuntime.classicAutoLock = lockKey;
+        triggerClassicTimeoutAutoPick();
+      }
     }
   }
 }
 
+
+function triggerClassicTimeoutAutoPick() {
+  if (isChaosGame() || !isMyTurn()) return;
+  const player = state.players.at(state.currentPlayerIndex);
+  if (!player) return;
+
+  if (!state.hasRolledThisTurn) {
+    sound.roll();
+    state.rollsLeft = Math.max(0, state.rollsLeft - 1);
+    state.hasRolledThisTurn = true;
+    for (let i = 0; i < state.dice.length; i++) {
+      state.dice[i] = Math.floor(Math.random() * 6) + 1;
+    }
+  }
+
+  const bestCatId = typeof pickBestAvailableCategory === 'function'
+    ? pickBestAvailableCategory(player, state.dice)
+    : null;
+  if (!bestCatId) return;
+
+  const catObj = CATEGORIES.find(c => c.id === bestCatId);
+  showToast('⏰ Время вышло! Авто-выбор: «' + (catObj ? catObj.name : bestCatId) + '»');
+  selectCategory(bestCatId, false);
+}
 
 function triggerChaosTimeoutZero() {
   if (!isChaosGame() || !isMyTurn()) return;
@@ -251,11 +316,11 @@ function applyChaosBurnStep(playersArr) {
   });
 }
 
-function startChaosTimersLoop() {
+function startMatchTimersLoop() {
   if (chaosRuntime.turnInterval) clearInterval(chaosRuntime.turnInterval);
   chaosRuntime.turnInterval = setInterval(() => {
-    if (!isChaosGame() || !document.getElementById('screen-game')?.classList.contains('active')) return;
-    updateChaosCountdownTick();
+    if (!document.getElementById('screen-game')?.classList.contains('active')) return;
+    updateMatchCountdownTick();
   }, 250);
 }
 
@@ -268,12 +333,14 @@ async function voteSkipChaosIntro() {
 }
 
 function handleChaosIntroSync(roomData) {
-  const modal = document.getElementById('modal-chaos-intro');
-  if (!modal) return;
+  const banner = document.getElementById('chaos-intro-banner');
+  if (!banner) return;
 
   const intro = roomData.chaosIntro;
   if (!intro || roomData.status !== 'chaos_intro') {
-    modal.classList.remove('active');
+    banner.classList.add('hidden');
+    chaosRuntime.introFlyActive = false;
+    document.body.classList.remove('chaos-intro-active');
     if (chaosRuntime.introInterval) {
       clearInterval(chaosRuntime.introInterval);
       chaosRuntime.introInterval = null;
@@ -281,7 +348,21 @@ function handleChaosIntroSync(roomData) {
     return;
   }
 
-  modal.classList.add('active');
+  document.getElementById('modal-mode-setup')?.classList.remove('active');
+  document.getElementById('modal-invite-friends')?.classList.remove('active');
+  document.getElementById('modal-gameover')?.classList.remove('active');
+  document.getElementById('screen-setup')?.classList.remove('active');
+  const gameEl = document.getElementById('screen-game');
+  gameEl?.classList.remove('is-physical-mode');
+  gameEl?.classList.add('active');
+  document.body.classList.add('in-game-mode', 'chaos-intro-active');
+
+  if (typeof syncScene3DDice === 'function') syncScene3DDice(false);
+
+  chaosRuntime.introFlyActive = true;
+  chaosRuntime.introEndAt = intro.endAt || (Date.now() + 10000);
+  banner.classList.remove('hidden');
+
   const membersCount = Object.keys(roomData.members || {}).length || 2;
   const votesMap = intro.votes || {};
   const votesCount = Object.keys(votesMap).length;
@@ -316,7 +397,7 @@ function handleChaosIntroSync(roomData) {
     if (subEl) {
       subEl.textContent = inFinalThree
         ? 'Приготовьтесь! Старт через...'
-        : '7 раундов • 10 сек на ход • Сгорание ячеек и безумные ивенты!';
+        : '7 раундов • 10 сек на ход • Сгорание ячеек и ивенты!';
     }
 
     if (net.isHost && remMs <= 0 && !net.restarting) {
@@ -391,7 +472,6 @@ async function launchChaosMatchAfterIntro() {
     }
   });
 }
-
 
 async function grantChaosDailyBonusIfEligible(boxEl) {
   if (!isChaosGame() || !isUserLoggedIn()) return;
