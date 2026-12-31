@@ -3,6 +3,14 @@ let colAnimRaf = 0;
 let cachedTheadSig = '';
 let cachedDockSig = '';
 
+function resetScoreTableCache() {
+  cachedTheadSig = '';
+  cachedDockSig = '';
+  prevColWidths = Array.of();
+  const dock = document.getElementById('mobile-bottom-dock');
+  if (dock) dock.innerHTML = '';
+}
+
 function resolveEquippedVisuals(playerObj) {
   let eq = (playerObj && playerObj.equipped) ? playerObj.equipped : null;
   if (!eq && typeof isUserLoggedIn === 'function' && isUserLoggedIn() && authState.profile) {
@@ -42,6 +50,7 @@ function isPlayerProfileClickable(playerObj) {
   if (!playerObj || typeof playerObj.peerId !== 'string') return false;
   return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
 }
+
 function renderDice(animate = false) {
   const isPhys = state.mode === 'physical';
   if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
@@ -56,7 +65,7 @@ function renderDice(animate = false) {
       container.style.display = 'none';
     } else {
       container.style.display = 'block';
-      container.style.height = '176px';
+      container.style.height = '148px';
     }
     return;
   }
@@ -127,6 +136,7 @@ function renderDice(animate = false) {
     container.appendChild(slot);
   });
 }
+
 function applyColumnWidths(table) {
   if (!table) return;
   const count = state.players.length;
@@ -199,6 +209,7 @@ function applyColumnWidths(table) {
   }
   colAnimRaf = requestAnimationFrame(step);
 }
+
 function getFireSizePx(total) {
   if (total < 30) return 0;
   return Math.round(Math.min(54, 20 + (total - 30) * 0.14));
@@ -257,6 +268,7 @@ function createTotalScoreDisplay(total, prevTotal) {
   }
   return wrap;
 }
+
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
@@ -331,6 +343,7 @@ function createRow(cellsData, rowClass = '') {
   });
   return tr;
 }
+
 function buildCategoryRow(cat) {
   const isRedTarget = typeof isChaosGame === 'function' && isChaosGame() && state.chaosRedCell === cat.id;
   const labelText = isRedTarget ? ('🟥 ' + cat.name + ' (x1.5)') : cat.name;
@@ -388,6 +401,7 @@ function buildCategoryRow(cat) {
   });
   return createRow(cells);
 }
+
 function buildPlayersVisualSignature() {
   return state.players.map((p, idx) => {
     const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
@@ -468,6 +482,7 @@ function renderScoreTable() {
   totals.forEach((t, idx) => { state.prevTotals[idx] = t.grandTotal; });
   state.lastScoredCell = '';
 }
+
 function renderMobileBottomDock(totals, sig) {
   const dock = document.getElementById('mobile-bottom-dock');
   if (!dock) return;
@@ -584,7 +599,7 @@ function updateRollControls() {
   const hintEl = document.getElementById('dice-hint');
   if (hintEl) {
     if (!myTurn) hintEl.textContent = 'Ожидайте хода соперника';
-    else if (!state.hasRolledThisTurn) hintEl.textContent = isPhys ? 'Бросьте настоящие кости и выставьте их грани' : 'Нажмите на плашку броска ниже';
+    else if (!state.hasRolledThisTurn) hintEl.textContent = isPhys ? 'Бросьте настоящие кости и выставьте их грани' : 'Нажмите на плашку броска выше';
     else if (isPhys) hintEl.textContent = 'Выставьте грани кубиков стрелками или колёсиком и выберите строку';
     else if (typeof hasChaosEvent === 'function' && hasChaosEvent('no_hold')) hintEl.textContent = '🚫 Ивент «Нет холда» — фиксировать кости нельзя!';
     else if (state.rollsLeft > 0) hintEl.textContent = 'Нажмите на нужные кубики для ХОЛДа или запишите очки';
@@ -598,3 +613,4 @@ function renderAll(animate = false) {
   renderScoreTable();
   if (typeof renderChaosHudAndTimers === 'function') renderChaosHudAndTimers();
 }
+
