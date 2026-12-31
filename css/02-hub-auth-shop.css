@@ -3,26 +3,46 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  transition: filter 0.25s ease;
 }
 .hub-3d-bg canvas {
   width: 100%;
   height: 100%;
   display: block;
 }
+.hub-blur-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(14, 17, 26, 0.28);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: opacity 0.25s ease;
+}
+[data-theme="light"] .hub-blur-veil {
+  background: rgba(232, 231, 245, 0.34);
+}
 #screen-setup {
   position: relative;
   z-index: 2;
 }
 body.in-game-mode .hub-3d-bg,
+body.in-game-mode .hub-blur-veil,
+body.in-game-mode .mob-hub-topbar,
 body.scene-preview-mode .pc-topbar,
+body.scene-preview-mode .mob-hub-topbar,
 body.scene-preview-mode .ios-bottom-nav,
+body.scene-preview-mode .hub-blur-veil,
 body.scene-preview-mode #screen-setup {
   display: none !important;
 }
 body.scene-preview-mode .hub-3d-bg {
   pointer-events: auto;
-  filter: none !important;
+}
+
+.mob-hub-topbar {
+  display: none;
 }
 
 .scene-preview-hud {
@@ -352,9 +372,41 @@ body.scene-preview-mode .hub-3d-bg {
 .pi-name { font-size: 11px; font-weight: 800; text-align: center; line-height: 1.15; }
 
 @media (max-width: 820px) {
-  body.hub-zone-shop:not(.scene-preview-mode) .hub-3d-bg,
-  body.hub-zone-profile:not(.scene-preview-mode) .hub-3d-bg {
-    filter: blur(8px) brightness(0.88);
+  body.hub-zone-shop:not(.scene-preview-mode) .hub-blur-veil,
+  body.hub-zone-profile:not(.scene-preview-mode) .hub-blur-veil {
+    opacity: 1;
+  }
+
+  body.hub-zone-play .mob-hub-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 75;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+    background: rgba(20, 22, 29, 0.88);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 2px solid var(--border-color);
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+  }
+  [data-theme="light"] body.hub-zone-play .mob-hub-topbar {
+    background: rgba(232, 231, 245, 0.9);
+  }
+  .mob-hub-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Days One', sans-serif;
+    font-size: 18px;
+  }
+  .mob-hub-brand img {
+    width: 24px;
+    height: 24px;
   }
 
   .mob-shop-header {
@@ -373,7 +425,7 @@ body.scene-preview-mode .hub-3d-bg {
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - 110px);
-    padding-top: 230px;
+    padding-top: 265px;
   }
   .play-left-column {
     width: 100%;
@@ -381,22 +433,7 @@ body.scene-preview-mode .hub-3d-bg {
     flex-direction: column;
     gap: 10px;
   }
-  .play-top-bar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 65;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
-    background: rgba(20, 22, 29, 0.86);
-    backdrop-filter: blur(10px);
-    border-bottom: 2px solid var(--border-color);
-    justify-content: flex-end;
-    margin-bottom: 0;
-  }
-  [data-theme="light"] .play-top-bar {
-    background: rgba(232, 231, 245, 0.88);
-  }
+  .play-top-bar { display: none; }
   .modes-grid,
   #view-play .news-feed-section {
     width: 100%;
