@@ -501,7 +501,8 @@ function loopHubScene3D(now) {
 
   const w = window.innerWidth;
   const h = Math.max(1, window.innerHeight);
-  if (Math.abs(hub3d.offsetXRatio) > 0.002) {
+  const isMob = w <= 820;
+  if (!isMob && Math.abs(hub3d.offsetXRatio) > 0.002) {
     hub3d.camera.setViewOffset(w, h, Math.round(w * hub3d.offsetXRatio), 0, w, h);
   } else {
     hub3d.camera.clearViewOffset();
@@ -512,9 +513,11 @@ function loopHubScene3D(now) {
   if (hub3d.activeZone === 'play') {
     const yawLimit = Math.PI / 3;
     const ang = Math.sin(sec * 0.24) * yawLimit;
-    const rad = 6.8;
-    hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.2, Math.cos(ang) * rad);
-    hub3d.targetCamLook.set(0, 0.55, 0.2);
+    const rad = isMob ? 8.4 : 6.8;
+    const camY = isMob ? 4.9 : 4.2;
+    const lookY = isMob ? -0.85 : 0.55;
+    hub3d.targetCamPos.set(Math.sin(ang) * rad, camY, Math.cos(ang) * rad);
+    hub3d.targetCamLook.set(0, lookY, 0.2);
   } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
     const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
