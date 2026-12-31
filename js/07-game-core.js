@@ -229,6 +229,7 @@ function selectCategory(categoryId, forceZero = false) {
   if (shouldBurnAfterTurn && typeof applyChaosBurnStep === 'function') {
     applyChaosBurnStep(state.players);
     state.chaosBurnPauseUntil = Date.now() + 2000;
+    if (typeof sound !== 'undefined' && sound.burn) sound.burn();
     state.lastActionId = net.myId + '_' + Date.now();
     renderAll();
     if (state.mode === 'online') broadcastState(false, '🔥 Сгорела 1 случайная ячейка!');
@@ -314,7 +315,7 @@ function endGame() {
   sound.win();
   renderScoreTable();
 
-  const sorted = [...state.players]
+  const sorted = Array.of(...state.players)
     .map(p => ({
       name: p.name,
       peerId: p.peerId || '',
