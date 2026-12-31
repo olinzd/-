@@ -38,19 +38,21 @@ body.scene-preview-mode .hub-3d-bg {
   padding: 16px 42px;
   font-size: 18px;
   border-radius: 99px;
+  z-index: 98;
 }
 .preview-roll-btn:hover:not(:disabled) {
   transform: translateX(-50%) translateY(-2px);
 }
 
-/* ВАЖНАЯ ВЕЩЬ — НЕ СНОСИТЬ! Большая невидимая зона вокруг кнопок «Назад» и «Кастомизация»
-   в 3D-превью сцены, чтобы кнопки заранее выезжали, когда курсор мыши просто рядом с углом экрана */
+/* ВАЖНАЯ ВЕЩЬ — НЕ СНОСИТЬ! Огромные невидимые зоны вокруг кнопок «Назад» и «Кастомизация»
+   в 3D-превью сцены (почти на четверть экрана каждая), чтобы кнопки заранее выезжали,
+   когда курсор мыши приближается к верхним углам экрана */
 .preview-hover-zone {
   pointer-events: auto;
   position: fixed;
   top: 0;
-  width: 340px;
-  height: 220px;
+  width: 46vw;
+  height: 320px;
   z-index: 95;
   display: flex;
   align-items: flex-start;
@@ -67,27 +69,24 @@ body.scene-preview-mode .hub-3d-bg {
 }
 
 @media (hover: hover) and (min-width: 821px) {
-  .preview-hover-zone-left .preview-edge-btn,
-  #btn-preview-exit {
+  .preview-hover-zone-left .preview-edge-btn {
     opacity: 0.56;
-    transform: translateX(calc(-100% + 16px));
+    transform: translateX(calc(-100% + 18px));
   }
-  .preview-hover-zone-left:hover .preview-edge-btn,
-  #btn-preview-exit:hover {
+  .preview-hover-zone-left:hover .preview-edge-btn {
     opacity: 1;
     transform: translateX(0);
   }
-  .preview-hover-zone-right .preview-edge-btn,
-  #btn-preview-customize {
+  .preview-hover-zone-right .preview-edge-btn {
     opacity: 0.56;
-    transform: translateX(calc(100% - 16px));
+    transform: translateX(calc(100% - 18px));
   }
-  .preview-hover-zone-right:hover .preview-edge-btn,
-  #btn-preview-customize:hover {
+  .preview-hover-zone-right:hover .preview-edge-btn {
     opacity: 1;
     transform: translateX(0);
   }
 }
+
 @media (min-width: 821px) {
   #view-play.active {
     flex: 1 1 auto;
@@ -164,6 +163,7 @@ body.scene-preview-mode .hub-3d-bg {
 .tile-badge { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 99px; background: var(--bg-subtle); color: var(--text-secondary); margin-bottom: 4px; display: inline-block; }
 .tile-title { font-family: 'Days One', sans-serif; font-size: 16.5px; line-height: 1.2; margin-bottom: 3px; }
 .tile-desc { font-size: 12px; line-height: 1.3; color: var(--text-secondary); margin-bottom: 0; }
+
 /* Компактное окошко новостей в левом углу под режимами со скроллом внутри */
 #view-play .news-feed-section {
   width: 100%;
@@ -237,6 +237,7 @@ body.scene-preview-mode .hub-3d-bg {
 .case-info { flex: 1; min-width: 0; }
 .case-name { font-family: 'Days One', sans-serif; font-size: 17px; margin-bottom: 4px; }
 .case-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.35; }
+
 .profile-stage-wrap {
   width: 100%;
   max-width: 500px;
@@ -293,6 +294,7 @@ body.scene-preview-mode .hub-3d-bg {
 .profile-nick-badge { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 10px; overflow: hidden; max-width: calc(100% - 36px); }
 .profile-nick-val { font-family: 'Days One', sans-serif; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profile-nick-edit { display: flex; gap: 8px; width: 100%; }
+
 .mc-xp-section { width: 100%; }
 .mc-xp-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
 .mc-lvl-num { font-family: 'Days One', sans-serif; font-size: 13px; color: #22C55E; }
@@ -323,6 +325,7 @@ body.scene-preview-mode .hub-3d-bg {
 .hotbar-icon { font-size: 20px; line-height: 1; }
 .hotbar-name { font-size: 10px; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; }
 .hotbar-item-lbl { font-size: 12px; font-weight: 800; color: var(--text-primary); width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .inv-slot-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
 .picker-sort-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -387,3 +390,4 @@ body.scene-preview-mode .hub-3d-bg {
   .profile-card-box { padding: 16px; border-radius: 20px; border-width: 2px; gap: 12px; }
   .hotbar-picker-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 }
+
