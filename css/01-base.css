@@ -67,6 +67,26 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Кастомный тонкий скроллбар */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
 body, p, span, td, li, input, .hero-subtitle, .tile-desc, .dice-hint {
   font-family: 'Fira Sans Condensed', system-ui, -apple-system, sans-serif;
   font-weight: 400;
@@ -94,9 +114,9 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
 
 .app-shell {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 78px 20px 24px;
+  padding: 78px 28px 24px;
 }
 
 .pc-topbar {
@@ -227,8 +247,8 @@ html, body, button, .die, .scroll-arrow, .score-cell, .mode-tile {
   }
   body:not(.in-game-mode) .app-shell {
     height: 100vh;
-    padding-top: 76px;
-    padding-bottom: 16px;
+    max-width: none;
+    padding: 76px 28px 16px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
