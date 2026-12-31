@@ -25,8 +25,12 @@
   <div id="hub-3d-bg" class="hub-3d-bg"></div>
 
   <div id="scene-preview-hud" class="scene-preview-hud hidden">
-    <button type="button" id="btn-preview-exit" class="btn btn-secondary preview-edge-btn preview-edge-left">← НАЗАД</button>
-    <button type="button" id="btn-preview-customize" class="btn btn-secondary preview-edge-btn preview-edge-right">🎨 КАСТОМИЗАЦИЯ</button>
+    <div class="preview-hover-zone preview-hover-zone-left">
+      <button type="button" id="btn-preview-exit" class="btn btn-secondary preview-edge-btn">← НАЗАД</button>
+    </div>
+    <div class="preview-hover-zone preview-hover-zone-right">
+      <button type="button" id="btn-preview-customize" class="btn btn-secondary preview-edge-btn">🎨 КАСТОМИЗАЦИЯ</button>
+    </div>
     <button type="button" id="btn-preview-roll" class="btn btn-primary btn-lg preview-roll-btn">🎲 КИНУТЬ</button>
   </div>
 
@@ -136,18 +140,21 @@
             </div>
           </button>
         </div>
-        <div class="news-feed-section">
-          <div class="news-feed-header">
-            <h2 class="news-feed-title">📰 НОВОСТИ</h2>
-            <div class="news-filter-tabs" id="news-filter-tabs">
-              <button type="button" class="news-filter-btn active" data-news-cat="all">Все</button>
-              <button type="button" class="news-filter-btn" data-news-cat="major">Крупные</button>
-              <button type="button" class="news-filter-btn" data-news-cat="minor">Обновления</button>
-              <button type="button" class="news-filter-btn" data-news-cat="patch">Хотфиксы</button>
-              <button type="button" class="news-filter-btn" data-news-cat="teaser">Тизеры</button>
+
+        <div class="news-corner-box">
+          <div class="news-feed-section">
+            <div class="news-feed-header">
+              <h2 class="news-feed-title">📰 НОВОСТИ</h2>
+              <div class="news-filter-tabs" id="news-filter-tabs">
+                <button type="button" class="news-filter-btn active" data-news-cat="all">Все</button>
+                <button type="button" class="news-filter-btn" data-news-cat="major">Крупные</button>
+                <button type="button" class="news-filter-btn" data-news-cat="minor">Обновления</button>
+                <button type="button" class="news-filter-btn" data-news-cat="patch">Хотфиксы</button>
+                <button type="button" class="news-filter-btn" data-news-cat="teaser">Тизеры</button>
+              </div>
             </div>
+            <div id="news-feed-list" class="news-feed-list"></div>
           </div>
-          <div id="news-feed-list" class="news-feed-list"></div>
         </div>
       </section>
 
