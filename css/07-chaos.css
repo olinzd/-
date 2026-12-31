@@ -86,7 +86,6 @@
   font-size: 11.5px;
   color: var(--text-secondary);
 }
-
 .chaos-red-label {
   background: rgba(239, 68, 68, 0.24) !important;
   color: #FCA5A5 !important;
@@ -170,12 +169,24 @@
   65% { transform: scale(1.28) rotate(8deg); filter: brightness(1.4); }
   100% { transform: scale(1.0) rotate(0deg); filter: brightness(1); }
 }
-
 /* Баннер облёта камеры перед стартом Хаоса */
-body.chaos-intro-active .game-layout,
-body.chaos-intro-active .mobile-bottom-dock {
+body.chaos-intro-active .score-column-stack,
+body.chaos-intro-active .mobile-bottom-dock,
+body.chaos-intro-active .mob-game-topbar,
+body.chaos-intro-active .turn-banner,
+body.chaos-intro-active .arena-top-row,
+body.chaos-intro-active #dice-hint {
   opacity: 0;
   pointer-events: none;
+}
+body.chaos-intro-active #dice-container {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  border-radius: 0 !important;
+  z-index: 30;
 }
 .chaos-intro-banner {
   position: fixed;
@@ -211,7 +222,7 @@ body.chaos-intro-active .mobile-bottom-dock {
     max-width: 100%;
     flex-direction: row;
     flex-wrap: wrap;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .chaos-event-chip {
     flex: 1 1 46%;
@@ -220,5 +231,7 @@ body.chaos-intro-active .mobile-bottom-dock {
   .chaos-event-chip small {
     display: none;
   }
+  .chaos-intro-banner {
+    top: 24px;
+  }
 }
-
