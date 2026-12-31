@@ -15,6 +15,8 @@ const hub3d = {
   previewActive: false,
   previewZoom: 1.0,
   previewTargetZoom: 1.0,
+  pinchStartDist: 0,
+  pinchStartZoom: 1.0,
   previewDice: Array.of(),
   previewValues: Array.of(5, 3, 6, 2, 4),
   exitFlying: false,
@@ -107,15 +109,14 @@ function buildHubPlayZone(pal) {
     idx++;
   }
 
-  /* Широкие массивные балки пристани, чтобы уголки досок плотно лежали на них и не просвечивали */
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
-  const postGeo = new THREE.BoxGeometry(0.95, 1.5, 0.95);
+  const postGeo = new THREE.BoxGeometry(0.54, 1.5, 0.54);
   Array.of(
-    Array.of(-2.22, -18.0), Array.of(2.22, -18.0),
-    Array.of(-2.22, -11.5), Array.of(2.22, -11.5),
-    Array.of(-2.22, -5.0), Array.of(2.22, -5.0),
-    Array.of(-2.22, -1.6), Array.of(2.22, -1.6),
-    Array.of(-2.22, 1.15), Array.of(2.22, 1.15)
+    Array.of(-2.26, -18.0), Array.of(2.26, -18.0),
+    Array.of(-2.26, -11.5), Array.of(2.26, -11.5),
+    Array.of(-2.26, -5.0), Array.of(2.26, -5.0),
+    Array.of(-2.26, -1.6), Array.of(2.26, -1.6),
+    Array.of(-2.26, 1.25), Array.of(2.26, 1.25)
   ).forEach(pt => {
     const post = new THREE.Mesh(postGeo, pilingMat);
     post.position.set(pt.at(0), -0.32, pt.at(1));
@@ -162,8 +163,8 @@ function buildHubShopZone(pal) {
 
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
   Array.of(-19.1, -15.5, -11.9).forEach(x => {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.6, 0.95), pilingMat);
-    post.position.set(x, -0.32, 6.85);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.6, 0.54), pilingMat);
+    post.position.set(x, -0.32, 7.05);
     g.add(post);
   });
 
@@ -298,6 +299,10 @@ function syncHubScene3DTheme() {
   }
 }
 
+function getHubTouchPairDist(t1, t2) {
+  return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+}
+
 function initHubScene3D() {
   if (hub3d.ready || typeof THREE === 'undefined') return;
   const host = document.getElementById('hub-3d-bg');
@@ -343,6 +348,31 @@ function initHubScene3D() {
     const factor = e.deltaY > 0 ? 1.12 : 0.89;
     hub3d.previewTargetZoom = Math.max(0.55, Math.min(2.4, hub3d.previewTargetZoom * factor));
   }, { passive: false });
+
+  window.addEventListener('touchstart', (e) => {
+    if (!hub3d.previewActive || document.querySelector('.modal-backdrop.active')) return;
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      hub3d.pinchStartDist = getHubTouchPairDist(e.touches.item(0), e.touches.item(1));
+      hub3d.pinchStartZoom = hub3d.previewTargetZoom;
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!hub3d.previewActive || document.querySelector('.modal-backdrop.active')) return;
+    if (e.touches.length === 2 && hub3d.pinchStartDist > 0) {
+      e.preventDefault();
+      const curDist = getHubTouchPairDist(e.touches.item(0), e.touches.item(1));
+      const ratio = hub3d.pinchStartDist / Math.max(10, curDist);
+      hub3d.previewTargetZoom = Math.max(0.55, Math.min(2.4, hub3d.pinchStartZoom * ratio));
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      hub3d.pinchStartDist = 0;
+    }
+  }, { passive: true });
 
   hub3d.ready = true;
   syncHubScene3DTheme();
