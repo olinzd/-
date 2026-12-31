@@ -9,7 +9,9 @@ const hub3d = {
   camLook: null,
   targetCamPos: null,
   targetCamLook: null,
-  camLerpSpeed: 7.5,
+  camLerpSpeed: 8.5,
+  offsetXRatio: -0.22,
+  targetOffsetXRatio: -0.22,
   previewActive: false,
   previewZoom: 1.0,
   previewTargetZoom: 1.0,
@@ -18,14 +20,39 @@ const hub3d = {
   exitFlying: false,
   lastTime: 0,
   skinCache: new Map(),
-  lastSkinKey: ''
+  tableMeshes: Array.of()
+};
+
+const HUB_PALETTES = {
+  dark: {
+    bg: 0x11141d,
+    water: 0x161d2e,
+    wood: 0x252c3f,
+    woodDark: 0x1a1f2e,
+    board: 0x1b202e,
+    rim: 0x2a3246,
+    accent: 0x3b496b,
+    green: 0x166534,
+    gold: 0xb45309
+  },
+  light: {
+    bg: 0xdedcf0,
+    water: 0xc5c2e2,
+    wood: 0xb4afd4,
+    woodDark: 0x9892bd,
+    board: 0xcbc7e6,
+    rim: 0xb1abd4,
+    accent: 0x8e86bf,
+    green: 0x15803d,
+    gold: 0xd97706
+  }
 };
 
 const HUB_CAM_TARGETS = {
-  play: { pos: Array.of(0, 3.1, 4.8), look: Array.of(0, 1.1, 0) },
-  shop: { pos: Array.of(-11.5, 4.6, 9.2), look: Array.of(-15.0, 1.8, 3.5) },
-  profile: { pos: Array.of(16.0, 4.2, 6.2), look: Array.of(16.0, 1.1, 0) },
-  preview: { pos: Array.of(16.0, 5.2, 4.4), look: Array.of(16.0, 0.8, 0.2) }
+  play: { pos: Array.of(0, 3.8, 5.6), look: Array.of(0, 0.8, 0) },
+  shop: { pos: Array.of(-12.5, 4.4, 8.6), look: Array.of(-15.5, 1.5, 3.2) },
+  profile: { pos: Array.of(16.0, 6.2, 5.4), look: Array.of(16.0, 0.2, 0.2) },
+  preview: { pos: Array.of(16.0, 6.6, 5.0), look: Array.of(16.0, 0.2, 0.2) }
 };
 
 function getHubEquippedSkinKey() {
@@ -58,151 +85,142 @@ function getHubCubeMaterials(skinKey, themeName) {
   return mats;
 }
 
-function buildHubPlayZone() {
+function buildHubPlayZone(pal) {
   const g = new THREE.Group();
-  const seaGeo = new THREE.PlaneGeometry(60, 40);
+  const seaGeo = new THREE.PlaneGeometry(90, 70);
   seaGeo.rotateX(-Math.PI / 2);
-  const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
-  sea.position.set(0, -1.2, -12);
+  const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
+  sea.position.set(0, -0.9, -10);
 
-  const horizonGeo = new THREE.PlaneGeometry(60, 14);
-  const horizon = new THREE.Mesh(horizonGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-  horizon.position.set(0, 5.5, -26);
-
-  const tableTop = new THREE.Mesh(
-    new THREE.BoxGeometry(6.8, 0.3, 4.2),
-    new THREE.MeshBasicMaterial({ color: 0x78350f })
+  const pierDeck = new THREE.Mesh(
+    new THREE.BoxGeometry(5.2, 0.26, 7.6),
+    new THREE.MeshBasicMaterial({ color: pal.wood })
   );
-  tableTop.position.set(0, 0.35, 0);
+  pierDeck.position.set(0, 0.1, 0.4);
 
-  const legGeo = new THREE.BoxGeometry(0.28, 1.5, 0.28);
-  const legMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
-  Array.of(Array.of(-3.0, -1.7), Array.of(3.0, -1.7), Array.of(-3.0, 1.7), Array.of(3.0, 1.7)).forEach(pt => {
-    const leg = new THREE.Mesh(legGeo, legMat);
-    leg.position.set(pt.at(0), -0.5, pt.at(1));
-    g.add(leg);
+  const plankMat = new THREE.MeshBasicMaterial({ color: pal.woodDark });
+  for (let z = -3.0; z <= 3.8; z += 0.85) {
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(5.24, 0.03, 0.08), plankMat);
+    seam.position.set(0, 0.24, z);
+    g.add(seam);
+  }
+
+  const postGeo = new THREE.CylinderGeometry(0.16, 0.18, 1.5, 6);
+  Array.of(
+    Array.of(-2.4, -3.1), Array.of(2.4, -3.1),
+    Array.of(-2.4, 0.4), Array.of(2.4, 0.4),
+    Array.of(-2.4, 3.9), Array.of(2.4, 3.9)
+  ).forEach(pt => {
+    const post = new THREE.Mesh(postGeo, plankMat);
+    post.position.set(pt.at(0), -0.35, pt.at(1));
+    g.add(post);
   });
 
-  const pedBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.75, 0.9, 0.22, 8),
-    new THREE.MeshBasicMaterial({ color: 0x1e293b })
-  );
-  pedBase.position.set(0, 0.61, 0);
-
-  const pedTop = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.62, 0.68, 0.14, 8),
-    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-  );
-  pedTop.position.set(0, 0.78, 0);
+  const ropeMat = new THREE.MeshBasicMaterial({ color: pal.accent });
+  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 7.2), ropeMat);
+  railLeft.position.set(-2.4, 0.34, 0.4);
+  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 7.2), ropeMat);
+  railRight.position.set(2.4, 0.34, 0.4);
 
   const heroDie = new THREE.Mesh(
-    new THREE.BoxGeometry(0.95, 0.95, 0.95),
+    new THREE.BoxGeometry(1.15, 1.15, 1.15),
     getHubCubeMaterials('classic', 'dark')
   );
-  heroDie.position.set(0, 1.48, 0);
-  heroDie.rotation.set(0.35, 0.6, 0.2);
+  heroDie.position.set(0, 0.81, 0);
+  heroDie.rotation.set(0, 0.55, 0);
 
-  g.add(sea, horizon, tableTop, pedBase, pedTop, heroDie);
-  g.userData.heroDie = heroDie;
-  g.userData.sea = sea;
+  g.add(sea, pierDeck, railLeft, railRight, heroDie);
+  g.userData = { sea, pierDeck, heroDie, plankMat, ropeMat };
   return g;
 }
 
-function buildHubShopZone() {
+function buildHubShopZone(pal) {
   const g = new THREE.Group();
-  const dock = new THREE.Mesh(
-    new THREE.BoxGeometry(6.4, 0.35, 5.2),
-    new THREE.MeshBasicMaterial({ color: 0x92400e })
-  );
-  dock.position.set(-15.0, 0.0, 3.5);
+  const seaGeo = new THREE.PlaneGeometry(70, 50);
+  seaGeo.rotateX(-Math.PI / 2);
+  const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
+  sea.position.set(-15.5, -0.9, 2.0);
 
-  for (let i = -2; i <= 2; i += 2) {
-    const post = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.14, 1.8, 6),
-      new THREE.MeshBasicMaterial({ color: 0x451a03 })
-    );
-    post.position.set(-15.0 + i * 1.4, -0.7, 5.8);
+  const dock = new THREE.Mesh(
+    new THREE.BoxGeometry(6.8, 0.28, 5.6),
+    new THREE.MeshBasicMaterial({ color: pal.wood })
+  );
+  dock.position.set(-15.5, 0.1, 3.2);
+
+  const darkMat = new THREE.MeshBasicMaterial({ color: pal.woodDark });
+  for (let x = -18.2; x <= -12.8; x += 2.7) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.6, 6), darkMat);
+    post.position.set(x, -0.35, 5.7);
     g.add(post);
   }
 
-  const boothBody = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 2.2, 2.4),
-    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+  const booth = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 2.2, 2.4),
+    new THREE.MeshBasicMaterial({ color: pal.rim })
   );
-  boothBody.position.set(-15.0, 1.25, 2.6);
+  booth.position.set(-15.5, 1.3, 2.2);
 
   const counter = new THREE.Mesh(
-    new THREE.BoxGeometry(3.6, 0.25, 0.9),
-    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    new THREE.BoxGeometry(3.8, 0.24, 0.95),
+    new THREE.MeshBasicMaterial({ color: pal.accent })
   );
-  counter.position.set(-15.0, 1.15, 3.9);
+  counter.position.set(-15.5, 1.2, 3.6);
 
-  const roof = new THREE.Mesh(
-    new THREE.ConeGeometry(2.7, 1.1, 4),
-    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(4.0, 0.28, 3.2),
+    new THREE.MeshBasicMaterial({ color: pal.green })
   );
-  roof.position.set(-15.0, 2.9, 2.6);
-  roof.rotation.y = Math.PI / 4;
+  awning.position.set(-15.5, 2.52, 2.5);
+  awning.rotation.x = 0.14;
 
-  const crate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.85, 0.85, 0.85),
-    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  const caseBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.75, 0.75),
+    new THREE.MeshBasicMaterial({ color: pal.gold })
   );
-  crate.position.set(-13.8, 1.7, 3.9);
-  crate.rotation.y = 0.4;
+  caseBox.position.set(-14.4, 1.7, 3.6);
+  caseBox.rotation.y = 0.45;
 
-  g.add(dock, boothBody, counter, roof, crate);
-  g.userData.crate = crate;
+  g.add(sea, dock, booth, counter, awning, caseBox);
+  g.userData = { sea, dock, darkMat, booth, counter, awning, caseBox };
   return g;
 }
 
-function buildHubProfileZone() {
+function buildHubProfileZone(pal) {
   const g = new THREE.Group();
-  const floor = new THREE.Mesh(
-    new THREE.BoxGeometry(9.0, 0.2, 8.0),
-    new THREE.MeshBasicMaterial({ color: 0x1e1b4b })
-  );
-  floor.position.set(16.0, -0.8, 0);
+  const boardGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.35, 8);
+  const rimGeo = new THREE.CylinderGeometry(6.15, 6.35, 0.45, 8);
+  const inlayGeo = new THREE.RingGeometry(2.6, 4.6, 8);
+  inlayGeo.rotateX(-Math.PI / 2);
 
-  const backWall = new THREE.Mesh(
-    new THREE.BoxGeometry(9.0, 5.0, 0.2),
-    new THREE.MeshBasicMaterial({ color: 0x312e81 })
-  );
-  backWall.position.set(16.0, 1.6, -3.9);
+  const boardMesh = new THREE.Mesh(boardGeo, new THREE.MeshBasicMaterial({ color: pal.board }));
+  boardMesh.position.set(16.0, -0.22, 0);
+  const rimMesh = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({ color: pal.rim }));
+  rimMesh.position.set(16.0, -0.32, 0);
+  const inlayMesh = new THREE.Mesh(inlayGeo, new THREE.MeshBasicMaterial({ color: pal.accent, side: THREE.DoubleSide }));
+  inlayMesh.position.set(16.0, -0.03, 0);
 
-  const board = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.4, 3.6, 0.28, 8),
-    new THREE.MeshBasicMaterial({ color: 0x1b202e })
-  );
-  board.position.set(16.0, 0.4, 0.2);
+  g.add(rimMesh, boardMesh, inlayMesh);
+  g.userData = { boardMesh, rimMesh, inlayMesh };
 
-  const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.75, 3.9, 0.34, 8),
-    new THREE.MeshBasicMaterial({ color: 0x3b496b })
-  );
-  rim.position.set(16.0, 0.34, 0.2);
-
-  g.add(floor, backWall, rim, board);
-
-  const positions = Array.of(-1.8, -0.9, 0, 0.9, 1.8);
-  const boxGeo = new THREE.BoxGeometry(0.76, 0.76, 0.76);
+  const positions = Array.of(-2.7, -1.35, 0, 1.35, 2.7);
+  const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
   hub3d.previewDice = Array.of();
 
   for (let i = 0; i < 5; i++) {
     const px = 16.0 + positions.at(i);
     const mesh = new THREE.Mesh(boxGeo, getHubCubeMaterials('classic', 'dark'));
     const isMain = i === 2;
-    mesh.position.set(px, isMain ? 0.94 : 6.5, 0.2);
+    mesh.position.set(px, isMain ? 0.54 : 7.0, 0.25);
     mesh.visible = isMain;
     g.add(mesh);
     hub3d.previewDice.push({
       mesh,
       baseX: px,
-      baseZ: 0.2,
+      baseZ: 0.25,
       active: false,
       t: 0,
-      startPos: Array.of(px, 0.94, 0.2),
-      targetPos: Array.of(px, 0.94, 0.2),
+      startPos: Array.of(px, 0.54, 0.25),
+      targetPos: Array.of(px, 0.54, 0.25),
       startRot: Array.of(0, 0, 0),
       targetRot: Array.of(0, 0, 0),
       spin: Array.of(0, 0, 0)
@@ -211,14 +229,48 @@ function buildHubProfileZone() {
   return g;
 }
 
+function syncHubScene3DTheme() {
+  if (!hub3d.ready) return;
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const pal = HUB_PALETTES[theme] || HUB_PALETTES.dark;
+  hub3d.scene.background = new THREE.Color(pal.bg);
+
+  const pU = hub3d.groups.play?.userData;
+  if (pU) {
+    pU.sea.material.color.setHex(pal.water);
+    pU.pierDeck.material.color.setHex(pal.wood);
+    pU.plankMat.color.setHex(pal.woodDark);
+    pU.ropeMat.color.setHex(pal.accent);
+  }
+  const sU = hub3d.groups.shop?.userData;
+  if (sU) {
+    sU.sea.material.color.setHex(pal.water);
+    sU.dock.material.color.setHex(pal.wood);
+    sU.darkMat.color.setHex(pal.woodDark);
+    sU.booth.material.color.setHex(pal.rim);
+    sU.counter.material.color.setHex(pal.accent);
+    sU.awning.material.color.setHex(pal.green);
+    sU.caseBox.material.color.setHex(pal.gold);
+  }
+  const prU = hub3d.groups.profile?.userData;
+  if (prU) {
+    prU.boardMesh.material.color.setHex(pal.board);
+    prU.rimMesh.material.color.setHex(pal.rim);
+    prU.inlayMesh.material.color.setHex(pal.accent);
+  }
+}
+
 function initHubScene3D() {
   if (hub3d.ready || typeof THREE === 'undefined') return;
   const host = document.getElementById('hub-3d-bg');
   if (!host) return;
 
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const pal = HUB_PALETTES[theme] || HUB_PALETTES.dark;
+
   hub3d.scene = new THREE.Scene();
-  hub3d.scene.background = new THREE.Color(0x0f172a);
-  hub3d.camera = new THREE.PerspectiveCamera(45, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
+  hub3d.scene.background = new THREE.Color(pal.bg);
+  hub3d.camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
   hub3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   hub3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -226,9 +278,9 @@ function initHubScene3D() {
   host.innerHTML = '';
   host.appendChild(hub3d.renderer.domElement);
 
-  hub3d.groups.play = buildHubPlayZone();
-  hub3d.groups.shop = buildHubShopZone();
-  hub3d.groups.profile = buildHubProfileZone();
+  hub3d.groups.play = buildHubPlayZone(pal);
+  hub3d.groups.shop = buildHubShopZone(pal);
+  hub3d.groups.profile = buildHubProfileZone(pal);
 
   hub3d.scene.add(hub3d.groups.play, hub3d.groups.shop, hub3d.groups.profile);
   hub3d.groups.shop.visible = false;
@@ -243,7 +295,6 @@ function initHubScene3D() {
   window.addEventListener('resize', () => {
     if (!hub3d.ready) return;
     hub3d.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    hub3d.camera.updateProjectionMatrix();
     hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
   });
 
@@ -273,7 +324,8 @@ function setHubSceneZone(zoneName) {
   const cfg = HUB_CAM_TARGETS[z];
   hub3d.targetCamPos.set(cfg.pos.at(0), cfg.pos.at(1), cfg.pos.at(2));
   hub3d.targetCamLook.set(cfg.look.at(0), cfg.look.at(1), cfg.look.at(2));
-  hub3d.camLerpSpeed = z === 'preview' ? 8.0 : 12.0;
+  hub3d.targetOffsetXRatio = (z === 'preview' || window.innerWidth <= 820) ? 0 : -0.22;
+  hub3d.camLerpSpeed = z === 'preview' ? 7.5 : 13.0;
 }
 
 function enterScenePreviewMode() {
@@ -293,13 +345,13 @@ function enterScenePreviewMode() {
     d.targetRot = eul;
     if (i === 2) {
       d.active = false;
-      d.mesh.position.set(d.baseX, 0.94, d.baseZ);
+      d.mesh.position.set(d.baseX, 0.54, d.baseZ);
       d.mesh.rotation.set(eul.at(0), eul.at(1), eul.at(2));
     } else {
       d.active = true;
       d.t = 0;
-      d.startPos = Array.of(d.baseX + (Math.random() - 0.5) * 1.2, 5.8 + i * 0.5, d.baseZ + (Math.random() - 0.5) * 1.2);
-      d.targetPos = Array.of(d.baseX, 0.94, d.baseZ);
+      d.startPos = Array.of(d.baseX + (Math.random() - 0.5) * 1.4, 6.2 + i * 0.6, d.baseZ + (Math.random() - 0.5) * 1.4);
+      d.targetPos = Array.of(d.baseX, 0.54, d.baseZ);
       d.startRot = Array.of(Math.random() * 4, Math.random() * 4, Math.random() * 4);
       d.spin = Array.of(Math.PI * 3, Math.PI * 2, Math.PI * 3);
     }
@@ -315,8 +367,8 @@ function rollScenePreviewDice() {
     const eul = getTargetEulerWithYaw(val, (Math.random() - 0.5) * 0.75);
     d.active = true;
     d.t = 0;
-    d.startPos = Array.of(d.mesh.position.x, 0.94, d.mesh.position.z);
-    d.targetPos = Array.of(d.baseX + (Math.random() - 0.5) * 0.18, 0.94, d.baseZ + (Math.random() - 0.5) * 0.24);
+    d.startPos = Array.of(d.mesh.position.x, 0.54, d.mesh.position.z);
+    d.targetPos = Array.of(d.baseX + (Math.random() - 0.5) * 0.18, 0.54, d.baseZ + (Math.random() - 0.5) * 0.24);
     d.startRot = Array.of(d.mesh.rotation.x, d.mesh.rotation.y, d.mesh.rotation.z);
     d.targetRot = eul;
     d.spin = Array.of((Math.random() > 0.5 ? 1 : -1) * Math.PI * 4, Math.PI * 2, (Math.random() > 0.5 ? 1 : -1) * Math.PI * 4);
@@ -337,7 +389,7 @@ function exitScenePreviewMode() {
     d.active = true;
     d.t = 0;
     d.startPos = Array.of(d.mesh.position.x, d.mesh.position.y, d.mesh.position.z);
-    d.targetPos = Array.of(d.baseX + side * 9.5, 4.5 + Math.random() * 2, d.baseZ + (Math.random() - 0.5) * 5);
+    d.targetPos = Array.of(d.baseX + side * 11.0, 4.8 + Math.random() * 2, d.baseZ + (Math.random() - 0.5) * 5);
     d.startRot = Array.of(d.mesh.rotation.x, d.mesh.rotation.y, d.mesh.rotation.z);
     d.targetRot = Array.of(3, 4, 3);
     d.spin = Array.of(Math.PI * 4, Math.PI * 4, Math.PI * 4);
@@ -357,7 +409,7 @@ function loopHubScene3D(now) {
   const mats = getHubCubeMaterials(skinKey, theme);
   if (hub3d.groups.play?.userData.heroDie) {
     hub3d.groups.play.userData.heroDie.material = mats;
-    hub3d.groups.play.userData.heroDie.rotation.y += dt * 0.55;
+    hub3d.groups.play.userData.heroDie.rotation.y += dt * 0.35;
   }
   hub3d.previewDice.forEach(d => { d.mesh.material = mats; });
 
@@ -366,13 +418,31 @@ function loopHubScene3D(now) {
   });
 
   hub3d.previewZoom += (hub3d.previewTargetZoom - hub3d.previewZoom) * Math.min(1, dt * 10);
+  hub3d.offsetXRatio += (hub3d.targetOffsetXRatio - hub3d.offsetXRatio) * Math.min(1, dt * 8);
+
+  const w = window.innerWidth;
+  const h = Math.max(1, window.innerHeight);
+  if (Math.abs(hub3d.offsetXRatio) > 0.002) {
+    hub3d.camera.setViewOffset(w, h, Math.round(w * hub3d.offsetXRatio), 0, w, h);
+  } else {
+    hub3d.camera.clearViewOffset();
+  }
+  hub3d.camera.updateProjectionMatrix();
+
   const lerpAlpha = Math.min(1, dt * hub3d.camLerpSpeed);
-  if (hub3d.previewActive) {
+  if (hub3d.activeZone === 'play') {
+    const yawLimit = Math.PI / 3;
+    const ang = Math.sin(sec * 0.26) * yawLimit;
+    const rad = 5.8;
+    hub3d.targetCamPos.set(Math.sin(ang) * rad, 3.8, Math.cos(ang) * rad);
+    hub3d.targetCamLook.set(0, 0.8, 0);
+  } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
     const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
     const z = hub3d.previewZoom;
     hub3d.targetCamPos.set(lx + (cfg.pos.at(0) - lx) * z, ly + (cfg.pos.at(1) - ly) * z, lz + (cfg.pos.at(2) - lz) * z);
   }
+
   hub3d.camPos.lerp(hub3d.targetCamPos, lerpAlpha);
   hub3d.camLook.lerp(hub3d.targetCamLook, lerpAlpha);
   hub3d.camera.position.copy(hub3d.camPos);
