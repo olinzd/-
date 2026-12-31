@@ -15,6 +15,13 @@ const hub3d = {
   previewActive: false,
   previewZoom: 1.0,
   previewTargetZoom: 1.0,
+  previewYaw: 0,
+  previewTargetYaw: 0,
+  previewPitch: 0.48,
+  previewTargetPitch: 0.48,
+  orbitDragging: false,
+  orbitLastX: 0,
+  orbitLastY: 0,
   pinchStartDist: 0,
   pinchStartZoom: 1.0,
   previewDice: Array.of(),
@@ -303,6 +310,10 @@ function getHubTouchPairDist(t1, t2) {
   return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
 }
 
+function clampPreviewPitch(val) {
+  return Math.max(0.11, Math.min(1.48, val));
+}
+
 function initHubScene3D() {
   if (hub3d.ready || typeof THREE === 'undefined') return;
   const host = document.getElementById('hub-3d-bg');
@@ -314,7 +325,7 @@ function initHubScene3D() {
   hub3d.scene = new THREE.Scene();
   hub3d.scene.background = new THREE.Color(pal.bg);
   hub3d.camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
-  hub3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  hub3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
   hub3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
 
@@ -341,6 +352,33 @@ function initHubScene3D() {
     hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
   });
 
+  const canvasEl = hub3d.renderer.domElement;
+
+  canvasEl.addEventListener('pointerdown', (e) => {
+    if (!hub3d.previewActive || document.querySelector('.modal-backdrop.active')) return;
+    if (e.pointerType === 'touch') return;
+    hub3d.orbitDragging = true;
+    hub3d.orbitLastX = e.clientX;
+    hub3d.orbitLastY = e.clientY;
+    canvasEl.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!hub3d.orbitDragging || !hub3d.previewActive) return;
+    const dx = e.clientX - hub3d.orbitLastX;
+    const dy = e.clientY - hub3d.orbitLastY;
+    hub3d.orbitLastX = e.clientX;
+    hub3d.orbitLastY = e.clientY;
+    hub3d.previewTargetYaw -= dx * 0.0075;
+    hub3d.previewTargetPitch = clampPreviewPitch(hub3d.previewTargetPitch + dy * 0.0065);
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!hub3d.orbitDragging) return;
+    hub3d.orbitDragging = false;
+    canvasEl.style.cursor = hub3d.previewActive ? 'grab' : 'default';
+  });
+
   window.addEventListener('wheel', (e) => {
     if (!hub3d.previewActive) return;
     if (document.querySelector('.modal-backdrop.active')) return;
@@ -349,29 +387,42 @@ function initHubScene3D() {
     hub3d.previewTargetZoom = Math.max(0.55, Math.min(2.4, hub3d.previewTargetZoom * factor));
   }, { passive: false });
 
-  window.addEventListener('touchstart', (e) => {
+  canvasEl.addEventListener('touchstart', (e) => {
     if (!hub3d.previewActive || document.querySelector('.modal-backdrop.active')) return;
+    e.preventDefault();
     if (e.touches.length === 2) {
-      e.preventDefault();
+      hub3d.orbitDragging = false;
       hub3d.pinchStartDist = getHubTouchPairDist(e.touches.item(0), e.touches.item(1));
       hub3d.pinchStartZoom = hub3d.previewTargetZoom;
+    } else if (e.touches.length === 1) {
+      hub3d.pinchStartDist = 0;
+      hub3d.orbitDragging = true;
+      hub3d.orbitLastX = e.touches.item(0).clientX;
+      hub3d.orbitLastY = e.touches.item(0).clientY;
     }
   }, { passive: false });
 
-  window.addEventListener('touchmove', (e) => {
+  canvasEl.addEventListener('touchmove', (e) => {
     if (!hub3d.previewActive || document.querySelector('.modal-backdrop.active')) return;
+    e.preventDefault();
     if (e.touches.length === 2 && hub3d.pinchStartDist > 0) {
-      e.preventDefault();
       const curDist = getHubTouchPairDist(e.touches.item(0), e.touches.item(1));
       const ratio = hub3d.pinchStartDist / Math.max(10, curDist);
       hub3d.previewTargetZoom = Math.max(0.55, Math.min(2.4, hub3d.pinchStartZoom * ratio));
+    } else if (e.touches.length === 1 && hub3d.orbitDragging) {
+      const t0 = e.touches.item(0);
+      const dx = t0.clientX - hub3d.orbitLastX;
+      const dy = t0.clientY - hub3d.orbitLastY;
+      hub3d.orbitLastX = t0.clientX;
+      hub3d.orbitLastY = t0.clientY;
+      hub3d.previewTargetYaw -= dx * 0.0085;
+      hub3d.previewTargetPitch = clampPreviewPitch(hub3d.previewTargetPitch + dy * 0.0075);
     }
   }, { passive: false });
 
-  window.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2) {
-      hub3d.pinchStartDist = 0;
-    }
+  canvasEl.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) hub3d.pinchStartDist = 0;
+    if (e.touches.length === 0) hub3d.orbitDragging = false;
   }, { passive: true });
 
   hub3d.ready = true;
@@ -409,6 +460,12 @@ function enterScenePreviewMode() {
   hub3d.exitFlying = false;
   hub3d.previewZoom = 1.0;
   hub3d.previewTargetZoom = 1.0;
+  hub3d.previewYaw = 0;
+  hub3d.previewTargetYaw = 0;
+  hub3d.previewPitch = 0.46;
+  hub3d.previewTargetPitch = 0.46;
+  hub3d.orbitDragging = false;
+  if (hub3d.renderer?.domElement) hub3d.renderer.domElement.style.cursor = 'grab';
   document.body.classList.add('scene-preview-mode');
   document.getElementById('scene-preview-hud')?.classList.remove('hidden');
   setHubSceneZone('preview');
@@ -453,7 +510,9 @@ function rollScenePreviewDice() {
 function exitScenePreviewMode() {
   if (!hub3d.previewActive) return;
   hub3d.previewActive = false;
+  hub3d.orbitDragging = false;
   hub3d.exitFlying = true;
+  if (hub3d.renderer?.domElement) hub3d.renderer.domElement.style.cursor = 'default';
   document.body.classList.remove('scene-preview-mode');
   document.getElementById('scene-preview-hud')?.classList.add('hidden');
   setHubSceneZone('profile');
@@ -496,7 +555,10 @@ function loopHubScene3D(now) {
     arr.forEach(m => { if (m.map && m.map.userData && m.map.userData.isAnimated) m.map.userData.updateFrame(sec); });
   });
 
-  hub3d.previewZoom += (hub3d.previewTargetZoom - hub3d.previewZoom) * Math.min(1, dt * 10);
+  const smooth = Math.min(1, dt * 12);
+  hub3d.previewZoom += (hub3d.previewTargetZoom - hub3d.previewZoom) * smooth;
+  hub3d.previewYaw += (hub3d.previewTargetYaw - hub3d.previewYaw) * smooth;
+  hub3d.previewPitch += (hub3d.previewTargetPitch - hub3d.previewPitch) * smooth;
   hub3d.offsetXRatio += (hub3d.targetOffsetXRatio - hub3d.offsetXRatio) * Math.min(1, dt * 8);
 
   const w = window.innerWidth;
@@ -513,17 +575,24 @@ function loopHubScene3D(now) {
   if (hub3d.activeZone === 'play') {
     const yawLimit = Math.PI / 3;
     const ang = Math.sin(sec * 0.24) * yawLimit;
-    const rad = isMob ? 8.6 : 6.8;
-    const camY = isMob ? 5.0 : 4.2;
-    const lookX = isMob ? 0.45 : 0;
-    const lookY = isMob ? -1.25 : 0.55;
+    const rad = isMob ? 10.6 : 6.8;
+    const camY = isMob ? 5.6 : 4.2;
+    const lookX = isMob ? 0.55 : 0;
+    const lookY = isMob ? -1.95 : 0.55;
     hub3d.targetCamPos.set(Math.sin(ang) * rad, camY, Math.cos(ang) * rad);
     hub3d.targetCamLook.set(lookX, lookY, 0.2);
   } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
     const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
-    const z = hub3d.previewZoom;
-    hub3d.targetCamPos.set(lx + (cfg.pos.at(0) - lx) * z, ly + (cfg.pos.at(1) - ly) * z, lz + (cfg.pos.at(2) - lz) * z);
+    const dist = 7.45 * hub3d.previewZoom;
+    const horizDist = Math.cos(hub3d.previewPitch) * dist;
+    const vertOffset = Math.sin(hub3d.previewPitch) * dist;
+    hub3d.targetCamPos.set(
+      lx + Math.sin(hub3d.previewYaw) * horizDist,
+      ly + vertOffset,
+      lz + Math.cos(hub3d.previewYaw) * horizDist
+    );
+    hub3d.targetCamLook.set(lx, ly, lz);
   }
 
   hub3d.camPos.lerp(hub3d.targetCamPos, lerpAlpha);
@@ -558,4 +627,3 @@ function loopHubScene3D(now) {
 
   hub3d.renderer.render(hub3d.scene, hub3d.camera);
 }
-
