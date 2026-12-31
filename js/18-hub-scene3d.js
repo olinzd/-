@@ -51,10 +51,10 @@ const HUB_PALETTES = {
 };
 
 const HUB_CAM_TARGETS = {
-  play: { pos: Array.of(0, 4.2, 6.6), look: Array.of(0, 0.6, 0.5) },
-  shop: { pos: Array.of(-12.2, 3.8, 7.6), look: Array.of(-15.5, 1.35, 3.0) },
-  profile: { pos: Array.of(16.0, 6.2, 5.4), look: Array.of(16.0, 0.2, 0.2) },
-  preview: { pos: Array.of(16.0, 6.6, 5.0), look: Array.of(16.0, 0.2, 0.2) }
+  play: { pos: Array.of(0, 4.0, 6.6), look: Array.of(0, 0.6, 0.5) },
+  shop: { pos: Array.of(-12.0, 4.8, 10.6), look: Array.of(-15.5, 1.35, 3.0) },
+  profile: { pos: Array.of(16.0, 3.1, 6.8), look: Array.of(16.0, 0.45, 0.2) },
+  preview: { pos: Array.of(16.0, 3.3, 6.4), look: Array.of(16.0, 0.45, 0.2) }
 };
 
 function getHubEquippedSkinKey() {
@@ -86,6 +86,8 @@ function getHubCubeMaterials(skinKey, themeName) {
   hub3d.skinCache.set(fullKey, mats);
   return mats;
 }
+
+
 function buildHubPlayZone(pal) {
   const g = new THREE.Group();
   const seaGeo = new THREE.PlaneGeometry(110, 90);
@@ -136,9 +138,11 @@ function buildHubPlayZone(pal) {
   g.userData = { sea, plankMatA, plankMatB, pilingMat, ropeMat, heroDie };
   return g;
 }
+
+
 function buildHubShopZone(pal) {
   const g = new THREE.Group();
-  const seaGeo = new THREE.PlaneGeometry(90, 70);
+  const seaGeo = new THREE.PlaneGeometry(100, 80);
   seaGeo.rotateX(-Math.PI / 2);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
   sea.position.set(-15.5, -0.85, 2.0);
@@ -146,10 +150,10 @@ function buildHubShopZone(pal) {
 
   const plankMatA = new THREE.MeshBasicMaterial({ color: pal.plankA });
   const plankMatB = new THREE.MeshBasicMaterial({ color: pal.plankB });
-  const plankGeo = new THREE.BoxGeometry(7.2, 0.26, 0.96);
+  const plankGeo = new THREE.BoxGeometry(8.4, 0.26, 0.96);
 
   let idx = 0;
-  for (let z = -0.5; z <= 6.5; z += 0.96) {
+  for (let z = -1.5; z <= 7.5; z += 0.96) {
     const plank = new THREE.Mesh(plankGeo, idx % 2 === 0 ? plankMatA : plankMatB);
     plank.position.set(-15.5, 0.12, z);
     g.add(plank);
@@ -157,48 +161,65 @@ function buildHubShopZone(pal) {
   }
 
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
-  Array.of(-18.6, -15.5, -12.4).forEach(x => {
+  Array.of(-19.2, -15.5, -11.8).forEach(x => {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1.6, 6), pilingMat);
-    post.position.set(x, -0.32, 6.3);
+    post.position.set(x, -0.32, 7.2);
     g.add(post);
   });
 
+  const pillarMat = new THREE.MeshBasicMaterial({ color: pal.accent });
+  const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.7, 0.22), pillarMat);
+  leftPillar.position.set(-17.6, 1.58, 3.6);
+  const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.7, 0.22), pillarMat);
+  rightPillar.position.set(-13.4, 1.58, 3.6);
+
   const backWall = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 2.5, 0.25),
+    new THREE.BoxGeometry(4.5, 2.7, 0.24),
     new THREE.MeshBasicMaterial({ color: pal.rim })
   );
-  backWall.position.set(-15.5, 1.48, 1.6);
+  backWall.position.set(-15.5, 1.58, 1.6);
 
   const counter = new THREE.Mesh(
-    new THREE.BoxGeometry(4.4, 1.05, 1.25),
+    new THREE.BoxGeometry(4.6, 1.05, 1.3),
     new THREE.MeshBasicMaterial({ color: pal.board })
   );
   counter.position.set(-15.5, 0.77, 3.2);
 
   const counterTop = new THREE.Mesh(
-    new THREE.BoxGeometry(4.6, 0.16, 1.4),
-    new THREE.MeshBasicMaterial({ color: pal.accent })
+    new THREE.BoxGeometry(4.8, 0.16, 1.45),
+    pillarMat
   );
   counterTop.position.set(-15.5, 1.36, 3.2);
 
   const awning = new THREE.Mesh(
-    new THREE.BoxGeometry(4.7, 0.22, 2.8),
+    new THREE.BoxGeometry(4.9, 0.2, 2.7),
     new THREE.MeshBasicMaterial({ color: pal.green })
   );
-  awning.position.set(-15.5, 2.75, 2.65);
-  awning.rotation.x = 0.16;
+  awning.position.set(-15.5, 2.95, 2.65);
+  awning.rotation.x = 0.22;
 
-  const caseBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.95, 0.85, 0.95),
-    new THREE.MeshBasicMaterial({ color: pal.gold })
+  const goldMat = new THREE.MeshBasicMaterial({ color: pal.gold });
+  const caseMain = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.82, 0.92), goldMat);
+  caseMain.position.set(-15.5, 1.84, 3.2);
+  caseMain.rotation.y = 0.35;
+
+  const caseLeft = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 0.68), goldMat);
+  caseLeft.position.set(-16.8, 1.74, 3.2);
+  caseLeft.rotation.y = -0.25;
+
+  const displayDie = new THREE.Mesh(
+    new THREE.BoxGeometry(0.65, 0.65, 0.65),
+    getHubCubeMaterials('classic', 'dark')
   );
-  caseBox.position.set(-15.5, 1.86, 3.2);
-  caseBox.rotation.y = 0.42;
+  displayDie.position.set(-14.2, 1.76, 3.2);
+  displayDie.rotation.y = 0.5;
 
-  g.add(backWall, counter, counterTop, awning, caseBox);
-  g.userData = { sea, plankMatA, plankMatB, pilingMat, backWall, counter, counterTop, awning, caseBox };
+  g.add(leftPillar, rightPillar, backWall, counter, counterTop, awning, caseMain, caseLeft, displayDie);
+  g.userData = { sea, plankMatA, plankMatB, pilingMat, pillarMat, backWall, counter, awning, goldMat, displayDie };
   return g;
 }
+
+
 function buildHubProfileZone(pal) {
   const g = new THREE.Group();
   const boardGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.35, 8);
@@ -242,6 +263,8 @@ function buildHubProfileZone(pal) {
   }
   return g;
 }
+
+
 function syncHubScene3DTheme() {
   if (!hub3d.ready) return;
   const theme = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -263,11 +286,11 @@ function syncHubScene3DTheme() {
     sU.plankMatA.color.setHex(pal.plankA);
     sU.plankMatB.color.setHex(pal.plankB);
     sU.pilingMat.color.setHex(pal.piling);
+    sU.pillarMat.color.setHex(pal.accent);
     sU.backWall.material.color.setHex(pal.rim);
     sU.counter.material.color.setHex(pal.board);
-    sU.counterTop.material.color.setHex(pal.accent);
     sU.awning.material.color.setHex(pal.green);
-    sU.caseBox.material.color.setHex(pal.gold);
+    sU.goldMat.color.setHex(pal.gold);
   }
   const prU = hub3d.groups.profile?.userData;
   if (prU) {
@@ -327,6 +350,8 @@ function initHubScene3D() {
   syncHubScene3DTheme();
   requestAnimationFrame(loopHubScene3D);
 }
+
+
 function setHubSceneZone(zoneName) {
   if (!hub3d.ready) initHubScene3D();
   if (!hub3d.ready) return;
@@ -341,7 +366,13 @@ function setHubSceneZone(zoneName) {
   const cfg = HUB_CAM_TARGETS[z];
   hub3d.targetCamPos.set(cfg.pos.at(0), cfg.pos.at(1), cfg.pos.at(2));
   hub3d.targetCamLook.set(cfg.look.at(0), cfg.look.at(1), cfg.look.at(2));
-  hub3d.targetOffsetXRatio = (z === 'preview' || window.innerWidth <= 820) ? 0 : -0.22;
+  if (z === 'preview' || window.innerWidth <= 820) {
+    hub3d.targetOffsetXRatio = 0;
+  } else if (z === 'shop') {
+    hub3d.targetOffsetXRatio = -0.25;
+  } else {
+    hub3d.targetOffsetXRatio = -0.22;
+  }
   hub3d.camLerpSpeed = z === 'preview' ? 7.5 : 13.0;
 }
 
@@ -429,6 +460,9 @@ function loopHubScene3D(now) {
   if (hub3d.groups.play?.userData.heroDie) {
     hub3d.groups.play.userData.heroDie.material = mats;
   }
+  if (hub3d.groups.shop?.userData.displayDie) {
+    hub3d.groups.shop.userData.displayDie.material = mats;
+  }
   hub3d.previewDice.forEach(d => { d.mesh.material = mats; });
 
   hub3d.skinCache.forEach(arr => {
@@ -452,7 +486,7 @@ function loopHubScene3D(now) {
     const yawLimit = Math.PI / 3;
     const ang = Math.sin(sec * 0.24) * yawLimit;
     const rad = 6.6;
-    hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.2, Math.cos(ang) * rad);
+    hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.0, Math.cos(ang) * rad);
     hub3d.targetCamLook.set(0, 0.6, 0.5);
   } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
@@ -493,3 +527,5 @@ function loopHubScene3D(now) {
 
   hub3d.renderer.render(hub3d.scene, hub3d.camera);
 }
+
+
