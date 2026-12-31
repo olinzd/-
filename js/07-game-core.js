@@ -94,6 +94,7 @@ function startGame() {
   state.chaosTurnDeadline = 0;
   state.chaosBurnPauseUntil = 0;
   if (typeof clearChaosTimers === 'function') clearChaosTimers();
+  if (typeof resetScoreTableCache === 'function') resetScoreTableCache();
 
   const colors = assignRandomColors(state.playerNames.length);
   const classicEq = { diceSkin: 'classic', diceVariant: '', nickEffect: 'default', fxVariant: '', nickEmoji: '', emVariant: '' };
