@@ -481,25 +481,30 @@ function renderProfileShowcase(animate = false) {
   const displayNick = p.nickname || authState.user.displayName || 'Игрок';
   const nickBadge = document.getElementById('profile-nick-badge');
   if (nickBadge) {
-    nickBadge.className = 'profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '');
-    nickBadge.innerHTML = '';
-    if (nickEffect && nickEffect !== 'default') nickBadge.insertAdjacentHTML('beforeend', buildNickEffectLayerHtml(nickEffect, fxSpec, 7));
+    const nextCls = 'profile-nick-badge nick-fx-' + nickEffect + (fxSpec ? (' special-' + fxSpec) : '');
+    const sig = nextCls + '|' + displayNick + '|' + emBaseId + '|' + emSpec;
+    if (nickBadge.dataset.renderSig !== sig) {
+      nickBadge.dataset.renderSig = sig;
+      nickBadge.className = nextCls;
+      nickBadge.innerHTML = '';
+      if (nickEffect && nickEffect !== 'default') nickBadge.insertAdjacentHTML('beforeend', buildNickEffectLayerHtml(nickEffect, fxSpec, 7));
 
-    const strongEl = document.createElement('strong');
-    strongEl.id = 'profile-nickname-text';
-    strongEl.className = 'profile-nick-val';
-    strongEl.style.position = 'relative';
-    strongEl.style.zIndex = '2';
-    strongEl.textContent = displayNick;
-    nickBadge.appendChild(strongEl);
+      const strongEl = document.createElement('strong');
+      strongEl.id = 'profile-nickname-text';
+      strongEl.className = 'profile-nick-val';
+      strongEl.style.position = 'relative';
+      strongEl.style.zIndex = '2';
+      strongEl.textContent = displayNick;
+      nickBadge.appendChild(strongEl);
 
-    if (emBaseId) {
-      const stSpan = document.createElement('span');
-      stSpan.className = 'nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '');
-      stSpan.style.position = 'relative';
-      stSpan.style.zIndex = '2';
-      stSpan.innerHTML = getStatusIconHtml(emBaseId);
-      nickBadge.appendChild(stSpan);
+      if (emBaseId) {
+        const stSpan = document.createElement('span');
+        stSpan.className = 'nick-status-emoji' + (emSpec ? (' special-em-' + emSpec) : '');
+        stSpan.style.position = 'relative';
+        stSpan.style.zIndex = '2';
+        stSpan.innerHTML = getStatusIconHtml(emBaseId);
+        nickBadge.appendChild(stSpan);
+      }
     }
   }
   const mobDie = document.getElementById('mob-shop-mini-die');
@@ -516,7 +521,18 @@ function rollProfilePreviewDie() {
   let next = Math.floor(Math.random() * 6) + 1;
   if (next === profilePreviewFace) next = (next % 6) + 1;
   profilePreviewFace = next;
-  renderProfileShowcase(true);
+
+  const previewWrap = document.getElementById('profile-dice-preview');
+  const cvs = previewWrap ? previewWrap.querySelector('canvas.skin-2d-canvas') : null;
+  if (cvs) {
+    cvs.dataset.face = String(next);
+    if (typeof attachCanvasSkins === 'function') attachCanvasSkins(previewWrap);
+    cvs.classList.remove('die-wobble', 'rolling');
+    void cvs.offsetWidth;
+    cvs.classList.add('die-wobble');
+  } else {
+    renderProfileShowcase(true);
+  }
 }
 
 function renderEquipPickerItems() {
@@ -619,4 +635,3 @@ function updateHotbarLabels() {
   });
   renderProfileShowcase(false);
 }
-
