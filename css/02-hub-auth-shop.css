@@ -55,93 +55,124 @@ body.scene-preview-mode .hub-3d-bg {
 }
 .preview-hover-zone-left { left: 0; padding-left: 18px; justify-content: flex-start; }
 .preview-hover-zone-right { right: 0; padding-right: 18px; justify-content: flex-end; }
-
 .preview-edge-btn {
   pointer-events: auto;
-  padding: 13px 22px;
+  padding: 14px 24px;
   font-size: 15px;
   border-radius: 16px;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 
 @media (hover: hover) and (min-width: 821px) {
-  .preview-hover-zone-left .preview-edge-btn {
+  .preview-hover-zone-left .preview-edge-btn,
+  #btn-preview-exit {
     opacity: 0.56;
     transform: translateX(calc(-100% + 16px));
   }
   .preview-hover-zone-left:hover .preview-edge-btn,
-  .preview-hover-zone-left:focus-within .preview-edge-btn {
+  #btn-preview-exit:hover {
     opacity: 1;
     transform: translateX(0);
   }
-  .preview-hover-zone-right .preview-edge-btn {
+  .preview-hover-zone-right .preview-edge-btn,
+  #btn-preview-customize {
     opacity: 0.56;
     transform: translateX(calc(100% - 16px));
   }
   .preview-hover-zone-right:hover .preview-edge-btn,
-  .preview-hover-zone-right:focus-within .preview-edge-btn {
+  #btn-preview-customize:hover {
     opacity: 1;
     transform: translateX(0);
   }
 }
 
-.play-top-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; gap: 12px; }
-.hero-title { font-family: 'Days One', sans-serif; font-size: clamp(24px, 3.0vw, 34px); line-height: 1.1; margin-bottom: 4px; }
-.hero-subtitle { font-size: 15px; color: var(--text-secondary); }
-
-.play-left-column {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 410px;
-  max-width: 100%;
+@media (min-width: 821px) {
+  #view-play.active {
+    height: calc(100vh - 96px);
+    max-height: calc(100vh - 96px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
+
+.play-top-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; gap: 12px; flex-shrink: 0; }
+.hero-title { font-family: 'Days One', sans-serif; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.1; margin-bottom: 4px; }
+.hero-subtitle { font-size: 14.5px; color: var(--text-secondary); }
 
 .modes-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: 100%;
+  gap: 10px;
+  width: 390px;
+  max-width: 100%;
+  flex-shrink: 0;
 }
 .mode-tile {
   display: flex; flex-direction: row; align-items: center; text-align: left; gap: 14px;
-  padding: 14px 18px; min-height: auto; border-radius: 20px;
-  background: rgba(28, 32, 43, 0.9); backdrop-filter: blur(8px);
+  padding: 13px 16px; min-height: auto; border-radius: 18px;
+  background: rgba(28, 32, 43, 0.92); backdrop-filter: blur(8px);
   border: 2.5px solid var(--border-strong);
   color: var(--text-primary); cursor: pointer; box-shadow: var(--card-shadow);
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
-[data-theme="light"] .mode-tile {
-  background: rgba(244, 243, 252, 0.92);
-}
+[data-theme="light"] .mode-tile { background: rgba(244, 243, 252, 0.94); }
 .mode-tile:hover { transform: translateX(6px); border-color: var(--accent-primary); }
-.tile-emoji-box { font-size: 34px; line-height: 1; margin-bottom: 0; flex-shrink: 0; }
+.tile-emoji-box { font-size: 32px; line-height: 1; margin-bottom: 0; flex-shrink: 0; }
 .tile-body { display: flex; flex-direction: column; align-items: flex-start; flex: 1; width: 100%; }
-.tile-badge { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 99px; background: var(--bg-subtle); color: var(--text-secondary); margin-bottom: 5px; display: inline-block; }
-.tile-title { font-family: 'Days One', sans-serif; font-size: 17px; line-height: 1.2; margin-bottom: 4px; }
-.tile-desc { font-size: 12.5px; line-height: 1.3; color: var(--text-secondary); margin-bottom: 0; }
+.tile-badge { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 99px; background: var(--bg-subtle); color: var(--text-secondary); margin-bottom: 4px; display: inline-block; }
+.tile-title { font-family: 'Days One', sans-serif; font-size: 16.5px; line-height: 1.2; margin-bottom: 3px; }
+.tile-desc { font-size: 12px; line-height: 1.3; color: var(--text-secondary); margin-bottom: 0; }
 
-.play-news-dock {
-  width: 100%;
-  padding: 14px 16px;
+/* Отдельное компактное окошко новостей в левом углу под режимами со скроллом внутри */
+#view-play .news-feed-section {
+  width: 390px;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
   border-radius: 20px;
-  background: rgba(28, 32, 43, 0.9);
+  background: rgba(28, 32, 43, 0.92);
   backdrop-filter: blur(8px);
   border: 2px solid var(--border-color);
   box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow: hidden;
 }
-[data-theme="light"] .play-news-dock {
-  background: rgba(244, 243, 252, 0.92);
+[data-theme="light"] #view-play .news-feed-section { background: rgba(244, 243, 252, 0.94); }
+#view-play .news-feed-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
 }
-.play-news-dock .news-feed-section {
-  margin-top: 0;
+#view-play .news-feed-title { font-size: 14px; }
+#view-play .news-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.play-news-dock .news-feed-list {
-  max-height: 230px;
+#view-play .news-filter-btn {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+#view-play .news-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
   overflow-y: auto;
   padding-right: 4px;
 }
-
+#view-play .news-card {
+  width: 100%;
+  min-width: 0;
+}
 .shop-header { justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; max-width: 540px; }
 .shop-title { font-family: 'Days One', sans-serif; font-size: 28px; }
 .shop-balance-pill {
@@ -225,7 +256,6 @@ body.scene-preview-mode .hub-3d-bg {
 .mc-xp-bar { position: relative; height: 12px; border-radius: 6px; background: #141923; border: 2px solid var(--border-strong); overflow: hidden; }
 .mc-xp-fill { height: 100%; background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%); transition: width 0.35s ease; }
 .mc-xp-segments { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1.5px), rgba(0, 0, 0, 0.45) calc(10% - 1.5px), rgba(0, 0, 0, 0.45) 10%); }
-
 .profile-wallet-row {
   display: flex; align-items: center; justify-content: space-between;
   padding: 9px 14px; border-radius: 14px; background: var(--bg-elevated); border: 2px solid var(--border-color);
@@ -288,15 +318,11 @@ body.scene-preview-mode .hub-3d-bg {
     min-height: calc(100dvh - 110px);
   }
   .play-top-bar { justify-content: flex-end; margin-bottom: 10px; }
-  .play-left-column {
-    margin-top: auto;
+  .modes-grid,
+  #view-play .news-feed-section {
     width: 100%;
-    gap: 12px;
   }
-  .modes-grid {
-    width: 100%;
-    gap: 10px;
-  }
+  .modes-grid { margin-top: auto; gap: 10px; }
   .mode-tile {
     flex-direction: row; align-items: center; gap: 14px;
     min-height: auto; padding: 14px 16px; border-radius: 18px; border-width: 2px;
@@ -306,13 +332,9 @@ body.scene-preview-mode .hub-3d-bg {
   .tile-badge { font-size: 10px; padding: 3px 9px; margin-bottom: 5px; }
   .tile-title { font-size: 17px; margin-bottom: 3px; }
   .tile-desc { margin-bottom: 0; font-size: 12.5px; line-height: 1.3; }
-  .play-news-dock .news-feed-list {
-    max-height: none;
-  }
 
   .shop-header, .shop-grid, .profile-stage-wrap { max-width: 100%; margin: 0 auto; }
   .case-card { padding: 14px; border-radius: 18px; }
   .profile-card-box { padding: 16px; border-radius: 20px; border-width: 2px; gap: 12px; }
   .hotbar-picker-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 }
-
