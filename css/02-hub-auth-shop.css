@@ -15,13 +15,13 @@
   z-index: 1;
   pointer-events: none;
   opacity: 0;
-  background: rgba(14, 17, 26, 0.28);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: radial-gradient(circle at 50% 30%, rgba(20, 22, 29, 0.72) 0%, rgba(14, 16, 22, 0.92) 100%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   transition: opacity 0.25s ease;
 }
 [data-theme="light"] .hub-blur-veil {
-  background: rgba(232, 231, 245, 0.34);
+  background: radial-gradient(circle at 50% 30%, rgba(232, 231, 245, 0.76) 0%, rgba(218, 215, 238, 0.94) 100%);
 }
 #screen-setup {
   position: relative;
@@ -377,7 +377,7 @@ body.scene-preview-mode .hub-3d-bg {
     opacity: 1;
   }
 
-  body.hub-zone-play .mob-hub-topbar {
+  .mob-hub-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -385,17 +385,17 @@ body.scene-preview-mode .hub-3d-bg {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 75;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
-    background: rgba(20, 22, 29, 0.88);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    z-index: 95;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+    background: var(--bg-surface);
     border-bottom: 2px solid var(--border-color);
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
-  [data-theme="light"] body.hub-zone-play .mob-hub-topbar {
-    background: rgba(232, 231, 245, 0.9);
+  body.hub-zone-shop .mob-hub-topbar,
+  body.hub-zone-profile .mob-hub-topbar {
+    display: none !important;
   }
   .mob-hub-brand {
     display: flex;
@@ -425,7 +425,7 @@ body.scene-preview-mode .hub-3d-bg {
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - 110px);
-    padding-top: 265px;
+    padding-top: 300px;
   }
   .play-left-column {
     width: 100%;
