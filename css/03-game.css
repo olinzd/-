@@ -1,9 +1,15 @@
+/* На ПК скрываем мобильную шапку и нижний док */
+.mob-game-topbar,
+.mobile-bottom-dock {
+  display: none;
+}
+
 .stage-3d-bg {
   position: fixed;
-  top: 0;
+  top: 64px;
   left: 0;
   width: 46vw;
-  height: 100vh;
+  height: calc(100vh - 64px);
   z-index: 1;
   pointer-events: auto;
 }
@@ -15,7 +21,7 @@
   z-index: 2;
   pointer-events: none;
   display: grid;
-  grid-template-columns: minmax(340px, 44%) minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 44%) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -24,8 +30,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: calc(100vh - 110px);
-  padding: 6px;
+  min-height: calc(100vh - 104px);
+  padding: 4px 0;
 }
 .turn-banner {
   pointer-events: auto;
@@ -33,14 +39,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 13px 18px;
+  padding: 12px 16px;
   border-radius: 18px;
-  background: rgba(28, 32, 43, 0.88);
+  background: rgba(28, 32, 43, 0.9);
   backdrop-filter: blur(8px);
   border: 2.5px solid var(--border-color);
   box-shadow: var(--card-shadow);
 }
-[data-theme="light"] .turn-banner { background: rgba(244, 243, 252, 0.9); }
+[data-theme="light"] .turn-banner { background: rgba(244, 243, 252, 0.92); }
 
 .turn-label { display: block; font-size: 11px; font-weight: 800; color: var(--text-secondary); letter-spacing: 0.06em; }
 .player-display-name { font-family: 'Days One', sans-serif; font-size: 20px; }
@@ -257,6 +263,7 @@
 @media (max-width: 820px) {
   .stage-3d-bg {
     position: relative;
+    top: 0;
     width: 100%;
     height: 176px;
   }
@@ -332,6 +339,21 @@
   }
   #screen-game .score-table .col-combo {
     padding-left: 8px;
+  }
+  #screen-game .mobile-bottom-dock {
+    display: flex;
+    align-items: center;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px;
+    border-radius: 18px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    z-index: 60;
+    gap: 10px;
   }
 }
 
