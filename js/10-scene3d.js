@@ -22,6 +22,8 @@ const scene3d = {
   camTimer: 0,
   zoomScale: 1.0,
   targetZoomScale: 1.0,
+  pinchStartDist: 0,
+  pinchStartZoom: 1.0,
   lastTime: 0,
   raycaster: null,
   pointer: null,
@@ -50,7 +52,6 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
-
 
 function getTargetEulerWithYaw(faceNum, yawAngle) {
   const base = FACE_EULERS[faceNum] || Array.of(0, 0, 0);
@@ -98,7 +99,6 @@ function createHoldCapsuleTexture(spanCount) {
   return tex;
 }
 
-
 function getSpecialGlowTexture(variant) {
   if (scene3d.specialGlowTextures[variant]) return scene3d.specialGlowTextures[variant];
   const S = 256;
@@ -140,7 +140,6 @@ function getSpecialGlowTexture(variant) {
   scene3d.specialGlowTextures[variant] = tex;
   return tex;
 }
-
 
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
@@ -200,6 +199,11 @@ function getDiceLayoutPositions(count) {
   return Array.of(-2.7, -1.35, 0, 1.35, 2.7);
 }
 
+function getTouchPairDist(t1, t2) {
+  const dx = t1.clientX - t2.clientX;
+  const dy = t1.clientY - t2.clientY;
+  return Math.hypot(dx, dy);
+}
 
 function initScene3D() {
   if (scene3d.ready || typeof THREE === 'undefined') return;
@@ -278,10 +282,12 @@ function initScene3D() {
     });
   }
 
+  const domEl = scene3d.renderer.domElement;
 
-  scene3d.renderer.domElement.addEventListener('pointerdown', (e) => {
+  domEl.addEventListener('pointerdown', (e) => {
     if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) return;
-    const rect = scene3d.renderer.domElement.getBoundingClientRect();
+    if (scene3d.pinchStartDist > 0) return;
+    const rect = domEl.getBoundingClientRect();
     scene3d.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     scene3d.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     scene3d.raycaster.setFromCamera(scene3d.pointer, scene3d.camera);
@@ -292,10 +298,10 @@ function initScene3D() {
     }
   });
 
-  scene3d.renderer.domElement.addEventListener('pointermove', (e) => {
+  domEl.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || window.innerWidth <= 820) { scene3d.hoveredDieIndex = -1; return; }
     if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) { scene3d.hoveredDieIndex = -1; return; }
-    const rect = scene3d.renderer.domElement.getBoundingClientRect();
+    const rect = domEl.getBoundingClientRect();
     scene3d.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     scene3d.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     scene3d.raycaster.setFromCamera(scene3d.pointer, scene3d.camera);
@@ -303,15 +309,15 @@ function initScene3D() {
     const hits = scene3d.raycaster.intersectObjects(visibleMeshes);
     const nextHover = hits.length > 0 ? hits.at(0).object.userData.dieIndex : -1;
     scene3d.hoveredDieIndex = nextHover;
-    scene3d.renderer.domElement.style.cursor = nextHover >= 0 ? 'pointer' : 'default';
+    domEl.style.cursor = nextHover >= 0 ? 'pointer' : 'default';
   });
 
-  scene3d.renderer.domElement.addEventListener('pointerleave', () => {
+  domEl.addEventListener('pointerleave', () => {
     scene3d.hoveredDieIndex = -1;
-    scene3d.renderer.domElement.style.cursor = 'default';
+    domEl.style.cursor = 'default';
   });
 
-  scene3d.renderer.domElement.addEventListener('wheel', (e) => {
+  domEl.addEventListener('wheel', (e) => {
     if (scene3d.isMobileMode || window.innerWidth <= 820) return;
     if (!document.getElementById('screen-game')?.classList.contains('active')) return;
     if (state.mode === 'physical') return;
@@ -319,6 +325,29 @@ function initScene3D() {
     const factor = e.deltaY > 0 ? 1.12 : 0.89;
     scene3d.targetZoomScale = Math.max(0.5, Math.min(3.0, scene3d.targetZoomScale * factor));
   }, { passive: false });
+
+  domEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      scene3d.pinchStartDist = getTouchPairDist(e.touches.item(0), e.touches.item(1));
+      scene3d.pinchStartZoom = scene3d.targetZoomScale;
+    }
+  }, { passive: false });
+
+  domEl.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && scene3d.pinchStartDist > 0) {
+      e.preventDefault();
+      const curDist = getTouchPairDist(e.touches.item(0), e.touches.item(1));
+      const ratio = scene3d.pinchStartDist / Math.max(10, curDist);
+      scene3d.targetZoomScale = Math.max(0.55, Math.min(2.6, scene3d.pinchStartZoom * ratio));
+    }
+  }, { passive: false });
+
+  domEl.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      scene3d.pinchStartDist = 0;
+    }
+  }, { passive: true });
 
   scene3d.ready = true;
   mountScene3DHost();
@@ -339,7 +368,7 @@ function mountScene3DHost() {
     target.appendChild(scene3d.renderer.domElement);
   }
   const w = target.clientWidth || (isMobile ? 320 : window.innerWidth);
-  const h = target.clientHeight || (isMobile ? 148 : window.innerHeight);
+  const h = target.clientHeight || (isMobile ? 195 : window.innerHeight);
   scene3d.renderer.setSize(w, h, false);
   scene3d.renderer.domElement.style.width = '100%';
   scene3d.renderer.domElement.style.height = '100%';
@@ -355,7 +384,6 @@ function mountScene3DHost() {
   scene3d.camera.updateProjectionMatrix();
   scene3d.hostEl = target;
 }
-
 
 function syncScene3DTheme() {
   if (!scene3d.ready) return;
@@ -497,11 +525,12 @@ function loopScene3D(now) {
   const sec = now * 0.001;
 
   scene3d.zoomScale += (scene3d.targetZoomScale - scene3d.zoomScale) * Math.min(1, dt * 12);
-  const z = scene3d.isMobileMode ? 1.0 : scene3d.zoomScale;
+  const z = scene3d.zoomScale;
 
   if (scene3d.isMobileMode) {
-    scene3d.camera.position.set(0, 6.4, 3.6);
-    scene3d.camera.lookAt(0, 0.3, 0.25);
+    const lx = 0, ly = 0.3, lz = 0.25;
+    scene3d.camera.position.set(lx, ly + (6.4 - ly) * z, lz + (3.6 - lz) * z);
+    scene3d.camera.lookAt(lx, ly, lz);
   } else {
     scene3d.camTimer += dt;
     if (scene3d.camTimer >= 5.0) {
@@ -582,5 +611,3 @@ function loopScene3D(now) {
   if (typeof tickSetBonusEffects === 'function') tickSetBonusEffects(dt, sec);
   scene3d.renderer.render(scene3d.scene, scene3d.camera);
 }
-
-
