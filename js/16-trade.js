@@ -57,6 +57,29 @@ function getAllIncomingTrades() {
   return Object.values(merged).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
 
+
+function refreshProfileCombinedBadge() {
+  if (!isUserLoggedIn()) {
+    Array.of('pc-profile-active-badge', 'ios-profile-active-badge').forEach(id => {
+      document.getElementById(id)?.classList.add('hidden');
+    });
+    return;
+  }
+  const activeGames = Number(window._awayActiveRoomsCount) || 0;
+  const tradesCount = getAllIncomingTrades().length;
+  const friendReqsCount = authState.profile && authState.profile.friendRequests
+    ? Object.keys(authState.profile.friendRequests).length
+    : 0;
+  const totalNotifs = activeGames + tradesCount + friendReqsCount;
+
+  Array.of('pc-profile-active-badge', 'ios-profile-active-badge').forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = String(totalNotifs);
+    el.classList.toggle('hidden', totalNotifs <= 0);
+  });
+}
+
 function updateTradesNavButtons() {
   const logged = isUserLoggedIn();
   const offers = logged ? getAllIncomingTrades() : Array.of();
@@ -72,6 +95,8 @@ function updateTradesNavButtons() {
     el.textContent = String(count);
     el.classList.toggle('hidden', count === 0);
   });
+
+  refreshProfileCombinedBadge();
 }
 
 function sortTradeInventoryKeys(itemsList) {
@@ -98,7 +123,8 @@ function sortTradeInventoryKeys(itemsList) {
   return entries.map(e => e.invKey);
 }
 
-function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet) {
+
+function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet, recipientOwnedSet) {
   const grid = document.createElement('div');
   grid.className = 'trade-items-grid';
   const sortedKeys = sortTradeInventoryKeys(itemsList);
@@ -118,31 +144,47 @@ function buildTradeItemsSelectGrid(itemsList, variantsMap, selectedSet) {
     if (!meta) return;
     const rarObj = RARITIES[meta.rarity] || RARITIES.base;
     const specVar = parsed.isSpecial ? ((variantsMap && variantsMap[parsed.baseId]) || 'gold') : null;
+    const alreadyHas = Boolean(recipientOwnedSet && recipientOwnedSet.has(invKey));
+
+    if (alreadyHas && selectedSet.has(invKey)) {
+      selectedSet.delete(invKey);
+    }
+
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.disabled = alreadyHas;
     btn.className = 'trade-pick-btn rarity-' + meta.rarity + (parsed.isSpecial ? (' special-card-' + specVar) : '') + (selectedSet.has(invKey) ? ' selected' : '');
     btn.style.setProperty('--rarity-color', rarObj.color);
     btn.style.borderColor = selectedSet.has(invKey) ? '#22C55E' : rarObj.color;
+
+    if (alreadyHas) {
+      btn.style.opacity = '0.36';
+      btn.style.filter = 'grayscale(1)';
+      btn.style.cursor = 'not-allowed';
+    }
 
     const iconWrap = document.createElement('div');
     iconWrap.innerHTML = getItemVisualHtml(meta, specVar);
     const lbl = document.createElement('span');
     lbl.className = 'tp-name';
-    lbl.textContent = getFullItemTitle(meta) + (parsed.isSpecial ? ' ✦' : '');
+    lbl.textContent = getFullItemTitle(meta) + (parsed.isSpecial ? ' ✦' : '') + (alreadyHas ? ' (Уже есть)' : '');
     btn.append(iconWrap, lbl);
 
-    btn.addEventListener('click', () => {
-      if (selectedSet.has(invKey)) selectedSet.delete(invKey);
-      else selectedSet.add(invKey);
-      btn.classList.toggle('selected', selectedSet.has(invKey));
-      btn.style.borderColor = selectedSet.has(invKey) ? '#22C55E' : rarObj.color;
-    });
+    if (!alreadyHas) {
+      btn.addEventListener('click', () => {
+        if (selectedSet.has(invKey)) selectedSet.delete(invKey);
+        else selectedSet.add(invKey);
+        btn.classList.toggle('selected', selectedSet.has(invKey));
+        btn.style.borderColor = selectedSet.has(invKey) ? '#22C55E' : rarObj.color;
+      });
+    }
     grid.appendChild(btn);
   });
 
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
   return grid;
 }
+
 
 function buildTradeSortToolbar(onChangeCb) {
   const bar = document.createElement('div');
@@ -185,6 +227,7 @@ function buildTradeSortToolbar(onChangeCb) {
   return bar;
 }
 
+
 function openTradesModal() {
   if (!isUserLoggedIn()) return;
   const modal = document.getElementById('modal-trade');
@@ -225,6 +268,7 @@ function openTradesModal() {
     const list = document.createElement('div');
     list.className = 'friends-list';
     list.style.maxHeight = '420px';
+
 
     offers.forEach(off => {
       const row = document.createElement('div');
@@ -277,9 +321,13 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
 
   const myOwned = Array.isArray(authState.profile.ownedItems) ? authState.profile.ownedItems : Array.of();
   const theirOwned = Array.isArray(targetProfile.ownedItems) ? targetProfile.ownedItems : Array.of();
+  const myOwnedSet = new Set(myOwned);
+  const theirOwnedSet = new Set(theirOwned);
+
   const mySelected = new Set(initialOffer ? (initialOffer.wantItems || Array.of()) : Array.of());
   const theirSelected = new Set(initialOffer ? (initialOffer.giveItems || Array.of()) : Array.of());
   const friendName = targetProfile.nickname || 'Друг';
+
 
   function renderComposerGrids() {
     body.textContent = '';
@@ -293,14 +341,14 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
     const tMine = document.createElement('div');
     tMine.className = 'trade-col-title';
     tMine.textContent = 'ВЫ ОТДАЁТЕ:';
-    colMine.append(tMine, buildTradeItemsSelectGrid(myOwned, authState.profile.specialVariants, mySelected));
+    colMine.append(tMine, buildTradeItemsSelectGrid(myOwned, authState.profile.specialVariants, mySelected, theirOwnedSet));
 
     const colTheirs = document.createElement('div');
     colTheirs.className = 'trade-col-box';
     const tTheirs = document.createElement('div');
     tTheirs.className = 'trade-col-title';
     tTheirs.textContent = 'ВЫ ПОЛУЧАЕТЕ (' + friendName + '):';
-    colTheirs.append(tTheirs, buildTradeItemsSelectGrid(theirOwned, targetProfile.specialVariants, theirSelected));
+    colTheirs.append(tTheirs, buildTradeItemsSelectGrid(theirOwned, targetProfile.specialVariants, theirSelected, myOwnedSet));
 
     split.append(colMine, colTheirs);
     body.appendChild(split);
@@ -361,7 +409,8 @@ async function openTradeComposer(friendUid, friendData, initialOffer = null) {
   modal.classList.add('active');
 }
 
-function fillTradeItemsReviewBox(boxEl, itemsArr) {
+
+function fillTradeItemsReviewBox(boxEl, itemsArr, varsMap) {
   if (!itemsArr || itemsArr.length === 0) {
     const p = document.createElement('p');
     p.className = 'dice-hint';
@@ -369,14 +418,38 @@ function fillTradeItemsReviewBox(boxEl, itemsArr) {
     boxEl.appendChild(p);
     return;
   }
+
+  const grid = document.createElement('div');
+  grid.className = 'trade-items-grid';
+
   itemsArr.forEach(k => {
     const p = parseInventoryKey(k);
     const m = getCosmeticById(p.baseId);
-    const line = document.createElement('div');
-    line.style.cssText = 'font-size:13.5px;font-weight:800;';
-    line.textContent = '• ' + (m ? getFullItemTitle(m) : k) + (p.isSpecial ? ' ✦' : '');
-    boxEl.appendChild(line);
+    if (!m) return;
+    const rarObj = RARITIES[m.rarity] || RARITIES.base;
+    const specVar = p.isSpecial
+      ? ((varsMap && varsMap[p.baseId]) || (isUserLoggedIn() ? getProfileSpecialVariant(authState.profile, p.baseId) : null) || 'gold')
+      : null;
+
+    const card = document.createElement('div');
+    card.className = 'trade-pick-btn rarity-' + m.rarity + (p.isSpecial ? (' special-card-' + specVar) : '');
+    card.style.cursor = 'default';
+    card.style.setProperty('--rarity-color', rarObj.color);
+    card.style.borderColor = rarObj.color;
+
+    const iconWrap = document.createElement('div');
+    iconWrap.innerHTML = getItemVisualHtml(m, specVar);
+
+    const lbl = document.createElement('span');
+    lbl.className = 'tp-name';
+    lbl.textContent = getFullItemTitle(m) + (p.isSpecial ? ' ✦' : '');
+
+    card.append(iconWrap, lbl);
+    grid.appendChild(card);
   });
+
+  boxEl.appendChild(grid);
+  if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
 }
 
 async function removeTradeOfferEverywhere(myUid, offerKey) {
@@ -385,6 +458,7 @@ async function removeTradeOfferEverywhere(myUid, offerKey) {
   await rtdb.ref('users/' + myUid + '/tradeOffers/' + offerKey).remove().catch(() => {});
   updateTradesNavButtons();
 }
+
 
 function openIncomingTradeReview(offer) {
   const modal = document.getElementById('modal-trade');
@@ -418,7 +492,7 @@ function openIncomingTradeReview(offer) {
   t1.className = 'trade-col-title';
   t1.textContent = 'ВЫ ОТДАЁТЕ:';
   c1.appendChild(t1);
-  fillTradeItemsReviewBox(c1, offer.wantItems);
+  fillTradeItemsReviewBox(c1, offer.wantItems, offer.wantVars);
 
   const c2 = document.createElement('div');
   c2.className = 'trade-col-box';
@@ -426,9 +500,10 @@ function openIncomingTradeReview(offer) {
   t2.className = 'trade-col-title';
   t2.textContent = 'ВЫ ПОЛУЧАЕТЕ:';
   c2.appendChild(t2);
-  fillTradeItemsReviewBox(c2, offer.giveItems);
+  fillTradeItemsReviewBox(c2, offer.giveItems, offer.giveVars);
   split.append(c1, c2);
   body.appendChild(split);
+
 
   const acts = document.createElement('div');
   acts.className = 'trade-actions-bar';
@@ -496,3 +571,4 @@ async function executeAtomicTradeSwap(offer) {
   if (typeof sound !== 'undefined' && sound.combo) sound.combo();
   showToast('Обмен успешно завершён!');
 }
+
