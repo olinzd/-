@@ -42,52 +42,91 @@ function isPlayerProfileClickable(playerObj) {
   if (!playerObj || typeof playerObj.peerId !== 'string') return false;
   return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
 }
+function renderDice(animate = false) {
+  const isPhys = state.mode === 'physical';
+  if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
 
-let prevColWidths = Array.of();
-let colAnimRaf = 0;
-let cachedTheadSig = '';
-let cachedDockSig = '';
+  const container = document.getElementById('dice-container');
+  if (!container) return;
+  const isMobile = window.innerWidth <= 820;
 
-function resolveEquippedVisuals(playerObj) {
-  let eq = (playerObj && playerObj.equipped) ? playerObj.equipped : null;
-  if (!eq && typeof isUserLoggedIn === 'function' && isUserLoggedIn() && authState.profile) {
-    if (!playerObj || !playerObj.peerId || playerObj.peerId === authState.user.uid) {
-      eq = authState.profile.equipped;
+  if (typeof THREE !== 'undefined' && !isPhys) {
+    if (!isMobile) {
+      container.innerHTML = '';
+      container.style.display = 'none';
+    } else {
+      container.style.display = 'block';
+      container.style.height = '176px';
     }
+    return;
   }
-  eq = eq || {};
 
-  const dParts = (eq.diceSkin || 'classic').split('__');
-  const diceSkin = dParts.at(0);
-  const diceSpec = dParts.at(1) === 'special'
-    ? (eq.diceVariant || (typeof getProfileSpecialVariant === 'function' && authState.profile ? getProfileSpecialVariant(authState.profile, diceSkin) : 'gold'))
-    : '';
+  container.style.display = 'flex';
+  container.style.height = '';
+  container.innerHTML = '';
 
-  const fParts = (eq.nickEffect || eq.nickBg || 'default').split('__');
-  const nickEffect = fParts.at(0);
-  const fxSpec = fParts.at(1) === 'special'
-    ? (eq.fxVariant || (typeof getProfileSpecialVariant === 'function' && authState.profile ? getProfileSpecialVariant(authState.profile, nickEffect) : 'gold'))
-    : '';
+  const activePlayer = state.players.at(state.currentPlayerIndex);
+  const vis = resolveEquippedVisuals(activePlayer);
+  container.className = 'dice-container dice-skin-' + vis.diceSkin + (vis.diceSpec ? (' special-' + vis.diceSpec) : '');
 
-  const eParts = (eq.nickEmoji || '').split('__');
-  const emBaseId = eParts.at(0);
-  const emSpec = eParts.at(1) === 'special'
-    ? (eq.emVariant || (typeof getProfileSpecialVariant === 'function' && authState.profile ? getProfileSpecialVariant(authState.profile, emBaseId) : 'gold'))
-    : '';
+  const hasPreview = Array.isArray(state.previewIndices) && state.previewIndices.length > 0;
+  const wobbleIdx = typeof state.wobbleDieIndex === 'number' ? state.wobbleDieIndex : -1;
+  state.wobbleDieIndex = -1;
 
-  const fxHtml = (nickEffect && nickEffect !== 'default' && typeof buildNickEffectLayerHtml === 'function')
-    ? buildNickEffectLayerHtml(nickEffect, fxSpec, 6)
-    : '';
-  const emojiHtml = (emBaseId && typeof getStatusIconHtml === 'function') ? getStatusIconHtml(emBaseId) : '';
+  state.dice.forEach((value, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'die-slot';
 
-  return { diceSkin, diceSpec, nickEffect, fxSpec, fxHtml, emojiHtml, emSpec };
+    if (isPhys) {
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'scroll-arrow';
+      upBtn.textContent = '▲';
+      upBtn.disabled = !state.hasRolledThisTurn || state.held.at(idx);
+      upBtn.addEventListener('click', () => shiftDieValue(idx, 1));
+      slot.appendChild(upBtn);
+
+      slot.addEventListener('wheel', (e) => {
+        if (!state.hasRolledThisTurn || state.held.at(idx)) return;
+        e.preventDefault();
+        shiftDieValue(idx, e.deltaY < 0 ? 1 : -1);
+      }, { passive: false });
+    }
+    const dieEl = document.createElement('div');
+    dieEl.className = 'die';
+    if (vis.diceSkin === 'dice_puzzle') dieEl.dataset.face = String(value);
+    if (!state.hasRolledThisTurn) dieEl.classList.add('unrolled');
+    if (state.held.at(idx)) dieEl.classList.add('held');
+    if ((animate && !state.held.at(idx) && !isPhys) || idx === wobbleIdx) dieEl.classList.add('die-wobble');
+
+    if (hasPreview) {
+      if (state.previewIndices.includes(idx)) dieEl.classList.add('combo-preview');
+    } else if (state.highlightedIndices.includes(idx)) {
+      dieEl.classList.add('combo-highlight');
+    }
+
+    const pips = PIP_MAP[value] || Array.of();
+    for (let c = 0; c < 9; c++) {
+      const span = document.createElement('span');
+      if (pips.includes(c)) span.className = 'pip';
+      dieEl.appendChild(span);
+    }
+
+    dieEl.addEventListener('click', () => toggleHold(idx));
+    slot.appendChild(dieEl);
+
+    if (isPhys) {
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'scroll-arrow';
+      downBtn.textContent = '▼';
+      downBtn.disabled = !state.hasRolledThisTurn || state.held.at(idx);
+      downBtn.addEventListener('click', () => shiftDieValue(idx, -1));
+      slot.appendChild(downBtn);
+    }
+    container.appendChild(slot);
+  });
 }
-
-function isPlayerProfileClickable(playerObj) {
-  if (!playerObj || typeof playerObj.peerId !== 'string') return false;
-  return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
-}
-
 function applyColumnWidths(table) {
   if (!table) return;
   const count = state.players.length;
@@ -160,7 +199,6 @@ function applyColumnWidths(table) {
   }
   colAnimRaf = requestAnimationFrame(step);
 }
-
 function getFireSizePx(total) {
   if (total < 30) return 0;
   return Math.round(Math.min(54, 20 + (total - 30) * 0.14));
@@ -219,7 +257,6 @@ function createTotalScoreDisplay(total, prevTotal) {
   }
   return wrap;
 }
-
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
   if (rowClass) tr.className = rowClass;
@@ -294,7 +331,6 @@ function createRow(cellsData, rowClass = '') {
   });
   return tr;
 }
-
 function buildCategoryRow(cat) {
   const isRedTarget = typeof isChaosGame === 'function' && isChaosGame() && state.chaosRedCell === cat.id;
   const labelText = isRedTarget ? ('🟥 ' + cat.name + ' (x1.5)') : cat.name;
@@ -327,7 +363,7 @@ function buildCategoryRow(cat) {
     let catIdToBind = null;
 
     if (isBurned) {
-      display = '🔥 СГОРЕЛО';
+      display = '🔥';
       cls += ' burned-cell';
     } else if (isFilled) {
       display = isZero ? '✕' : String(val);
@@ -352,7 +388,6 @@ function buildCategoryRow(cat) {
   });
   return createRow(cells);
 }
-
 function buildPlayersVisualSignature() {
   return state.players.map((p, idx) => {
     const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
@@ -433,7 +468,6 @@ function renderScoreTable() {
   totals.forEach((t, idx) => { state.prevTotals[idx] = t.grandTotal; });
   state.lastScoredCell = '';
 }
-
 function renderMobileBottomDock(totals, sig) {
   const dock = document.getElementById('mobile-bottom-dock');
   if (!dock) return;
@@ -564,4 +598,3 @@ function renderAll(animate = false) {
   renderScoreTable();
   if (typeof renderChaosHudAndTimers === 'function') renderChaosHudAndTimers();
 }
-
