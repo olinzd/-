@@ -40,6 +40,7 @@ function syncFriendsLiveListeners(friendUids) {
     });
   });
 }
+
 async function sendFriendRequestByUid(targetUid, targetNameHint = '') {
   if (!isUserLoggedIn() || !targetUid || targetUid === authState.user.uid) return;
   if (authState.profile.friends && authState.profile.friends[targetUid]) {
@@ -73,6 +74,7 @@ async function sendFriendRequestByUid(targetUid, targetNameHint = '') {
 
   showToast('Заявка в друзья отправлена!');
 }
+
 async function sendFriendRequestByCode(rawCode) {
   if (!isUserLoggedIn()) return;
   const code = String(rawCode || '').trim().toUpperCase();
@@ -121,6 +123,7 @@ async function acceptFriendRequest(fromUid) {
   await rtdb.ref('users/' + fromUid + '/sentRequests/' + myUid).remove().catch(() => {});
   showToast('Игрок добавлен в друзья!');
 }
+
 async function declineFriendRequest(fromUid) {
   if (!isUserLoggedIn() || !fromUid) return;
   const myUid = authState.user.uid;
@@ -160,6 +163,10 @@ function updateFriendsNavButtons() {
     el.textContent = String(reqCount);
     el.classList.toggle('hidden', reqCount === 0);
   });
+
+  if (typeof refreshProfileCombinedBadge === 'function') {
+    refreshProfileCombinedBadge();
+  }
 }
 
 function switchFriendsModalTab(tabName) {
@@ -188,6 +195,7 @@ function openFriendsModal(defaultTab = 'list') {
   switchFriendsModalTab(defaultTab);
   modal.classList.add('active');
 }
+
 function renderFriendsSectionUI() {
   updateFriendsNavButtons();
   if (!isUserLoggedIn()) return;
@@ -289,6 +297,7 @@ function renderFriendsRequestsBox(incomingReqs, sentReqs) {
 
   box.append(incWrap, sentWrap);
 }
+
 function getSortedFriendsEntries() {
   if (!isUserLoggedIn() || !authState.profile.friends) return Array.of();
   const uids = Object.keys(authState.profile.friends);
@@ -315,6 +324,7 @@ function getJoinableFriendRoomCode(friendData) {
   if (ar.status === 'playing' && myUid && members.includes(myUid)) return code;
   return '';
 }
+
 function renderFriendsListRows() {
   const list = document.getElementById('friends-live-list');
   if (!list) return;
@@ -407,6 +417,7 @@ function renderFriendsListRows() {
     list.appendChild(row);
   });
 }
+
 function openInviteFriendsModal() {
   if (!isUserLoggedIn() || !net.roomCode) return;
   const modal = document.getElementById('modal-invite-friends');
@@ -488,6 +499,7 @@ function handleIncomingSocialAlerts(profile) {
     rtdb.ref('users/' + myUid + '/tradeOffer').remove().catch(() => {});
   }
 }
+
 async function openPlayerProfileModal(playerObj) {
   const modal = document.getElementById('modal-player-profile');
   const body = document.getElementById('player-profile-modal-body');
@@ -548,6 +560,7 @@ async function openPlayerProfileModal(playerObj) {
   idWrap.appendChild(badge);
   topRow.append(dieBox, idWrap);
   body.appendChild(topRow);
+
   if (isGuest || !profileData) {
     const hint = document.createElement('p');
     hint.className = 'dice-hint text-center';
