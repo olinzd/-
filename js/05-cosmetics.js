@@ -523,7 +523,13 @@ function renderEquipPickerItems() {
   if (!isUserLoggedIn()) return;
   const grid = document.getElementById('hotbar-picker-grid');
   if (!grid) return;
-  const slot = currentPickerSlot;
+  const isScenePreview = typeof hub3d !== 'undefined' && hub3d.previewActive;
+  const slot = isScenePreview ? 'diceSkin' : currentPickerSlot;
+  currentPickerSlot = slot;
+
+  const slotTabs = document.getElementById('inv-slot-tabs');
+  if (slotTabs) slotTabs.classList.toggle('hidden', isScenePreview);
+
   const p = authState.profile;
   const owned = getOwnedList(p);
   const currentVal = (p.equipped || {})[slot] || (slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '');
@@ -590,9 +596,10 @@ function openEquipPicker(slot = 'diceSkin') {
   const modal = document.getElementById('modal-inventory');
   const titleEl = document.getElementById('hotbar-picker-title');
   if (!modal) return;
-  currentPickerSlot = slot;
+  const isScenePreview = typeof hub3d !== 'undefined' && hub3d.previewActive;
+  currentPickerSlot = isScenePreview ? 'diceSkin' : slot;
   const titles = { diceSkin: 'ИНВЕНТАРЬ: КОСТИ', nickEffect: 'ИНВЕНТАРЬ: ЭФФЕКТЫ', nickEmoji: 'ИНВЕНТАРЬ: СТАТУСЫ' };
-  if (titleEl) titleEl.textContent = titles[slot] || 'ИНВЕНТАРЬ';
+  if (titleEl) titleEl.textContent = titles[currentPickerSlot] || 'ИНВЕНТАРЬ';
   renderEquipPickerItems();
   modal.classList.add('active');
 }
