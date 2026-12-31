@@ -3,6 +3,7 @@ function applyThemeName(themeName) {
   state.themeIndex = THEMES.indexOf(theme);
   document.documentElement.setAttribute('data-theme', theme);
   if (typeof syncScene3DTheme === 'function') syncScene3DTheme();
+  if (typeof syncHubScene3DTheme === 'function') syncHubScene3DTheme();
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(document);
   document.querySelectorAll('.theme-opt-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.themeVal === theme);
@@ -48,10 +49,11 @@ function openRulesModal() {
 function exitToMainMenu() {
   leaveOnlineRoom();
   document.getElementById('modal-gameover')?.classList.remove('active');
-  document.getElementById('modal-chaos-intro')?.classList.remove('active');
+  document.getElementById('chaos-intro-banner')?.classList.add('hidden');
+  document.getElementById('chaos-burn-overlay')?.classList.add('hidden');
   document.getElementById('screen-game')?.classList.remove('active');
   document.getElementById('screen-setup')?.classList.add('active');
-  document.body.classList.remove('in-game-mode');
+  document.body.classList.remove('in-game-mode', 'chaos-intro-active');
   if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
   switchHubTab('play');
 }
@@ -95,7 +97,7 @@ function bindEvents() {
         leaveOnlineRoom();
         document.getElementById('screen-game')?.classList.remove('active');
         document.getElementById('screen-setup')?.classList.add('active');
-        document.body.classList.remove('in-game-mode');
+        document.body.classList.remove('in-game-mode', 'chaos-intro-active');
         if (typeof renderProfileActiveGames === 'function') renderProfileActiveGames();
       }
       switchHubTab(targetTab);
@@ -141,6 +143,16 @@ function bindEvents() {
   document.querySelectorAll('[data-room-variant]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (typeof setOnlineRoomVariant === 'function') setOnlineRoomVariant(btn.dataset.roomVariant);
+    });
+  });
+  document.querySelectorAll('[data-room-joker]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof setOnlineRoomJoker === 'function') setOnlineRoomJoker(btn.dataset.roomJoker === '1');
+    });
+  });
+  document.querySelectorAll('[data-room-time]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof setOnlineRoomTurnTime === 'function') setOnlineRoomTurnTime(Number(btn.dataset.roomTime));
     });
   });
   on('btn-chaos-skip-intro', 'click', () => {
@@ -231,6 +243,7 @@ function bindEvents() {
     document.getElementById('online-join-step')?.classList.add('hidden');
     document.getElementById('online-choice-step')?.classList.remove('hidden');
   });
+
   on('btn-join-room', 'click', () => joinOnlineRoom());
   on('room-code-input', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinOnlineRoom(); } });
   on('profile-nickname-input', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveProfileNickname(); } });
