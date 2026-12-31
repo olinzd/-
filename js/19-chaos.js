@@ -18,6 +18,10 @@ const chaosRuntime = {
   classicAutoLock: '',
   introFlyActive: false,
   introEndAt: 0,
+  introVotesCount: 0,
+  introMembersCount: 2,
+  introMyVoted: false,
+  introSkipShortened: false,
   lastBeepKey: ''
 };
 
@@ -90,6 +94,7 @@ function clearChaosTimers() {
   if (chaosRuntime.introInterval) { clearInterval(chaosRuntime.introInterval); chaosRuntime.introInterval = null; }
   if (chaosRuntime.turnInterval) { clearInterval(chaosRuntime.turnInterval); chaosRuntime.turnInterval = null; }
   chaosRuntime.introFlyActive = false;
+  chaosRuntime.introSkipShortened = false;
   chaosRuntime.lastBeepKey = '';
   clearChaosSwarm();
 }
@@ -371,9 +376,20 @@ function startMatchTimersLoop() {
 
 async function voteSkipChaosIntro() {
   if (!net.roomCode || !net.myId) return;
+  chaosRuntime.introMyVoted = true;
   const btn = document.getElementById('btn-chaos-skip-intro');
-  if (btn) btn.disabled = true;
-  await rtdb.ref('rooms/' + net.roomCode + '/chaosIntro/votes/' + net.myId).set(true).catch(() => {});
+  if (btn) {
+    btn.disabled = true;
+    const nextCnt = Math.min(chaosRuntime.introMembersCount, chaosRuntime.introVotesCount + 1);
+    btn.textContent = '⏩ ПРОПУСТИТЬ (' + nextCnt + '/' + chaosRuntime.introMembersCount + ')';
+  }
+  try {
+    await rtdb.ref('rooms/' + net.roomCode + '/chaosIntro/votes/' + net.myId).set(true);
+    await rtdb.ref('rooms/' + net.roomCode + '/updatedAt').set(firebase.database.ServerValue.TIMESTAMP);
+  } catch (e) {
+    chaosRuntime.introMyVoted = false;
+    if (btn) btn.disabled = false;
+  }
 }
 
 function handleChaosIntroSync(roomData) {
@@ -385,6 +401,7 @@ function handleChaosIntroSync(roomData) {
   if (!intro || roomData.status !== 'chaos_intro') {
     banner.classList.add('hidden');
     chaosRuntime.introFlyActive = false;
+    chaosRuntime.introSkipShortened = false;
     document.body.classList.remove('chaos-intro-active');
     if (wasIntroActive && typeof syncScene3DDice === 'function') syncScene3DDice(false);
     if (chaosRuntime.introInterval) {
@@ -405,14 +422,32 @@ function handleChaosIntroSync(roomData) {
 
   if (typeof syncScene3DDice === 'function') syncScene3DDice(false);
 
+  const nowTs = Date.now();
+  const activeMembers = Object.values(roomData.members || {}).filter(m => {
+    if (!m) return false;
+    if (typeof isMemberActive === 'function') return isMemberActive(m, nowTs);
+    return !m.disconnectedAt;
+  });
+  const activeIds = new Set(activeMembers.map(m => m.id));
+  const membersCount = Math.max(2, activeMembers.length);
+
+  const votesMap = intro.votes || {};
+  const votesCount = Object.keys(votesMap).filter(uid => votesMap[uid] && (activeIds.size === 0 || activeIds.has(uid))).length;
+  const myVoted = Boolean(votesMap[net.myId]);
+
   chaosRuntime.introFlyActive = true;
-  chaosRuntime.introEndAt = intro.endAt || (Date.now() + 10000);
+  chaosRuntime.introEndAt = Number(intro.endAt) || (nowTs + 10000);
+  chaosRuntime.introVotesCount = votesCount;
+  chaosRuntime.introMembersCount = membersCount;
+  chaosRuntime.introMyVoted = myVoted;
   banner.classList.remove('hidden');
 
-  const membersCount = Object.keys(roomData.members || {}).length || 2;
-  const votesMap = intro.votes || {};
-  const votesCount = Object.keys(votesMap).length;
-  const myVoted = Boolean(votesMap[net.myId]);
+  if (votesCount >= membersCount && (chaosRuntime.introEndAt - nowTs) > 3200 && !chaosRuntime.introSkipShortened) {
+    chaosRuntime.introSkipShortened = true;
+    const shortenedEnd = nowTs + 3000;
+    chaosRuntime.introEndAt = shortenedEnd;
+    rtdb.ref('rooms/' + net.roomCode + '/chaosIntro/endAt').set(shortenedEnd).catch(() => {});
+  }
 
   const skipBtn = document.getElementById('btn-chaos-skip-intro');
   const cdEl = document.getElementById('chaos-intro-countdown');
@@ -420,12 +455,12 @@ function handleChaosIntroSync(roomData) {
 
   const updateIntroFrame = () => {
     const now = Date.now();
-    const remMs = Math.max(0, (intro.endAt || 0) - now);
+    const remMs = Math.max(0, chaosRuntime.introEndAt - now);
     const remSec = Math.ceil(remMs / 1000);
     const inFinalThree = remSec <= 3;
 
     if (inFinalThree && remSec >= 1 && remSec <= 3) {
-      const introBeep = 'intro_' + (intro.endAt || 0) + '_' + remSec;
+      const introBeep = 'intro_' + chaosRuntime.introEndAt + '_' + remSec;
       if (chaosRuntime.lastBeepKey !== introBeep) {
         chaosRuntime.lastBeepKey = introBeep;
         playCountdownBeep(remSec);
@@ -433,10 +468,10 @@ function handleChaosIntroSync(roomData) {
     }
 
     if (skipBtn) {
-      skipBtn.disabled = myVoted || inFinalThree;
+      skipBtn.disabled = chaosRuntime.introMyVoted || inFinalThree;
       skipBtn.textContent = inFinalThree
         ? 'ОТМЕНА НЕДОСТУПНА'
-        : ('⏩ ПРОПУСТИТЬ (' + votesCount + '/' + membersCount + ')');
+        : ('⏩ ПРОПУСТИТЬ (' + chaosRuntime.introVotesCount + '/' + chaosRuntime.introMembersCount + ')');
     }
 
     if (cdEl) {
@@ -459,10 +494,6 @@ function handleChaosIntroSync(roomData) {
       launchChaosMatchAfterIntro().finally(() => { net.restarting = false; });
     }
   };
-
-  if (net.isHost && votesCount >= membersCount && ((intro.endAt || 0) - Date.now()) > 3200) {
-    rtdb.ref('rooms/' + net.roomCode + '/chaosIntro/endAt').set(Date.now() + 3000).catch(() => {});
-  }
 
   updateIntroFrame();
   if (!chaosRuntime.introInterval) {
