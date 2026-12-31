@@ -85,6 +85,9 @@ function resetTurn(diceCount = 5) {
 
 function startGame() {
   state.gameVariant = 'classic';
+  state.jokerRule = true;
+  state.turnTimeLimit = 0;
+  state.classicTurnDeadline = 0;
   state.chaosEvents = Array.of();
   state.chaosRedCell = '';
   state.chaosFlipDeg = 0;
@@ -180,7 +183,15 @@ function selectCategory(categoryId, forceZero = false) {
   const burned = Array.isArray(player.burnedCats) ? player.burnedCats : Array.of();
   if (typeof player.scores[categoryId] === 'number' || burned.includes(categoryId)) return;
 
-  const isBonusYahtzee = !forceZero && calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50;
+  if (!forceZero && typeof getJokerAllowedCategories === 'function') {
+    const allowed = getJokerAllowedCategories(player, state.dice);
+    if (allowed && !allowed.includes(categoryId)) {
+      showToast('🃏 Правило Джокера: выберите разрешённую ячейку');
+      return;
+    }
+  }
+
+  const isBonusYahtzee = !forceZero && state.jokerRule && calculateScore('yahtzee', state.dice) === 50 && player.scores.yahtzee === 50;
   if (isBonusYahtzee) {
     player.yahtzeeBonus += 100;
   }
@@ -250,12 +261,15 @@ function finalizeAdvanceTurn(nextPlayerIdx, nextRound, maxRounds, chaosActive) {
     state.chaosRedCell = turnRoll.redCell;
     state.chaosFlipDeg = turnRoll.flipDeg;
     state.chaosTurnDeadline = Date.now() + 10000;
+    state.classicTurnDeadline = 0;
     diceCount = turnRoll.diceCount;
   } else {
     state.chaosEvents = Array.of();
     state.chaosRedCell = '';
     state.chaosFlipDeg = 0;
     state.chaosTurnDeadline = 0;
+    const lim = Number(state.turnTimeLimit) || 0;
+    state.classicTurnDeadline = (state.mode === 'online' && lim > 0) ? (Date.now() + lim * 1000) : 0;
   }
 
   resetTurn(diceCount);
@@ -264,6 +278,35 @@ function finalizeAdvanceTurn(nextPlayerIdx, nextRound, maxRounds, chaosActive) {
   showToast(nextMsg);
   state.lastActionId = net.myId + '_' + Date.now();
   if (state.mode === 'online') broadcastState(false, nextMsg);
+}
+
+function buildFinalSummaryTableHtml() {
+  const totals = state.players.map(p => getPlayerTotals(p));
+  let head = '<tr><th class="col-combo">КОМБИНАЦИЯ</th>';
+  state.players.forEach(p => {
+    const hex = (p.color && p.color.hex) ? p.color.hex : '#3B82F6';
+    head += '<th><span class="player-color-dot" style="background:' + hex + '"></span>' + p.name + '</th>';
+  });
+  head += '</tr>';
+
+  let body = '';
+  CATEGORIES.forEach(cat => {
+    body += '<tr><td class="col-combo">' + cat.name + '</td>';
+    state.players.forEach(p => {
+      const burned = Array.isArray(p.burnedCats) && p.burnedCats.includes(cat.id);
+      const val = p.scores ? p.scores[cat.id] : undefined;
+      if (burned) body += '<td class="burned-cell">🔥</td>';
+      else if (typeof val === 'number') body += '<td class="filled">' + (val === 0 ? '✕' : val) + '</td>';
+      else body += '<td>—</td>';
+    });
+    body += '</tr>';
+  });
+
+  body += '<tr class="subtotal-row"><td class="col-combo">Бонус (+35)</td>' + totals.map(t => '<td>' + (t.bonus > 0 ? '+35' : '0') + '</td>').join('') + '</tr>';
+  body += '<tr class="subtotal-row"><td class="col-combo">Бонус Яхты</td>' + totals.map(t => '<td>' + (t.yahtzeeBonus > 0 ? '+' + t.yahtzeeBonus : '0') + '</td>').join('') + '</tr>';
+  body += '<tr class="total-row"><td class="col-combo">ИТОГО</td>' + totals.map(t => '<td>' + t.grandTotal + '</td>').join('') + '</tr>';
+
+  return '<div class="table-wrapper" style="margin-bottom:14px;max-height:42vh;overflow:auto;border:2px solid var(--border-color);border-radius:16px;"><table class="score-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
 }
 
 function endGame() {
@@ -297,6 +340,11 @@ function endGame() {
     row.append(left, right);
     box.appendChild(row);
   });
+
+  const finalTableWrap = document.getElementById('gameover-final-table');
+  if (finalTableWrap) {
+    finalTableWrap.innerHTML = buildFinalSummaryTableHtml();
+  }
 
   document.getElementById('modal-gameover').classList.add('active');
   if (typeof grantOnlineMatchRewards === 'function') {
