@@ -17,7 +17,8 @@ const chaosRuntime = {
   autoZeroLock: '',
   classicAutoLock: '',
   introFlyActive: false,
-  introEndAt: 0
+  introEndAt: 0,
+  lastBeepKey: ''
 };
 
 function isChaosGame() {
@@ -38,6 +39,13 @@ function getChaosDieScale() {
   return (window.innerWidth <= 820) ? 0.5 : (1 / 3);
 }
 
+function playCountdownBeep(secVal) {
+  if (secVal !== 3 && secVal !== 2 && secVal !== 1) return;
+  if (typeof sound !== 'undefined' && sound.playTone) {
+    sound.playTone(secVal === 1 ? 880 : 620, 'sine', 0.14, 0.22);
+    if (sound.vibrate) sound.vibrate(25);
+  }
+}
 
 function rollChaosTurnEvents(roundNum, activePlayer) {
   const pool = Array.of(...CHAOS_EVENTS);
@@ -82,6 +90,7 @@ function clearChaosTimers() {
   if (chaosRuntime.introInterval) { clearInterval(chaosRuntime.introInterval); chaosRuntime.introInterval = null; }
   if (chaosRuntime.turnInterval) { clearInterval(chaosRuntime.turnInterval); chaosRuntime.turnInterval = null; }
   chaosRuntime.introFlyActive = false;
+  chaosRuntime.lastBeepKey = '';
   clearChaosSwarm();
 }
 
@@ -93,7 +102,6 @@ function clearChaosSwarm() {
   });
   chaosRuntime.swarmMeshes = Array.of();
 }
-
 
 function ensureChaosSwarm() {
   if (!scene3d.ready || !scene3d.scene) return;
@@ -179,7 +187,6 @@ function tickChaosScene3DEffects(dt, sec) {
   }
 }
 
-
 function renderChaosHudAndTimers() {
   const hud = document.getElementById('chaos-hud-bar');
   const timerPill = document.getElementById('chaos-turn-timer');
@@ -255,6 +262,14 @@ function updateMatchCountdownTick() {
     timerPill.textContent = '⏱ ' + remSec + ' с';
     timerPill.classList.toggle('is-urgent', remSec <= 3);
 
+    if (remSec >= 1 && remSec <= 3 && deadline > 0 && state.round <= 7) {
+      const beepKey = 'ch_' + state.round + '_' + state.currentPlayerIndex + '_' + deadline + '_' + remSec;
+      if (chaosRuntime.lastBeepKey !== beepKey) {
+        chaosRuntime.lastBeepKey = beepKey;
+        playCountdownBeep(remSec);
+      }
+    }
+
     if (remSec <= 0 && deadline > 0 && isMyTurn() && !state.chaosBurnPauseUntil) {
       const lockKey = state.round + '_' + state.currentPlayerIndex + '_' + deadline;
       if (chaosRuntime.autoZeroLock !== lockKey) {
@@ -271,7 +286,15 @@ function updateMatchCountdownTick() {
     const deadline = state.classicTurnDeadline;
     const remSec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     timerPill.textContent = '⏱ ' + remSec + ' с';
-    timerPill.classList.toggle('is-urgent', remSec <= 5);
+    timerPill.classList.toggle('is-urgent', remSec <= 3);
+
+    if (remSec >= 1 && remSec <= 3 && state.round <= 13) {
+      const beepKey = 'cl_' + state.round + '_' + state.currentPlayerIndex + '_' + deadline + '_' + remSec;
+      if (chaosRuntime.lastBeepKey !== beepKey) {
+        chaosRuntime.lastBeepKey = beepKey;
+        playCountdownBeep(remSec);
+      }
+    }
 
     if (remSec <= 0 && isMyTurn() && state.round <= 13) {
       const lockKey = 'cl_' + state.round + '_' + state.currentPlayerIndex + '_' + deadline;
@@ -282,7 +305,6 @@ function updateMatchCountdownTick() {
     }
   }
 }
-
 
 function triggerClassicTimeoutAutoPick() {
   if (isChaosGame() || !isMyTurn()) return;
@@ -344,9 +366,8 @@ function startMatchTimersLoop() {
   chaosRuntime.turnInterval = setInterval(() => {
     if (!document.getElementById('screen-game')?.classList.contains('active')) return;
     updateMatchCountdownTick();
-  }, 250);
+  }, 200);
 }
-
 
 async function voteSkipChaosIntro() {
   if (!net.roomCode || !net.myId) return;
@@ -360,10 +381,12 @@ function handleChaosIntroSync(roomData) {
   if (!banner) return;
 
   const intro = roomData.chaosIntro;
+  const wasIntroActive = document.body.classList.contains('chaos-intro-active');
   if (!intro || roomData.status !== 'chaos_intro') {
     banner.classList.add('hidden');
     chaosRuntime.introFlyActive = false;
     document.body.classList.remove('chaos-intro-active');
+    if (wasIntroActive && typeof syncScene3DDice === 'function') syncScene3DDice(false);
     if (chaosRuntime.introInterval) {
       clearInterval(chaosRuntime.introInterval);
       chaosRuntime.introInterval = null;
@@ -400,6 +423,14 @@ function handleChaosIntroSync(roomData) {
     const remMs = Math.max(0, (intro.endAt || 0) - now);
     const remSec = Math.ceil(remMs / 1000);
     const inFinalThree = remSec <= 3;
+
+    if (inFinalThree && remSec >= 1 && remSec <= 3) {
+      const introBeep = 'intro_' + (intro.endAt || 0) + '_' + remSec;
+      if (chaosRuntime.lastBeepKey !== introBeep) {
+        chaosRuntime.lastBeepKey = introBeep;
+        playCountdownBeep(remSec);
+      }
+    }
 
     if (skipBtn) {
       skipBtn.disabled = myVoted || inFinalThree;
@@ -438,7 +469,6 @@ function handleChaosIntroSync(roomData) {
     chaosRuntime.introInterval = setInterval(updateIntroFrame, 200);
   }
 }
-
 
 async function launchChaosMatchAfterIntro() {
   if (!net.isHost || !net.roomCode) return;
@@ -516,5 +546,4 @@ async function grantChaosDailyBonusIfEligible(boxEl) {
     );
   }
 }
-
 
