@@ -51,7 +51,7 @@ const HUB_PALETTES = {
 };
 
 const HUB_CAM_TARGETS = {
-  play: { pos: Array.of(0, 4.0, 6.6), look: Array.of(0, 0.6, 0.5) },
+  play: { pos: Array.of(0, 4.0, 6.6), look: Array.of(0, 0.6, 0.2) },
   shop: { pos: Array.of(-12.0, 4.8, 10.6), look: Array.of(-15.5, 1.35, 3.0) },
   profile: { pos: Array.of(16.0, 3.1, 6.8), look: Array.of(16.0, 0.45, 0.2) },
   preview: { pos: Array.of(16.0, 3.3, 6.4), look: Array.of(16.0, 0.45, 0.2) }
@@ -89,10 +89,10 @@ function getHubCubeMaterials(skinKey, themeName) {
 
 function buildHubPlayZone(pal) {
   const g = new THREE.Group();
-  const seaGeo = new THREE.PlaneGeometry(260, 260);
+  const seaGeo = new THREE.PlaneGeometry(140, 120);
   seaGeo.rotateX(-Math.PI / 2);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
-  sea.position.set(0, -0.85, -30);
+  sea.position.set(0, -0.85, -18);
   g.add(sea);
 
   const plankMatA = new THREE.MeshBasicMaterial({ color: pal.plankA });
@@ -100,7 +100,7 @@ function buildHubPlayZone(pal) {
   const plankGeo = new THREE.BoxGeometry(5.2, 0.26, 0.96);
 
   let idx = 0;
-  for (let z = -38.0; z <= 6.5; z += 0.96) {
+  for (let z = -55.0; z <= 1.6; z += 0.96) {
     const plank = new THREE.Mesh(plankGeo, idx % 2 === 0 ? plankMatA : plankMatB);
     plank.position.set(0, 0.12, z);
     g.add(plank);
@@ -109,25 +109,29 @@ function buildHubPlayZone(pal) {
 
   const pilingMat = new THREE.MeshBasicMaterial({ color: pal.piling });
   const postGeo = new THREE.CylinderGeometry(0.18, 0.2, 1.5, 6);
-  for (let z = -36.0; z <= 6.5; z += 3.8) {
-    const pL = new THREE.Mesh(postGeo, pilingMat);
-    pL.position.set(-2.45, -0.32, z);
-    const pR = new THREE.Mesh(postGeo, pilingMat);
-    pR.position.set(2.45, -0.32, z);
-    g.add(pL, pR);
-  }
+  Array.of(
+    Array.of(-2.45, -18.0), Array.of(2.45, -18.0),
+    Array.of(-2.45, -11.5), Array.of(2.45, -11.5),
+    Array.of(-2.45, -5.0), Array.of(2.45, -5.0),
+    Array.of(-2.45, -1.6), Array.of(2.45, -1.6),
+    Array.of(-2.45, 1.5), Array.of(2.45, 1.5)
+  ).forEach(pt => {
+    const post = new THREE.Mesh(postGeo, pilingMat);
+    post.position.set(pt.at(0), -0.32, pt.at(1));
+    g.add(post);
+  });
 
   const ropeMat = new THREE.MeshBasicMaterial({ color: pal.accent });
-  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 44.5), ropeMat);
-  railLeft.position.set(-2.45, 0.44, -15.8);
-  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 44.5), ropeMat);
-  railRight.position.set(2.45, 0.44, -15.8);
+  const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 56.6), ropeMat);
+  railLeft.position.set(-2.45, 0.44, -26.7);
+  const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 56.6), ropeMat);
+  railRight.position.set(2.45, 0.44, -26.7);
 
   const heroDie = new THREE.Mesh(
     new THREE.BoxGeometry(1.18, 1.18, 1.18),
     getHubCubeMaterials('classic', 'dark')
   );
-  heroDie.position.set(0, 0.84, 0.4);
+  heroDie.position.set(0, 0.84, 0.72);
   heroDie.rotation.set(0, 0.48, 0);
 
   g.add(railLeft, railRight, heroDie);
@@ -137,10 +141,10 @@ function buildHubPlayZone(pal) {
 
 function buildHubShopZone(pal) {
   const g = new THREE.Group();
-  const seaGeo = new THREE.PlaneGeometry(260, 260);
+  const seaGeo = new THREE.PlaneGeometry(100, 80);
   seaGeo.rotateX(-Math.PI / 2);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshBasicMaterial({ color: pal.water }));
-  sea.position.set(-15.5, -0.85, -24.0);
+  sea.position.set(-15.5, -0.85, 2.0);
   g.add(sea);
 
   const plankMatA = new THREE.MeshBasicMaterial({ color: pal.plankA });
@@ -148,7 +152,7 @@ function buildHubShopZone(pal) {
   const plankGeo = new THREE.BoxGeometry(8.4, 0.26, 0.96);
 
   let idx = 0;
-  for (let z = -32.0; z <= 7.5; z += 0.96) {
+  for (let z = -35.0; z <= 7.5; z += 0.96) {
     const plank = new THREE.Mesh(plankGeo, idx % 2 === 0 ? plankMatA : plankMatB);
     plank.position.set(-15.5, 0.12, z);
     g.add(plank);
@@ -303,7 +307,7 @@ function initHubScene3D() {
 
   hub3d.scene = new THREE.Scene();
   hub3d.scene.background = new THREE.Color(pal.bg);
-  hub3d.camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 200);
+  hub3d.camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
   hub3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   hub3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   hub3d.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -479,7 +483,7 @@ function loopHubScene3D(now) {
     const ang = Math.sin(sec * 0.24) * yawLimit;
     const rad = 6.6;
     hub3d.targetCamPos.set(Math.sin(ang) * rad, 4.0, Math.cos(ang) * rad);
-    hub3d.targetCamLook.set(0, 0.6, 0.5);
+    hub3d.targetCamLook.set(0, 0.6, 0.2);
   } else if (hub3d.previewActive) {
     const cfg = HUB_CAM_TARGETS.preview;
     const lx = cfg.look.at(0), ly = cfg.look.at(1), lz = cfg.look.at(2);
