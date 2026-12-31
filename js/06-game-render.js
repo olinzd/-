@@ -43,6 +43,7 @@ function isPlayerProfileClickable(playerObj) {
   return playerObj.peerId.length > 0 && !playerObj.peerId.startsWith('guest_');
 }
 
+
 function renderDice(animate = false) {
   const isPhys = state.mode === 'physical';
   if (!isPhys && typeof syncScene3DDice === 'function') syncScene3DDice(animate);
@@ -57,7 +58,7 @@ function renderDice(animate = false) {
       container.style.display = 'none';
     } else {
       container.style.display = 'block';
-      container.style.height = '196px';
+      container.style.height = '176px';
     }
     return;
   }
@@ -203,6 +204,7 @@ function applyColumnWidths(table) {
   colAnimRaf = requestAnimationFrame(step);
 }
 
+
 function getFireSizePx(total) {
   if (total < 30) return 0;
   return Math.round(Math.min(54, 20 + (total - 30) * 0.14));
@@ -261,6 +263,7 @@ function createTotalScoreDisplay(total, prevTotal) {
   }
   return wrap;
 }
+
 
 function createRow(cellsData, rowClass = '') {
   const tr = document.createElement('tr');
@@ -338,50 +341,66 @@ function createRow(cellsData, rowClass = '') {
 }
 
 
-function buildCategoryRow(cat, totals) {
-  const cells = Array.of({ text: cat.name, className: 'col-combo' });
+function buildCategoryRow(cat) {
+  const isRedTarget = typeof isChaosGame === 'function' && isChaosGame() && state.chaosRedCell === cat.id;
+  const labelText = isRedTarget ? ('🟥 ' + cat.name + ' (x1.5)') : cat.name;
+  const labelCls = 'col-combo' + (isRedTarget ? ' chaos-red-label' : '');
+  const cells = Array.of({ text: labelText, className: labelCls });
+
   state.players.forEach((player, pIdx) => {
     const isActivePlayer = pIdx === state.currentPlayerIndex;
     const isOffline = state.mode === 'online' && player.peerId && state.onlineIds && !state.onlineIds.has(player.peerId);
+    const burned = Array.isArray(player.burnedCats) ? player.burnedCats : Array.of();
+    const isBurned = burned.includes(cat.id);
+    const isFreshBurn = Array.isArray(state.justBurnedCats) && state.justBurnedCats.includes(cat.id);
+
     const val = player.scores ? player.scores[cat.id] : undefined;
     const isFilled = typeof val === 'number';
     const isZero = isFilled && val === 0;
     const cellKey = pIdx + '_' + cat.id;
     const isFresh = state.lastScoredCell === cellKey;
     const isLastMove = state.lastMoveCell === cellKey;
+    const inBurnPause = Boolean(state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil);
 
     let display = '—', cls = 'score-cell';
     if (isActivePlayer && !isOffline) cls += ' active-col-cell';
     if (isOffline) cls += ' offline-col-cell';
     let catIdToBind = null;
 
-    if (isFilled) {
+    if (isBurned) {
+      display = '🔥';
+      cls += ' burned-cell' + (isFreshBurn ? ' burn-flash' : '');
+    } else if (isFilled) {
       display = isZero ? '✕' : String(val);
       cls += ' filled';
       if (isZero) cls += ' zero-filled';
       if (isFresh) cls += ' score-pop fresh-hatch';
       if (isLastMove) cls += ' last-move-cell';
-    } else if (isActivePlayer && state.hasRolledThisTurn && !isOffline) {
+    } else if (isActivePlayer && state.hasRolledThisTurn && !isOffline && !inBurnPause) {
       if (typeof isMyTurn === 'function' && isMyTurn()) {
         const pot = calculateScore(cat.id, state.dice);
         display = state.showHints ? String(pot) : '•';
         if (state.showHints) cls += pot > 0 ? ' available' : ' zero-option';
+        if (isRedTarget) cls += ' chaos-red-cell';
         catIdToBind = cat.id;
       } else {
         display = '…';
       }
+    } else if (isRedTarget && isActivePlayer && !isFilled) {
+      cls += ' chaos-red-cell';
     }
     cells.push({ text: display, className: cls, catId: catIdToBind, hasCross: isZero });
   });
   return createRow(cells);
 }
 
+
 function buildPlayersVisualSignature() {
   return state.players.map((p, idx) => {
     const isOffline = state.mode === 'online' && p.peerId && state.onlineIds && !state.onlineIds.has(p.peerId);
     const eq = p.equipped || {};
     const cHex = (p.color && p.color.hex) ? p.color.hex : '';
-    return [idx, p.name, p.peerId || '', cHex, isOffline ? 1 : 0, eq.nickEffect || '', eq.fxVariant || '', eq.nickEmoji || '', eq.emVariant || ''].join(':');
+    return Array.of(idx, p.name, p.peerId || '', cHex, isOffline ? 1 : 0, eq.nickEffect || '', eq.fxVariant || '', eq.nickEmoji || '', eq.emVariant || '').join(':');
   }).join('|');
 }
 
@@ -427,12 +446,12 @@ function renderScoreTable() {
   const colsCount = state.players.length + 1;
 
   tbody.appendChild(createRow(Array.of({ text: 'Верхняя секция (бонус +35 от 63 очков)', colSpan: colsCount }), 'section-row'));
-  CATEGORIES.filter(c => c.section === 'upper').forEach(cat => tbody.appendChild(buildCategoryRow(cat, totals)));
+  CATEGORIES.filter(c => c.section === 'upper').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
   tbody.appendChild(createRow(Array.of({ text: 'Промежуточный итог', className: 'col-combo' }, ...totals.map(t => ({ text: t.upperSum + ' / 63' }))), 'subtotal-row'));
   tbody.appendChild(createRow(Array.of({ text: 'Бонус (+35)', className: 'col-combo' }, ...totals.map(t => ({ text: t.bonus > 0 ? '+35' : '0' }))), 'subtotal-row'));
 
   tbody.appendChild(createRow(Array.of({ text: 'Нижняя секция (комбинации)', colSpan: colsCount }), 'section-row'));
-  CATEGORIES.filter(c => c.section === 'lower').forEach(cat => tbody.appendChild(buildCategoryRow(cat, totals)));
+  CATEGORIES.filter(c => c.section === 'lower').forEach(cat => tbody.appendChild(buildCategoryRow(cat)));
   tbody.appendChild(createRow(Array.of({ text: 'Бонус за повторную Яхту', className: 'col-combo' }, ...totals.map(t => ({ text: t.yahtzeeBonus > 0 ? '+' + t.yahtzeeBonus : '0' }))), 'subtotal-row'));
 
   const totalTr = document.createElement('tr');
@@ -456,6 +475,7 @@ function renderScoreTable() {
   totals.forEach((t, idx) => { state.prevTotals[idx] = t.grandTotal; });
   state.lastScoredCell = '';
 }
+
 
 function renderMobileBottomDock(totals, sig) {
   const dock = document.getElementById('mobile-bottom-dock');
@@ -544,14 +564,18 @@ function updateRollControls() {
     nameEl.style.color = (activePlayer.color && activePlayer.color.hex) ? activePlayer.color.hex : '';
   }
 
+  const maxRounds = typeof getChaosMaxRounds === 'function' ? getChaosMaxRounds() : 13;
   const roundEl = document.getElementById('current-round');
-  if (roundEl) roundEl.textContent = String(Math.min(13, state.round));
+  if (roundEl) roundEl.textContent = String(Math.min(maxRounds, state.round));
+  const maxRoundEl = document.getElementById('max-round-label');
+  if (maxRoundEl) maxRoundEl.textContent = String(maxRounds);
 
   const rollBtn = document.getElementById('btn-roll');
   const rollText = document.getElementById('roll-status-badge');
   const myTurn = typeof isMyTurn === 'function' ? isMyTurn() : true;
   const isPhys = state.mode === 'physical';
-  const canRoll = myTurn && !isPhys && state.rollsLeft > 0 && state.round <= 13;
+  const inBurnPause = Boolean(state.chaosBurnPauseUntil && Date.now() < state.chaosBurnPauseUntil);
+  const canRoll = myTurn && !isPhys && !inBurnPause && state.rollsLeft > 0 && state.round <= maxRounds;
 
   if (rollBtn) {
     rollBtn.disabled = !canRoll;
@@ -559,7 +583,8 @@ function updateRollControls() {
   }
   if (rollText) {
     const used = 3 - state.rollsLeft;
-    if (isPhys) rollText.textContent = 'РЕЖИМ ЖИВЫХ КОСТЕЙ';
+    if (inBurnPause) rollText.textContent = '🔥 СГОРАНИЕ ЯЧЕЕК...';
+    else if (isPhys) rollText.textContent = 'РЕЖИМ ЖИВЫХ КОСТЕЙ';
     else if (!myTurn) rollText.textContent = 'ХОД СОПЕРНИКА...';
     else if (state.rollsLeft > 0) rollText.textContent = 'БРОСОК ' + used + ' ИЗ 3 • НАЖМИ';
     else rollText.textContent = 'ВЫБЕРИ СТРОКУ В ТАБЛИЦЕ';
@@ -570,6 +595,7 @@ function updateRollControls() {
     if (!myTurn) hintEl.textContent = 'Ожидайте хода соперника';
     else if (!state.hasRolledThisTurn) hintEl.textContent = isPhys ? 'Бросьте настоящие кости и выставьте их грани' : 'Нажмите на плашку броска ниже';
     else if (isPhys) hintEl.textContent = 'Выставьте грани кубиков стрелками или колёсиком и выберите строку';
+    else if (typeof hasChaosEvent === 'function' && hasChaosEvent('no_hold')) hintEl.textContent = '🚫 Ивент «Нет холда» — фиксировать кости нельзя!';
     else if (state.rollsLeft > 0) hintEl.textContent = 'Нажмите на нужные кубики для ХОЛДа или запишите очки';
     else hintEl.textContent = 'Броски закончились — выберите комбинацию в таблице';
   }
@@ -579,4 +605,7 @@ function renderAll(animate = false) {
   updateRollControls();
   renderDice(animate);
   renderScoreTable();
+  if (typeof renderChaosHudAndTimers === 'function') renderChaosHudAndTimers();
 }
+
+
