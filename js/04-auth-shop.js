@@ -114,6 +114,11 @@ function updateShopAccessLock() {
 }
 
 function updateActiveGameBadges(count) {
+  window._awayActiveRoomsCount = Math.max(0, Number(count) || 0);
+  if (typeof refreshProfileCombinedBadge === 'function') {
+    refreshProfileCombinedBadge();
+    return;
+  }
   const show = count > 0;
   Array.of('pc-profile-active-badge', 'ios-profile-active-badge').forEach(id => {
     const el = document.getElementById(id);
@@ -152,7 +157,7 @@ async function renderProfileActiveGames() {
       const rData = snap.val() || {};
       const gsPlayers = (rData.gameState && Array.isArray(rData.gameState.players)) ? rData.gameState.players : Array.of();
       const inMembers = Boolean(rData.members && rData.members[myUid]);
-      const inGame = rData.status === 'playing' && gsPlayers.some(pl => pl && pl.peerId === myUid);
+      const inGame = (rData.status === 'playing' || rData.status === 'chaos_intro') && gsPlayers.some(pl => pl && pl.peerId === myUid);
 
       if (!inMembers && !inGame) {
         rtdb.ref('users/' + myUid + '/activeRooms/' + code).remove().catch(() => {});
@@ -487,4 +492,3 @@ fbAuth.onAuthStateChanged((user) => {
     renderProfileUI();
   }
 });
-
