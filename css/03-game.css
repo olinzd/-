@@ -297,7 +297,7 @@
     flex: 1 1 0%;
     min-height: 0;
     width: 100%;
-    padding: 8px 8px calc(76px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 8px calc(92px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior-y: contain;
@@ -312,8 +312,12 @@
   #screen-game .table-wrapper { overflow-x: visible; }
   #screen-game .score-table { width: 100%; max-width: 100%; }
   #screen-game .score-table th,
-  #screen-game .score-table td { padding: 6px 4px; font-size: 12px; }
-  #screen-game .score-table .col-combo { padding-left: 8px; }
+  #screen-game .score-table td {
+    padding: 11px 6px;
+    font-size: 13.5px;
+    height: 42px;
+  }
+  #screen-game .score-table .col-combo { padding-left: 10px; }
   #screen-game .mobile-bottom-dock {
     pointer-events: auto;
     display: flex;
@@ -322,10 +326,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    min-height: 72px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
     background: var(--bg-elevated);
-    border-top: 2px solid var(--border-strong);
-    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.4);
+    border-top: 2.5px solid var(--border-strong);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
     z-index: 60;
     gap: 0;
   }
@@ -333,12 +338,12 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 0 8px;
-    border-right: 1.5px solid var(--border-color);
-    font-size: 10px;
+    padding: 0 10px;
+    border-right: 2px solid var(--border-color);
+    font-size: 11.5px;
     font-weight: 800;
     color: var(--text-secondary);
-    line-height: 1.3;
+    line-height: 1.35;
     flex-shrink: 0;
   }
   .dock-players { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1 1 auto; min-width: 0; }
@@ -347,23 +352,29 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 2px 4px;
+    padding: 4px 6px;
     border-right: 1px solid var(--border-color);
     min-width: 0;
+    gap: 2px;
   }
   .dock-player-col:last-child { border-right: none; }
-  .dock-player-col.active { background: rgba(79, 125, 243, 0.18); border-radius: 8px; }
+  .dock-player-col.active { background: rgba(79, 125, 243, 0.22); border-radius: 10px; }
   .dock-player-name {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    font-size: 11.5px;
+    gap: 5px;
+    font-size: 13.5px;
     font-weight: 800;
     width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .dock-player-score { font-family: 'Days One', sans-serif; font-size: 14px; color: var(--text-primary); line-height: 1.2; }
+  .dock-player-score {
+    font-family: 'Days One', sans-serif;
+    font-size: 18px;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
 }
