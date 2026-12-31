@@ -23,6 +23,19 @@
   <div id="confetti-layer" class="confetti-layer"></div>
   <div id="reactions-layer" class="reactions-layer"></div>
   <div id="hub-3d-bg" class="hub-3d-bg"></div>
+  <div id="hub-blur-veil" class="hub-blur-veil"></div>
+
+  <header id="mob-hub-topbar" class="mob-hub-topbar">
+    <div class="mob-hub-brand" data-nav-tab="play">
+      <img src="logo.svg" alt="Яхта">
+      <span>ЯХТА</span>
+    </div>
+    <div class="play-mob-actions">
+      <button type="button" id="btn-mob-hub-trades" class="btn btn-secondary btn-sm hidden">🔄 <span id="mob-hub-trades-badge" class="nav-notif-badge hidden">0</span></button>
+      <button type="button" id="btn-mob-hub-friends" class="btn btn-secondary btn-sm hidden">👥 ДРУЗЬЯ <span id="mob-hub-friends-badge" class="nav-notif-badge hidden">0</span></button>
+      <button type="button" id="btn-rules" class="btn btn-secondary btn-sm">📖 ПРАВИЛА</button>
+    </div>
+  </header>
 
   <div id="scene-preview-hud" class="scene-preview-hud hidden">
     <div class="preview-hover-zone preview-hover-zone-left">
@@ -69,6 +82,7 @@
         <button type="button" id="btn-pc-settings" class="icon-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
     </header>
+
     <main id="screen-setup" class="screen active">
       <section id="view-shop" class="hub-view">
         <div class="mob-shop-header">
@@ -105,11 +119,6 @@
             <div class="hero-header pc-only-block">
               <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
               <p class="hero-subtitle">От 2 до 8 игроков</p>
-            </div>
-            <div class="play-mob-actions">
-              <button type="button" id="btn-mob-hub-trades" class="btn btn-secondary btn-sm mob-only-btn hidden">🔄 <span id="mob-hub-trades-badge" class="nav-notif-badge hidden">0</span></button>
-              <button type="button" id="btn-mob-hub-friends" class="btn btn-secondary btn-sm mob-only-btn hidden">👥 ДРУЗЬЯ <span id="mob-hub-friends-badge" class="nav-notif-badge hidden">0</span></button>
-              <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
             </div>
           </div>
 
@@ -462,6 +471,7 @@
       </div>
     </div>
   </div>
+
   <div id="modal-case-luck" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -506,6 +516,7 @@
       </div>
     </div>
   </div>
+
   <div id="modal-rules" class="modal-backdrop">
     <div class="modal-card wide">
       <div class="modal-header">
