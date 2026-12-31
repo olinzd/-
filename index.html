@@ -33,7 +33,6 @@
     </div>
     <button type="button" id="btn-preview-roll" class="btn btn-primary btn-lg preview-roll-btn">🎲 КИНУТЬ</button>
   </div>
-
   <div id="chaos-intro-banner" class="chaos-intro-banner hidden">
     <div style="font-family:'Days One',sans-serif;font-size:18px;color:#FACC15;">🌀 РЕЖИМ «ХАОС»</div>
     <p id="chaos-intro-sub" class="dice-hint" style="margin:6px 0;">7 раундов • 10 сек на ход • Сгорание ячеек и ивенты!</p>
@@ -101,47 +100,48 @@
       </section>
 
       <section id="view-play" class="hub-view active">
-        <div class="play-top-bar">
-          <div class="hero-header pc-only-block">
-            <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
-            <p class="hero-subtitle">От 2 до 8 игроков</p>
+        <div class="play-left-column">
+          <div class="play-top-bar">
+            <div class="hero-header pc-only-block">
+              <h1 class="hero-title">ВЫБЕРИТЕ РЕЖИМ ИГРЫ</h1>
+              <p class="hero-subtitle">От 2 до 8 игроков</p>
+            </div>
+            <div class="play-mob-actions">
+              <button type="button" id="btn-mob-hub-trades" class="btn btn-secondary btn-sm mob-only-btn hidden">🔄 <span id="mob-hub-trades-badge" class="nav-notif-badge hidden">0</span></button>
+              <button type="button" id="btn-mob-hub-friends" class="btn btn-secondary btn-sm mob-only-btn hidden">👥 ДРУЗЬЯ <span id="mob-hub-friends-badge" class="nav-notif-badge hidden">0</span></button>
+              <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
-            <button type="button" id="btn-mob-hub-trades" class="btn btn-secondary btn-sm mob-only-btn hidden">🔄 <span id="mob-hub-trades-badge" class="nav-notif-badge hidden">0</span></button>
-            <button type="button" id="btn-mob-hub-friends" class="btn btn-secondary btn-sm mob-only-btn hidden">👥 ДРУЗЬЯ <span id="mob-hub-friends-badge" class="nav-notif-badge hidden">0</span></button>
-            <button type="button" id="btn-rules" class="btn btn-secondary btn-sm mob-only-btn">📖 ПРАВИЛА</button>
+
+          <div class="modes-grid">
+            <button type="button" class="mode-tile" data-mode="virtual">
+              <div class="tile-emoji-box">🎲</div>
+              <div class="tile-body">
+                <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
+                <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
+                <p class="tile-desc">Автоматический генератор бросков для игры компанией на одном устройстве.</p>
+              </div>
+            </button>
+
+            <button type="button" class="mode-tile" data-mode="physical">
+              <div class="tile-emoji-box">✋</div>
+              <div class="tile-body">
+                <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
+                <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
+                <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте значения и ведите подсчёт.</p>
+              </div>
+            </button>
+
+            <button type="button" class="mode-tile" data-mode="online">
+              <div class="tile-emoji-box">🌐</div>
+              <div class="tile-body">
+                <span class="tile-badge">МУЛЬТИПЛЕЕР • КЛАССИКА И ХАОС</span>
+                <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
+                <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с разных устройств.</p>
+              </div>
+            </button>
           </div>
-        </div>
-        <div class="modes-grid">
-          <button type="button" class="mode-tile" data-mode="virtual">
-            <div class="tile-emoji-box">🎲</div>
-            <div class="tile-body">
-              <span class="tile-badge">НА ОДНОМ ЭКРАНЕ</span>
-              <h2 class="tile-title">ВИРТУАЛЬНЫЕ КОСТИ</h2>
-              <p class="tile-desc">Автоматический генератор бросков для игры компанией на одном устройстве.</p>
-            </div>
-          </button>
 
-          <button type="button" class="mode-tile" data-mode="physical">
-            <div class="tile-emoji-box">✋</div>
-            <div class="tile-body">
-              <span class="tile-badge">УМНЫЙ БЛОКНОТ</span>
-              <h2 class="tile-title">ЖИВЫЕ КОСТИ</h2>
-              <p class="tile-desc">Бросайте реальные кубики на столе, выставляйте значения и ведите подсчёт.</p>
-            </div>
-          </button>
-
-          <button type="button" class="mode-tile" data-mode="online">
-            <div class="tile-emoji-box">🌐</div>
-            <div class="tile-body">
-              <span class="tile-badge">МУЛЬТИПЛЕЕР • КЛАССИКА И ХАОС</span>
-              <h2 class="tile-title">ОНЛАЙН КОМНАТА</h2>
-              <p class="tile-desc">Создайте комнату по 4-значному коду или ссылке и играйте с разных устройств.</p>
-            </div>
-          </button>
-        </div>
-
-        <div class="news-corner-box">
           <div class="news-feed-section">
             <div class="news-feed-header">
               <h2 class="news-feed-title">📰 НОВОСТИ</h2>
@@ -157,7 +157,6 @@
           </div>
         </div>
       </section>
-
       <section id="view-guest-auth" class="hub-view">
         <div class="profile-stage-wrap">
           <div class="profile-card-box text-center">
@@ -255,7 +254,6 @@
         </div>
       </section>
     </main>
-
     <main id="screen-game" class="screen">
       <div id="stage-3d-bg" class="stage-3d-bg"></div>
       <div class="game-layout">
@@ -278,6 +276,7 @@
               <div id="chaos-turn-timer" class="chaos-timer-pill hidden">⏱ 10 с</div>
               <div class="round-pill">РАУНД <span id="current-round">1</span> / <span id="max-round-label">13</span></div>
               <button type="button" id="btn-game-rules" class="icon-btn-mini" title="Правила">📖</button>
+              <button type="button" id="btn-pc-game-exit" class="btn btn-secondary btn-sm pc-only-flex" title="Выйти в меню">🚪 ВЫЙТИ</button>
             </div>
           </div>
 
@@ -441,7 +440,6 @@
       <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
     </div>
   </div>
-
   <div id="modal-case" class="modal-backdrop">
     <div class="modal-card xwide case-fixed-modal">
       <div class="modal-header">
