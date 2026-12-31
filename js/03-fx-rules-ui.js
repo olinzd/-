@@ -13,23 +13,24 @@ function showToast(msg) {
 }
 
 function checkSpecialCombos() {
-  state.previewIndices = [];
+  state.previewIndices = Array.of();
   if (!state.hasRolledThisTurn || typeof calculateScore !== 'function') {
-    state.highlightedIndices = [];
+    state.highlightedIndices = Array.of();
     return;
   }
 
-  const activePlayer = state.players[state.currentPlayerIndex];
+  const activePlayer = state.players.at(state.currentPlayerIndex);
   const scores = (activePlayer && activePlayer.scores) ? activePlayer.scores : {};
-  const isAvailable = (catId) => typeof scores[catId] !== 'number';
+  const burned = (activePlayer && Array.isArray(activePlayer.burnedCats)) ? activePlayer.burnedCats : Array.of();
+  const isAvailable = (catId) => typeof scores[catId] !== 'number' && !burned.includes(catId);
 
-  const priority = [
+  const priority = Array.of(
     'yahtzee', 'largeStraight', 'smallStraight', 'fullHouse', 'fourKind', 'threeKind',
     'sixes', 'fives', 'fours', 'threes', 'twos', 'ones', 'chance'
-  ];
+  );
 
-  if (calculateScore('yahtzee', state.dice) === 50 && (isAvailable('yahtzee') || scores.yahtzee === 50)) {
-    state.highlightedIndices = Array.of(0, 1, 2, 3, 4);
+  if (calculateScore('yahtzee', state.dice) === 50 && (isAvailable('yahtzee') || (scores.yahtzee === 50 && state.jokerRule))) {
+    state.highlightedIndices = Array.from({ length: state.dice.length }, (_, i) => i);
     const key = 'yahtzee_' + state.dice.join('');
     if (state.lastAnnouncedKey !== key) {
       state.lastAnnouncedKey = key;
@@ -41,11 +42,11 @@ function checkSpecialCombos() {
   }
 
   for (let i = 0; i < priority.length; i++) {
-    const catId = priority[i];
+    const catId = priority.at(i);
     if (!isAvailable(catId)) continue;
     const pts = calculateScore(catId, state.dice);
     if (pts > 0) {
-      state.highlightedIndices = typeof getComboIndices === 'function' ? getComboIndices(catId, state.dice) : [];
+      state.highlightedIndices = typeof getComboIndices === 'function' ? getComboIndices(catId, state.dice) : Array.of();
       if (catId === 'largeStraight') {
         const key = 'ls_' + state.dice.join('');
         if (state.lastAnnouncedKey !== key) {
@@ -56,13 +57,13 @@ function checkSpecialCombos() {
       return;
     }
   }
-  state.highlightedIndices = [];
+  state.highlightedIndices = Array.of();
 }
 
 function launchConfetti() {
   const layer = document.getElementById('confetti-layer');
   if (!layer) return;
-  const colors = ['#EF4444', '#3B82F6', '#22C55E', '#FACC15', '#A855F7', '#EC4899'];
+  const colors = Array.of('#EF4444', '#3B82F6', '#22C55E', '#FACC15', '#A855F7', '#EC4899');
   for (let i = 0; i < 48; i++) {
     const piece = document.createElement('div');
     piece.style.position = 'absolute';
@@ -70,7 +71,7 @@ function launchConfetti() {
     piece.style.top = '-14px';
     piece.style.width = (7 + Math.random() * 6) + 'px';
     piece.style.height = (7 + Math.random() * 6) + 'px';
-    piece.style.backgroundColor = colors[i % colors.length];
+    piece.style.backgroundColor = colors.at(i % colors.length);
     piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
     piece.style.opacity = '0.95';
     piece.style.transition = 'transform ' + (1.4 + Math.random() * 1.1) + 's cubic-bezier(0.22, 1, 0.36, 1), opacity 1.8s ease';
@@ -87,38 +88,42 @@ function launchConfetti() {
   }
 }
 
-const HOW_TO_PLAY_STEPS = [
+const HOW_TO_PLAY_STEPS = Array.of(
   {
     title: '1. Цель партии — 13 раундов',
-    desc: 'В каждой партии ровно 13 раундов. За каждый ход вы обязаны записать результат в одну из 13 свободных строк таблицы. Если ни одна комбинация не подошла — придётся записать 0 в любую свободную ячейку.',
+    desc: 'В классической партии ровно 13 раундов. За каждый ход вы обязаны записать результат в одну из свободных строк таблицы. Если ни одна комбинация не подошла — придётся записать 0 в любую свободную ячейку.',
     sample: Array.of(2, 4, 5, 5, 6),
     active: Array.of(0, 1, 2, 3, 4)
   },
   {
     title: '2. До 3 бросков и «ХОЛД» костей',
-    desc: 'В свой ход у вас есть 3 броска. После первого или второго броска нажмите на нужные кубики (подсветятся жёлтым «ХОЛД»), чтобы зафиксировать их, а остальные перебросить.',
+    desc: 'В свой ход у вас есть 3 броска. После первого или второго броска нажмите на нужные кубики (подсветятся «ХОЛД»), чтобы зафиксировать их, а остальные перебросить.',
     sample: Array.of(5, 5, 2, 1, 5),
     held: Array.of(0, 1, 4)
   },
   {
     title: '3. Бонус верхней секции (+35 очков)',
-    desc: 'В верхних 6 строках («Единицы» — «Шестёрки») суммируются только кости нужного номинала. Если их общая сумма достигнет 63 или больше (в среднем по 3 кости каждого номинала), вы получите бонус +35 очков.',
+    desc: 'В верхних 6 строках («Единицы» — «Шестёрки») суммируются только кости нужного номинала. Если их общая сумма достигнет 63 или больше, вы получите бонус +35 очков.',
     sample: Array.of(6, 6, 6, 2, 3),
     active: Array.of(0, 1, 2)
   },
   {
-    title: '4. Повторная Яхта (+100 очков)',
-    desc: 'Если вы уже закрыли «Яхту» на 50 очков и снова выбросили 5 одинаковых кубиков, вы получаете +100 бонусных очков и записываете текущий бросок в любую другую свободную строку (Джокер).',
+    title: '4. Правило Джокера (+100 очков)',
+    desc: 'Если правило Джокера включено (по умолчанию вкл.) и вы выбросили повторную Яхту после закрытой на 50 очков, вы получаете +100 бонусных очков. Сначала нужно закрыть соответствующую верхнюю ячейку; если она занята — можно закрыть любую свободную строку нижней секции (включая Фулл-хаус и Стриты) по полным очкам.',
     sample: Array.of(4, 4, 4, 4, 4),
     active: Array.of(0, 1, 2, 3, 4)
   },
   {
-    title: '5. Режимы: Виртуальные, Живые и Онлайн',
-    desc: 'Играйте компанией на одном экране, используйте «Живые кости» как умный блокнот для настольных кубиков (выставляя грани стрелками или колёсиком) или создайте онлайн-комнату по 4-значному коду.'
+    title: '5. Таймер хода в Классике (30с / 60с / Выкл)',
+    desc: 'В настройках онлайн-комнаты хост может задать лимит времени на ход (по умолчанию 60 сек). Если время истекает: при сделанном броске автоматически записывается лучший возможный результат, а если броска не было — кубики бросаются 1 раз и записывается лучший результат.'
+  },
+  {
+    title: '6. Режим «Хаос» (Мультиплеер)',
+    desc: 'Экстремальный онлайн-режим на 7 раундов с таймером 10 сек на ход (при истечении времени ставится строгий 0 в случайную пустую ячейку). Со 2-го раунда после каждого хода у всех игроков сгорает 1 случайная ячейка (вплоть до 7 оставшихся) с вычетом её очков, а каждый ход действует случайный модификатор (на 7-м раунде — до 3 ивентов сразу!).'
   }
-];
+);
 
-function buildSampleDiceRow(sampleArr, activeArr = [], heldArr = []) {
+function buildSampleDiceRow(sampleArr, activeArr = Array.of(), heldArr = Array.of()) {
   const row = document.createElement('div');
   row.className = 'mini-dice-row';
   const activeSet = new Set(activeArr);
@@ -131,7 +136,7 @@ function buildSampleDiceRow(sampleArr, activeArr = [], heldArr = []) {
     else if (activeSet.size > 0 && !activeSet.has(idx)) cls += ' dimmed';
     md.className = cls;
 
-    const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : [];
+    const pips = (typeof PIP_MAP !== 'undefined' && PIP_MAP[val]) ? PIP_MAP[val] : Array.of();
     for (let c = 0; c < 9; c++) {
       const dot = document.createElement('span');
       if (pips.includes(c)) dot.className = 'pip';
@@ -184,7 +189,7 @@ function renderVisualRules() {
       card.appendChild(textWrap);
 
       if (step.sample) {
-        card.appendChild(buildSampleDiceRow(step.sample, step.active || [], step.held || []));
+        card.appendChild(buildSampleDiceRow(step.sample, step.active || Array.of(), step.held || Array.of()));
       }
       howList.appendChild(card);
     });
