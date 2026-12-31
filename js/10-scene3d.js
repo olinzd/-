@@ -35,11 +35,11 @@ const TABLE_PALETTES = {
 };
 
 const RETRO_CAMERAS = Array.of(
-  { type: 'static', pos: Array.of(0, 7.6, 5.4), look: Array.of(0, 0, 0.2) },
-  { type: 'pan', from: Array.of(-4.5, 6.2, 5.8), to: Array.of(4.5, 6.2, 5.8), look: Array.of(0, 0, 0) },
-  { type: 'orbit', radius: 7.4, height: 5.6, speed: 0.24 },
-  { type: 'pan', from: Array.of(0, 9.2, 1.6), to: Array.of(0, 6.8, 6.4), look: Array.of(0, 0, 0) },
-  { type: 'static', pos: Array.of(4.8, 5.4, 4.8), look: Array.of(-0.2, 0, -0.2) }
+  { type: 'static', pos: Array.of(0, 9.4, 6.8), look: Array.of(0, 0, 0.2) },
+  { type: 'pan', from: Array.of(-5.2, 7.8, 7.2), to: Array.of(5.2, 7.8, 7.2), look: Array.of(0, 0, 0) },
+  { type: 'orbit', radius: 9.2, height: 6.8, speed: 0.24 },
+  { type: 'pan', from: Array.of(0, 11.0, 2.2), to: Array.of(0, 8.4, 7.8), look: Array.of(0, 0, 0) },
+  { type: 'static', pos: Array.of(5.8, 6.8, 5.8), look: Array.of(-0.2, 0, -0.2) }
 );
 
 const FACE_EULERS = {
@@ -50,7 +50,6 @@ const FACE_EULERS = {
   5: Array.of(-Math.PI / 2, 0, 0),
   6: Array.of(Math.PI / 2, 0, 0)
 };
-
 
 function getTargetEulerWithYaw(faceNum, yawAngle) {
   const base = FACE_EULERS[faceNum] || Array.of(0, 0, 0);
@@ -98,7 +97,6 @@ function createHoldCapsuleTexture(spanCount) {
   return tex;
 }
 
-
 function getSpecialGlowTexture(variant) {
   if (scene3d.specialGlowTextures[variant]) return scene3d.specialGlowTextures[variant];
   const S = 256;
@@ -140,7 +138,6 @@ function getSpecialGlowTexture(variant) {
   scene3d.specialGlowTextures[variant] = tex;
   return tex;
 }
-
 
 function drawClassicFaceCanvas(faceNum, skinId, themeName) {
   const size = 256;
@@ -200,7 +197,6 @@ function getDiceLayoutPositions(count) {
   return Array.of(-2.7, -1.35, 0, 1.35, 2.7);
 }
 
-
 function initScene3D() {
   if (scene3d.ready || typeof THREE === 'undefined') return;
   scene3d.scene = new THREE.Scene();
@@ -244,7 +240,6 @@ function initScene3D() {
     }
   }
 
-
   const boxGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
   const hintShellGeo = new THREE.BoxGeometry(1.085, 1.085, 1.085);
   const hintEdgesGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.09, 1.09, 1.09));
@@ -278,7 +273,6 @@ function initScene3D() {
       spin: Array.of(0, 0, 0)
     });
   }
-
 
   scene3d.renderer.domElement.addEventListener('pointerdown', (e) => {
     if (!scene3d.hostEl || !document.getElementById('screen-game')?.classList.contains('active')) return;
@@ -326,7 +320,6 @@ function initScene3D() {
   requestAnimationFrame(loopScene3D);
 }
 
-
 function mountScene3DHost() {
   if (!scene3d.ready) return;
   const isMobile = window.innerWidth <= 820;
@@ -340,20 +333,14 @@ function mountScene3DHost() {
     target.innerHTML = '';
     target.appendChild(scene3d.renderer.domElement);
   }
-  const w = target.clientWidth || (isMobile ? 320 : window.innerWidth);
-  const h = target.clientHeight || (isMobile ? 176 : window.innerHeight);
+  const w = target.clientWidth || (isMobile ? 320 : Math.round(window.innerWidth * 0.46));
+  const h = target.clientHeight || (isMobile ? 176 : Math.max(200, window.innerHeight - 64));
   scene3d.renderer.setSize(w, h, false);
   scene3d.renderer.domElement.style.width = '100%';
   scene3d.renderer.domElement.style.height = '100%';
   scene3d.renderer.domElement.style.display = 'block';
   scene3d.camera.aspect = w / Math.max(1, h);
-
-  if (!isMobile) {
-    scene3d.camera.setViewOffset(w, h, Math.round(w * 0.21), 0, w, h);
-  } else {
-    scene3d.camera.clearViewOffset();
-  }
-
+  scene3d.camera.clearViewOffset();
   scene3d.camera.updateProjectionMatrix();
   scene3d.hostEl = target;
 }
@@ -396,7 +383,6 @@ function updateHoldCapsules() {
     }
   });
 }
-
 
 function syncScene3DDice(animate = false) {
   if (!scene3d.ready) initScene3D();
@@ -456,7 +442,6 @@ function syncScene3DDice(animate = false) {
 
     slot.hintShell.material.opacity = isPreview ? 0.22 : (isCombo ? 0.14 : 0);
     slot.hintEdges.material.opacity = showHint ? 0.88 : 0;
-
 
     if (!state.hasRolledThisTurn && animate) {
       scene3d.diceScatter[i] = { yaw: 0, dx: 0, dz: 0 };
@@ -531,7 +516,6 @@ function loopScene3D(now) {
     }
   }
 
-
   scene3d.diceAnim.forEach((anim, i) => {
     if (!anim.active) return;
     anim.t += dt / 0.55;
@@ -586,5 +570,3 @@ function loopScene3D(now) {
   if (typeof tickSetBonusEffects === 'function') tickSetBonusEffects(dt, sec);
   scene3d.renderer.render(scene3d.scene, scene3d.camera);
 }
-
-
