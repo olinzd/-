@@ -185,6 +185,7 @@
                     <button type="button" id="btn-copy-my-id" class="icon-btn-mini" title="Скопировать ID">📋</button>
                   </div>
                 </div>
+
                 <div id="profile-nick-edit-row" class="profile-nick-edit hidden">
                   <input type="text" id="profile-nickname-input" class="player-input" maxlength="16" placeholder="Никнейм">
                   <button type="button" id="btn-save-nickname" class="btn btn-primary btn-sm">ОК</button>
@@ -275,8 +276,7 @@
             <div class="round-pill-group">
               <div id="chaos-turn-timer" class="chaos-timer-pill hidden">⏱ 10 с</div>
               <div class="round-pill">РАУНД <span id="current-round">1</span> / <span id="max-round-label">13</span></div>
-              <button type="button" id="btn-game-rules" class="icon-btn-mini" title="Правила">📖</button>
-              <button type="button" id="btn-pc-game-exit" class="btn btn-secondary btn-sm pc-only-flex" title="Выйти в меню">🚪 ВЫЙТИ</button>
+              <button type="button" id="btn-game-rules" class="icon-btn-mini mob-only-btn" title="Правила">📖</button>
             </div>
           </div>
 
@@ -462,7 +462,6 @@
       </div>
     </div>
   </div>
-
   <div id="modal-case-luck" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -507,12 +506,11 @@
       </div>
     </div>
   </div>
-
   <div id="modal-rules" class="modal-backdrop">
     <div class="modal-card wide">
       <div class="modal-header">
         <h2>ПРАВИЛА И КОМБИНАЦИИ</h2>
-        <button id="btn-close-rules" class="icon-btn">✕</button>
+        <button type="button" id="btn-close-rules" class="icon-btn">✕</button>
       </div>
       <div class="rules-slider-bar" role="tablist">
         <div id="rules-slider-pill" class="rules-slider-pill"></div>
