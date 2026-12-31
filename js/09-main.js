@@ -58,6 +58,7 @@ function exitToMainMenu() {
   switchHubTab('play');
 }
 
+
 function bindBackdropClose() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
@@ -120,6 +121,7 @@ function bindEvents() {
   });
   on('btn-close-case-luck', 'click', () => document.getElementById('modal-case-luck')?.classList.remove('active'));
   on('btn-close-inventory', 'click', () => document.getElementById('modal-inventory')?.classList.remove('active'));
+
 
   on('btn-open-scene-preview', 'click', () => {
     if (typeof enterScenePreviewMode === 'function') enterScenePreviewMode();
@@ -214,6 +216,7 @@ function bindEvents() {
     showToast('Ваш ID ' + code + ' скопирован!');
   });
 
+
   on('btn-add-player', 'click', () => {
     if (state.playerNames.length >= 8) { showToast('Максимум 8 игроков'); return; }
     state.playerNames.push('Игрок ' + (state.playerNames.length + 1));
@@ -222,6 +225,7 @@ function bindEvents() {
   on('btn-start-game', 'click', startGame);
   on('btn-roll', 'click', () => handleRollAction(true));
   on('btn-mob-game-back', 'click', exitToMainMenu);
+  on('btn-pc-game-exit', 'click', exitToMainMenu);
 
   const reactToggle = document.getElementById('btn-reactions-toggle');
   const reactPopover = document.getElementById('reactions-popover');
@@ -356,4 +360,3 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('room-code-input').value = autoRoom;
   }
 });
-
