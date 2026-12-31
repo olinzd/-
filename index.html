@@ -30,6 +30,19 @@
     <button type="button" id="btn-preview-roll" class="btn btn-primary btn-lg preview-roll-btn">🎲 КИНУТЬ</button>
   </div>
 
+  <div id="chaos-intro-banner" class="chaos-intro-banner hidden">
+    <div style="font-family:'Days One',sans-serif;font-size:18px;color:#FACC15;">🌀 РЕЖИМ «ХАОС»</div>
+    <p id="chaos-intro-sub" class="dice-hint" style="margin:6px 0;">7 раундов • 10 сек на ход • Сгорание ячеек и ивенты!</p>
+    <div id="chaos-intro-countdown" class="chaos-intro-cd hidden">3</div>
+    <button type="button" id="btn-chaos-skip-intro" class="btn btn-luck btn-sm w-full" style="margin-top:8px;">⏩ ПРОПУСТИТЬ</button>
+  </div>
+
+  <div id="chaos-burn-overlay" class="chaos-burn-overlay hidden">
+    <div class="chaos-burn-flame">🔥</div>
+    <div id="chaos-burn-title" class="chaos-burn-title">🔥 СГОРАНИЕ ЯЧЕЕК...</div>
+    <div class="chaos-burn-bar"><div id="chaos-burn-bar-fill" class="chaos-burn-bar-fill" style="width:100%"></div></div>
+  </div>
+
   <div class="app-shell">
     <header id="pc-topbar" class="pc-topbar">
       <div class="brand" data-nav-tab="play">
@@ -360,10 +373,32 @@
             </div>
           </div>
 
-          <div id="online-variant-bar" class="theme-switcher-3" style="margin-bottom:12px;">
-            <button type="button" class="theme-opt-btn active" data-room-variant="classic">🎲 КЛАССИКА</button>
-            <button type="button" class="theme-opt-btn" data-room-variant="chaos">🌀 ХАОС</button>
+          <div id="online-variant-bar" class="rules-slider-bar" style="margin-bottom:12px;">
+            <div id="online-variant-pill" class="rules-slider-pill"></div>
+            <button type="button" class="rules-slider-btn active" data-room-variant="classic">🎲 КЛАССИКА</button>
+            <button type="button" class="rules-slider-btn" data-room-variant="chaos">🌀 ХАОС</button>
           </div>
+
+          <div id="online-classic-options" class="lobby-classic-opts">
+            <div class="lobby-opt-row">
+              <span class="turn-label">ПРАВИЛО ДЖОКЕРА</span>
+              <div class="rules-slider-bar">
+                <div id="online-joker-pill" class="rules-slider-pill"></div>
+                <button type="button" class="rules-slider-btn active" data-room-joker="1">🃏 ВКЛ</button>
+                <button type="button" class="rules-slider-btn" data-room-joker="0">ВЫКЛ</button>
+              </div>
+            </div>
+            <div class="lobby-opt-row">
+              <span class="turn-label">ТАЙМЕР НА ХОД</span>
+              <div class="lobby-slider-3">
+                <div id="online-time-pill" class="rules-slider-pill" style="transform:translateX(100%)"></div>
+                <button type="button" class="rules-slider-btn" data-room-time="30">⏱ 30 СЕК</button>
+                <button type="button" class="rules-slider-btn active" data-room-time="60">⏱ 60 СЕК</button>
+                <button type="button" class="rules-slider-btn" data-room-time="0">ВЫКЛ</button>
+              </div>
+            </div>
+          </div>
+
           <div id="online-variant-guest-badge" class="badge hidden" style="margin-bottom:12px;display:inline-block;">🎲 РЕЖИМ: КЛАССИКА</div>
 
           <div class="players-section">
@@ -383,7 +418,7 @@
         <h2 id="hotbar-picker-title">ИНВЕНТАРЬ</h2>
         <button type="button" id="btn-close-inventory" class="icon-btn">✕</button>
       </div>
-      <div class="inv-slot-tabs">
+      <div id="inv-slot-tabs" class="inv-slot-tabs">
         <button type="button" class="picker-sort-btn active" data-inv-tab="diceSkin">🎲 Кубики</button>
         <button type="button" class="picker-sort-btn" data-inv-tab="nickEffect">✨ Эффект</button>
         <button type="button" class="picker-sort-btn" data-inv-tab="nickEmoji">🏷️ Статус</button>
@@ -397,16 +432,6 @@
         </div>
       </div>
       <div id="hotbar-picker-grid" class="hotbar-picker-grid"></div>
-    </div>
-  </div>
-
-  <div id="modal-chaos-intro" class="modal-backdrop" data-locked="true">
-    <div class="modal-card text-center chaos-intro-card">
-      <div class="guest-lock-icon">🌀</div>
-      <h2 class="modal-display-title">РЕЖИМ «ХАОС»</h2>
-      <p id="chaos-intro-sub" class="dice-hint" style="margin:8px 0;">7 раундов • 10 сек на ход • Сгорание ячеек и безумные ивенты!</p>
-      <div id="chaos-intro-countdown" class="chaos-intro-cd hidden">3</div>
-      <button type="button" id="btn-chaos-skip-intro" class="btn btn-luck btn-lg w-full" style="margin-top:10px;">⏩ ПРОПУСТИТЬ</button>
     </div>
   </div>
 
@@ -495,9 +520,10 @@
   </div>
 
   <div id="modal-gameover" class="modal-backdrop">
-    <div class="modal-card text-center">
+    <div class="modal-card wide text-center">
       <h2 style="font-family:'Days One',sans-serif;margin-bottom:14px;">👑 ИТОГИ ПАРТИИ</h2>
       <div id="leaderboard" class="leaderboard"></div>
+      <div id="gameover-final-table"></div>
       <div id="match-rewards-box" class="match-rewards-box hidden"></div>
       <div class="gameover-actions">
         <button class="btn btn-primary btn-lg w-full" id="btn-play-again">СЫГРАТЬ ЕЩЁ РАЗ</button>
