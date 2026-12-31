@@ -45,6 +45,7 @@ const SPECIAL_VARIANTS = Array.of(
 );
 
 const SLOT_PREFIX = { diceSkin: 'Кости – ', nickEffect: 'Эффект – ', nickEmoji: 'Статус – ' };
+
 const TESTER_GIRL_SVG = '<svg class="status-svg-icon" viewBox="0 0 24 24" width="20" height="20">' +
   '<circle cx="12" cy="12" r="11" fill="#FEF08A" stroke="#F59E0B" stroke-width="1.4"/>' +
   '<path d="M5 12c0-5 3.2-8.5 7-8.5s7 3.5 7 8.5c0 2.5-.8 4.8-2 6.2l-1.2-3.5H8.2L7 18.2C5.8 16.8 5 14.5 5 12z" fill="#EA580C"/>' +
@@ -62,6 +63,7 @@ const STATUS_SVGS = {
   em_clover: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#22C55E" stroke="#15803D" stroke-width="1.5" d="M12 11c-2-4-7-4-7 0s5 3 7 1c2 2 7 3 7-1s-5-4-7 0zm0 2c-2 2-7 1-7 5s5 4 7 0c2 4 7 4 7 0s-5-3-7-5z"/><path stroke="#15803D" stroke-width="2" stroke-linecap="round" d="M12 13v8"/></svg>',
   em_bolt: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M13 5L8 12h5l-2 7 6-8h-5l1-6z"/><path fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M13 5L8 12h5l-2 7 6-8h-5l1-6z"/></svg>'
 };
+
 Object.assign(STATUS_SVGS, {
   em_fire: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#EA580C" d="M12 2c1.4 4.2-2.2 6.2-2.2 9.4 0 1.6 1.1 2.6 2.5 2.6 1.5 0 2.6-1.1 2.6-2.7 2.2 2.1 3.4 4.6 3.4 7.1A6.3 6.3 0 0 1 5.7 18c0-4.6 3.7-8.8 6.3-16z"/><path fill="#FACC15" d="M12 9c1 2.6-1.2 4.1-1.2 6.2 0 1.1.8 1.9 1.8 1.9s1.9-.8 1.9-2c1.2 1.3 1.8 2.8 1.8 4.2a4.3 4.3 0 0 1-8.6 0c0-3 2.3-5.8 4.3-10.3z"/><path fill="#FEF9C3" d="M12 14.5c.5 1.3-.4 2.2-.4 3.2a1.6 1.6 0 0 0 3.2 0c0-1.3-1.2-2.3-2.8-3.2z"/></svg>',
   em_meow: '<svg class="status-svg-icon" viewBox="0 0 24 24" width="18" height="18"><path fill="#FDE68A" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round" d="M5 9L4 3l5 3h6l5-3-1 6c1.5 1.8 2 3.8 2 6 0 4-4 6-9 6s-9-2-9-6c0-2.2.5-4.2 2-6z"/><circle cx="9" cy="13" r="1.4" fill="#1E293B"/><circle cx="15" cy="13" r="1.4" fill="#1E293B"/><path fill="#F43F5E" d="M11 15.5h2l-1 1.3z"/></svg>',
@@ -83,6 +85,7 @@ const EFFECT_PARTICLE_SVGS = {
   fx_hearts: '<svg viewBox="0 0 20 20" width="11" height="11"><path d="M10 17s-6-4.2-6-8.5A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6 2.5C16 12.8 10 17 10 17z" fill="#F472B6"/></svg>',
   fx_tester_girl: TESTER_GIRL_SVG
 };
+
 const COSMETIC_ITEMS = Array.of(
   { id: 'dice_diy', slot: 'diceSkin', rarity: 'base', name: 'Самоделка', desc: 'Деревянные кубики из внутренней древесины' },
   { id: 'dice_puzzle', slot: 'diceSkin', rarity: 'base', name: 'Головоломка', desc: 'Цвета кубика Рубика по числам 1–6' },
@@ -105,6 +108,7 @@ const COSMETIC_ITEMS = Array.of(
   { id: 'dice_ice', slot: 'diceSkin', rarity: 'exceptional', name: 'Лёд', desc: 'Полупрозрачный морозный лёд' },
   { id: 'fx_treasure', slot: 'nickEffect', rarity: 'exceptional', name: 'Сокровище', desc: 'Медленно падающие монеты и самоцветы' }
 );
+
 COSMETIC_ITEMS.push(
   { id: 'dice_crystal', slot: 'diceSkin', rarity: 'legendary', name: 'Кристалл', desc: 'Белый драгоценный камень с дисперсией и бликами' },
   { id: 'dice_flame', slot: 'diceSkin', rarity: 'legendary', name: 'Пламя', desc: 'Анимированная текстура огня' },
@@ -125,6 +129,7 @@ COSMETIC_ITEMS.push(
   { id: 'fx_tester_girl', slot: 'nickEffect', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный фон и частицы для тестера' },
   { id: 'em_tester_girl', slot: 'nickEmoji', rarity: 'exclusive', name: 'Рыжуля', desc: 'Эксклюзивный статус тестера рядом с ником' }
 );
+
 const CASE_PRICE = 100;
 let isCaseSpinning = false;
 let currentPickerSlot = 'diceSkin';
@@ -174,6 +179,7 @@ function getItemVisualHtml(item, specialVariant) {
   }
   return '<div class="fx-mini-badge">' + buildNickEffectLayerHtml(item.id, specialVariant, 6) + '</div>';
 }
+
 function getCosmeticById(itemId) {
   if (!itemId) return null;
   return COSMETIC_ITEMS.find(it => it.id === itemId.split('__').at(0)) || null;
@@ -226,6 +232,7 @@ function rollRandomCaseDrop(profile, luckTierId = null) {
   }
   return { item, isSpecial, specialVariant, invKey: isSpecial ? (item.id + '__special') : item.id };
 }
+
 function renderCasePreviewGrid() {
   const grid = document.getElementById('case-preview-grid');
   if (!grid) return;
@@ -311,6 +318,7 @@ function openCaseLuckModal() {
 
   modal.classList.add('active');
 }
+
 async function spinStarterCase(luckTierId = null) {
   if (isCaseSpinning || !isUserLoggedIn()) return;
   const p = authState.profile;
@@ -393,6 +401,7 @@ async function spinStarterCase(luckTierId = null) {
     track.style.transform = 'translate3d(' + targetX + 'px, 0, 0)';
     requestAnimationFrame(tickLoop);
   });
+
   setTimeout(async () => {
     const rar = RARITIES[winDrop.item.rarity];
     let compMoney = 0, compXp = 0;
@@ -441,6 +450,7 @@ async function spinStarterCase(luckTierId = null) {
     if (closeBtn) closeBtn.disabled = false;
   }, spinDuration + 180);
 }
+
 function renderProfileShowcase(animate = false) {
   if (!isUserLoggedIn()) return;
   const p = authState.profile;
@@ -508,6 +518,7 @@ function rollProfilePreviewDie() {
   profilePreviewFace = next;
   renderProfileShowcase(true);
 }
+
 function renderEquipPickerItems() {
   if (!isUserLoggedIn()) return;
   const grid = document.getElementById('hotbar-picker-grid');
@@ -518,6 +529,7 @@ function renderEquipPickerItems() {
   const currentVal = (p.equipped || {})[slot] || (slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '');
 
   document.querySelectorAll('.picker-sort-btn[data-sort]').forEach(btn => btn.classList.toggle('active', btn.dataset.sort === currentPickerSort));
+  document.querySelectorAll('[data-inv-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.invTab === slot));
 
   const defaultId = slot === 'diceSkin' ? 'classic' : slot === 'nickEffect' ? 'default' : '';
   const defaultName = slot === 'diceSkin' ? 'Кости – Классика' : slot === 'nickEffect' ? 'Без эффекта' : 'Без статуса';
@@ -564,8 +576,8 @@ function renderEquipPickerItems() {
       p.equipped = Object.assign({}, p.equipped, { [slot]: ent.invKey });
       await rtdb.ref('users/' + authState.user.uid + '/equipped/' + slot).set(ent.invKey).catch(() => {});
       updateHotbarLabels();
+      renderEquipPickerItems();
       if (typeof renderDice === 'function') renderDice(false);
-      document.getElementById('hotbar-picker-popover')?.classList.add('hidden');
       showToast('Экипировано: ' + ent.name);
     });
     grid.appendChild(btn);
@@ -573,16 +585,16 @@ function renderEquipPickerItems() {
   if (typeof attachCanvasSkins === 'function') attachCanvasSkins(grid);
 }
 
-function openEquipPicker(slot) {
+function openEquipPicker(slot = 'diceSkin') {
   if (!isUserLoggedIn()) return;
-  const picker = document.getElementById('hotbar-picker-popover');
+  const modal = document.getElementById('modal-inventory');
   const titleEl = document.getElementById('hotbar-picker-title');
-  if (!picker) return;
+  if (!modal) return;
   currentPickerSlot = slot;
   const titles = { diceSkin: 'ИНВЕНТАРЬ: КОСТИ', nickEffect: 'ИНВЕНТАРЬ: ЭФФЕКТЫ', nickEmoji: 'ИНВЕНТАРЬ: СТАТУСЫ' };
   if (titleEl) titleEl.textContent = titles[slot] || 'ИНВЕНТАРЬ';
   renderEquipPickerItems();
-  picker.classList.remove('hidden');
+  modal.classList.add('active');
 }
 
 function updateHotbarLabels() {
@@ -600,3 +612,4 @@ function updateHotbarLabels() {
   });
   renderProfileShowcase(false);
 }
+
